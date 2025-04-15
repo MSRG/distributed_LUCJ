@@ -1,0 +1,456 @@
+
+    -----------------------------------------------------------------------
+          Psi4: An Open-Source Ab Initio Electronic Structure Package
+                               Psi4 1.9.1 release
+
+                         Git: Rev {} zzzzzzz 
+
+
+    D. G. A. Smith, L. A. Burns, A. C. Simmonett, R. M. Parrish,
+    M. C. Schieber, R. Galvelis, P. Kraus, H. Kruse, R. Di Remigio,
+    A. Alenaizan, A. M. James, S. Lehtola, J. P. Misiewicz, M. Scheurer,
+    R. A. Shaw, J. B. Schriber, Y. Xie, Z. L. Glick, D. A. Sirianni,
+    J. S. O'Brien, J. M. Waldrop, A. Kumar, E. G. Hohenstein,
+    B. P. Pritchard, B. R. Brooks, H. F. Schaefer III, A. Yu. Sokolov,
+    K. Patkowski, A. E. DePrince III, U. Bozkaya, R. A. King,
+    F. A. Evangelista, J. M. Turney, T. D. Crawford, C. D. Sherrill,
+    J. Chem. Phys. 152(18) 184108 (2020). https://doi.org/10.1063/5.0006002
+
+                            Additional Code Authors
+    E. T. Seidl, C. L. Janssen, E. F. Valeev, M. L. Leininger,
+    J. F. Gonthier, R. M. Richard, H. R. McAlexander, M. Saitow, X. Wang,
+    P. Verma, M. H. Lechner, A. Jiang, S. Behnle, A. G. Heide,
+    M. F. Herbst, and D. L. Poole
+
+             Previous Authors, Complete List of Code Contributors,
+                       and Citations for Specific Modules
+    https://github.com/psi4/psi4/blob/master/codemeta.json
+    https://github.com/psi4/psi4/graphs/contributors
+    http://psicode.org/psi4manual/master/introduction.html#citing-psifour
+
+    -----------------------------------------------------------------------
+
+
+    Psi4 started on: Monday, 14 April 2025 06:36PM
+
+    Process ID: 312613
+    Host:       debian
+    PSIDATADIR: /home/grierjones/miniconda3/envs/p4dev/share/psi4
+    Memory:     500.0 MiB
+    Threads:    1
+    
+  ==> Input File <==
+
+--------------------------------------------------------------------------
+
+set_num_threads(12)
+molecule H16 {
+0 1
+H 0.000000 0.000000 0.000000
+H 0.000000 0.000000 0.740000
+H 0.000000 0.000000 1.480000
+H 0.000000 0.000000 2.220000
+H 0.000000 0.000000 2.960000
+H 0.000000 0.000000 3.700000
+H 0.000000 0.000000 4.440000
+H 0.000000 0.000000 5.180000
+H 0.000000 0.000000 5.920000
+H 0.000000 0.000000 6.660000
+H 0.000000 0.000000 7.400000
+H 0.000000 0.000000 8.140000
+H 0.000000 0.000000 8.880000
+H 0.000000 0.000000 9.620000
+H 0.000000 0.000000 10.360000
+H 0.000000 0.000000 11.100000
+
+}
+
+set {
+  basis sto-3g
+  scf_type pk
+  maxiter 500
+  d_convergence      1e-10  
+  restricted_docc [ 0, 0, 0, 0, 0, 0, 0, 0 ]
+  active [ 8, 0, 0, 0, 0, 8, 0, 0 ]
+  
+}
+scfe,scfwfn = energy('hf',return_wfn=True)
+energy('fci',ref_wfn=scfwfn)
+--------------------------------------------------------------------------
+  Threads set to 12 by Python driver.
+
+Scratch directory: /tmp/
+   => Libint2 <=
+
+    Primary   basis highest AM E, G, H:  6, 6, 3
+    Auxiliary basis highest AM E, G, H:  7, 7, 4
+    Onebody   basis highest AM E, G, H:  -, -, -
+    Solid Harmonics ordering:            Gaussian
+
+*** tstart() called on debian
+*** at Mon Apr 14 18:36:09 2025
+
+   => Loading Basis Set <=
+
+    Name: STO-3G
+    Role: ORBITAL
+    Keyword: BASIS
+    atoms 1-16 entry H          line    19 file /home/grierjones/miniconda3/envs/p4dev/share/psi4/basis/sto-3g.gbs 
+
+
+         ---------------------------------------------------------
+                                   SCF
+               by Justin Turney, Rob Parrish, Andy Simmonett
+                          and Daniel G. A. Smith
+                              RHF Reference
+                       12 Threads,    500 MiB Core
+         ---------------------------------------------------------
+
+  ==> Geometry <==
+
+    Molecular point group: d2h
+    Full point group: D_inf_h
+
+    Geometry (in Angstrom), charge = 0, multiplicity = 1:
+
+       Center              X                  Y                   Z               Mass       
+    ------------   -----------------  -----------------  -----------------  -----------------
+         H            0.000000000000     0.000000000000    -5.550000000000     1.007825032230
+         H            0.000000000000     0.000000000000    -4.810000000000     1.007825032230
+         H            0.000000000000     0.000000000000    -4.070000000000     1.007825032230
+         H            0.000000000000     0.000000000000    -3.330000000000     1.007825032230
+         H            0.000000000000     0.000000000000    -2.590000000000     1.007825032230
+         H            0.000000000000     0.000000000000    -1.850000000000     1.007825032230
+         H            0.000000000000     0.000000000000    -1.110000000000     1.007825032230
+         H            0.000000000000     0.000000000000    -0.370000000000     1.007825032230
+         H            0.000000000000     0.000000000000     0.370000000000     1.007825032230
+         H            0.000000000000     0.000000000000     1.110000000000     1.007825032230
+         H            0.000000000000     0.000000000000     1.850000000000     1.007825032230
+         H            0.000000000000     0.000000000000     2.590000000000     1.007825032230
+         H            0.000000000000     0.000000000000     3.330000000000     1.007825032230
+         H            0.000000000000     0.000000000000     4.070000000000     1.007825032230
+         H            0.000000000000     0.000000000000     4.810000000000     1.007825032230
+         H            0.000000000000     0.000000000000     5.550000000000     1.007825032230
+
+  Running in d2h symmetry.
+
+  Rotational constants: A = ************  B =      0.08984  C =      0.08984 [cm^-1]
+  Rotational constants: A = ************  B =   2693.33083  C =   2693.33083 [MHz]
+  Nuclear repulsion =   27.239514118878194
+
+  Charge       = 0
+  Multiplicity = 1
+  Electrons    = 16
+  Nalpha       = 8
+  Nbeta        = 8
+
+  ==> Algorithm <==
+
+  SCF Algorithm Type is PK.
+  DIIS enabled.
+  MOM disabled.
+  Fractional occupation disabled.
+  Guess Type is SAD.
+  Energy threshold   = 1.00e-06
+  Density threshold  = 1.00e-10
+  Integral threshold = 1.00e-12
+
+  ==> Primary Basis <==
+
+  Basis Set: STO-3G
+    Blend: STO-3G
+    Number of shells: 16
+    Number of basis functions: 16
+    Number of Cartesian functions: 16
+    Spherical Harmonics?: true
+    Max angular momentum: 0
+
+  ==> Integral Setup <==
+
+  Using in-core PK algorithm.
+   Calculation information:
+      Number of atoms:                  16
+      Number of AO shells:              16
+      Number of primitives:             48
+      Number of atomic orbitals:        16
+      Number of basis functions:        16
+
+      Integral cutoff                 1.00e-12
+      Number of threads:                12
+
+  Performing in-core PK
+  Using 18632 doubles for integral storage.
+  We computed 11092 shell quartets total.
+  Whereas there are 9316 unique shell quartets.
+    19.06 percent of shell quartets recomputed by reordering.
+
+  ==> DiskJK: Disk-Based J/K Matrices <==
+
+    J tasked:                  Yes
+    K tasked:                  Yes
+    wK tasked:                  No
+    Memory [MiB]:              375
+    Schwarz Cutoff:          1E-12
+
+    OpenMP threads:             12
+
+  Minimum eigenvalue in the overlap matrix is 9.0869577200E-02.
+  Reciprocal condition number of the overlap matrix is 3.2335974102E-02.
+    Using symmetric orthogonalization.
+
+  ==> Pre-Iterations <==
+
+  SCF Guess: Superposition of Atomic Densities via on-the-fly atomic UHF (no occupation information).
+
+   -------------------------
+    Irrep   Nso     Nmo    
+   -------------------------
+     Ag         8       8 
+     B1g        0       0 
+     B2g        0       0 
+     B3g        0       0 
+     Au         0       0 
+     B1u        8       8 
+     B2u        0       0 
+     B3u        0       0 
+   -------------------------
+    Total      16      16
+   -------------------------
+
+  ==> Iterations <==
+
+                        Total Energy        Delta E     RMS |[F,P]|
+
+   @RHF iter SAD:    -7.32101610575556   -7.32102e+00   0.00000e+00 
+   @RHF iter   1:    -7.98096175920588   -6.59946e-01   1.03817e-02 ADIIS/DIIS
+   @RHF iter   2:    -7.99948177794951   -1.85200e-02   3.77759e-03 ADIIS/DIIS
+   @RHF iter   3:    -8.00239618512554   -2.91441e-03   1.29138e-03 ADIIS/DIIS
+   @RHF iter   4:    -8.00277084621747   -3.74661e-04   1.74737e-04 ADIIS/DIIS
+   @RHF iter   5:    -8.00277646263488   -5.61642e-06   3.21600e-05 DIIS
+   @RHF iter   6:    -8.00277659867702   -1.36042e-07   4.09360e-06 DIIS
+   @RHF iter   7:    -8.00277660162309   -2.94608e-09   4.00965e-07 DIIS
+   @RHF iter   8:    -8.00277660164783   -2.47411e-11   2.92165e-08 DIIS
+   @RHF iter   9:    -8.00277660164796   -1.26121e-13   3.37045e-09 DIIS
+   @RHF iter  10:    -8.00277660164795    5.32907e-15   2.09789e-10 DIIS
+   @RHF iter  11:    -8.00277660164796   -5.32907e-15   1.61303e-11 DIIS
+  Energy and wave function converged.
+
+
+  ==> Post-Iterations <==
+
+    Orbital Energies [Eh]
+    ---------------------
+
+    Doubly Occupied:                                                      
+
+       1Ag    -0.902938     1B1u   -0.867873     2Ag    -0.812087  
+       2B1u   -0.734117     3Ag    -0.631929     3B1u   -0.502957  
+       4Ag    -0.344395     4B1u   -0.157553  
+
+    Virtual:                                                              
+
+       5Ag     0.273652     5B1u    0.520609     6Ag     0.798663  
+       6B1u    1.105311     7Ag     1.439300     7B1u    1.788586  
+       8Ag     2.118782     8B1u    2.366334  
+
+    Final Occupation by Irrep:
+             Ag   B1g   B2g   B3g    Au   B1u   B2u   B3u 
+    DOCC [     4,    0,    0,    0,    0,    4,    0,    0 ]
+    NA   [     4,    0,    0,    0,    0,    4,    0,    0 ]
+    NB   [     4,    0,    0,    0,    0,    4,    0,    0 ]
+
+  @RHF Final Energy:    -8.00277660164796
+
+   => Energetics <=
+
+    Nuclear Repulsion Energy =             27.2395141188781942
+    One-Electron Energy =                 -60.5768821360586003
+    Two-Electron Energy =                  25.3345914155324508
+    Total Energy =                         -8.0027766016479589
+
+Computation Completed
+
+
+Properties will be evaluated at   0.000000,   0.000000,   0.000000 [a0]
+
+Properties computed using the SCF density matrix
+
+
+ Multipole Moments:
+
+ ------------------------------------------------------------------------------------
+     Multipole            Electronic (a.u.)      Nuclear  (a.u.)        Total (a.u.)
+ ------------------------------------------------------------------------------------
+
+ L = 1.  Multiply by 2.5417464519 to convert [e a0] to [Debye]
+ Dipole X            :          0.0000000            0.0000000            0.0000000
+ Dipole Y            :          0.0000000            0.0000000            0.0000000
+ Dipole Z            :          0.0000000           -0.0000000           -0.0000000
+ Magnitude           :                                                    0.0000000
+
+ ------------------------------------------------------------------------------------
+
+*** tstop() called on debian at Mon Apr 14 18:36:10 2025
+Module time:
+	user time   =       3.80 seconds =       0.06 minutes
+	system time =       0.35 seconds =       0.01 minutes
+	total time  =          1 seconds =       0.02 minutes
+Total time:
+	user time   =       3.80 seconds =       0.06 minutes
+	system time =       0.35 seconds =       0.01 minutes
+	total time  =          1 seconds =       0.02 minutes
+
+Scratch directory: /tmp/
+ MINTS: Wrapper to libmints.
+   by Justin Turney
+
+   Calculation information:
+      Number of threads:                12
+      Number of atoms:                  16
+      Number of AO shells:              16
+      Number of SO shells:               8
+      Number of primitives:             48
+      Number of atomic orbitals:        16
+      Number of basis functions:        16
+
+      Number of irreps:                  8
+      Integral cutoff                 1.00e-12
+      Number of functions per irrep: [   8    0    0    0    0    8    0    0 ]
+
+ OEINTS: Overlap, kinetic, potential, dipole, and quadrupole integrals
+         stored in file 35.
+
+      Computing two-electron integrals...done
+      Computed 4708 non-zero two-electron integrals.
+        Stored in file 33.
+
+
+         ---------------------------------------------------------
+                          Configuration Interaction
+                            (a 'D E T C I' module)
+
+                 C. David Sherrill, Daniel G. A. Smith, and
+                              Matt L. Leininger
+         ---------------------------------------------------------
+
+
+   ==> Parameters <==
+
+    EX LEVEL       =       16      H0 BLOCKSIZE  =     1000
+    VAL EX LEVEL   =        0      H0 GUESS SIZE =     1000
+    H0COUPLINGSIZE =        0      H0 COUPLING   =       NO
+    MAXITER        =       24      NUM PRINT     =       20
+    NUM ROOTS      =        1      ICORE         =        1
+    PRINT LVL      =        1      FCI           =      YES
+    R CONV         = 1.00e-04      MIXED         =      YES
+    E CONV         = 1.00e-06      MIXED4        =      YES
+    R4S            =       NO      REPL OTF      =       NO
+    DIAG METHOD    =      SEM      FOLLOW ROOT   =        0
+    PRECONDITIONER = DAVIDSON      UPDATE        = DAVIDSON
+    S              =   0.0000      Ms0           =      YES
+    GUESS VECTOR   =  H0BLOCK      OPENTYPE      =     NONE
+    COLLAPSE SIZE  =        1      HD AVG        = EVANGELISTI
+    MAX NUM VECS   =       25      REF SYM       =     AUTO
+    IOPEN        =       NO
+
+    EX ALLOW       =  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1 
+    STATE AVERAGE  =  0(1.00) 
+
+   ==> CI Orbital and Space information <==
+
+   ------------------------------------------------------------------------------
+               Space    Total    Ag   B1g   B2g   B3g    Au   B1u   B2u   B3u
+   ------------------------------------------------------------------------------
+                 Nso       16     8     0     0     0     0     8     0     0
+                 Nmo       16     8     0     0     0     0     8     0     0
+               Ndocc        8     4     0     0     0     0     4     0     0
+               Nsocc        0     0     0     0     0     0     0     0     0
+   ------------------------------------------------------------------------------
+                                   CI Spaces
+   ------------------------------------------------------------------------------
+        Dropped DOCC        0     0     0     0     0     0     0     0     0
+              Active       16     8     0     0     0     0     8     0     0
+        Dropped UOCC        0     0     0     0     0     0     0     0     0
+   ------------------------------------------------------------------------------
+
+   ==> Setting up CI strings <==
+
+    There are 12870 alpha and 12870 beta strings
+    The CI space requires 82820900 (8.28E+07) determinants and 2 blocks
+
+   ==> Transforming CI integrals <==
+
+	Presorting SO-basis two-electron integrals.
+	Sorting File: SO Ints (nn|nn) nbuckets = 1
+	Constructing frozen core operators
+	Starting first half-transformation.
+	Sorting half-transformed integrals.
+	First half integral transformation complete.
+	Starting second half-transformation.
+	Two-electron integral transformation complete.
+
+   ==> Starting CI iterations <==
+
+    H0 Block Eigenvalue =  -8.10257033
+
+    Simultaneous Expansion Method (Block Davidson Method)
+    Using 1 initial trial vectors
+
+     Iter   Root       Total Energy       Delta E      C RMS
+
+   @CI  0:     0     -8.102570327883   -3.5342E+01   4.7764E-01  
+   @CI  1:     0     -8.172149623052   -6.9579E-02   1.2955E-01  
+   @CI  2:     0     -8.176085152129   -3.9355E-03   4.9269E-02  
+   @CI  3:     0     -8.176674760289   -5.8961E-04   1.8059E-02  
+   @CI  4:     0     -8.176775902342   -1.0114E-04   7.8947E-03  
+   @CI  5:     0     -8.176794107796   -1.8205E-05   3.8243E-03  
+   @CI  6:     0     -8.176798579719   -4.4719E-06   1.9948E-03  
+   @CI  7:     0     -8.176799801334   -1.2216E-06   1.1311E-03  
+   @CI  8:     0     -8.176800107540   -3.0621E-07   5.3818E-04  
+   @CI  9:     0     -8.176800162872   -5.5332E-08   2.2710E-04  
+   @CI 10:     0     -8.176800171994   -9.1220E-09   9.2599E-05 c
+
+   ==> Energetics <==
+
+    SCF energy =           -8.002776601647959
+    Total CI energy =      -8.176800171994412
+
+   ==> FCI root 0 information <==
+
+    FCI Root 0 energy =    -8.176800171994412
+
+   The 20 most important determinants:
+
+    *   1    0.937704  (  169,  169)  1AgX 2AgX 3AgX 4AgX 1B1uX 2B1uX 3B1uX 4B1uX 
+    *   2   -0.164391  ( 6494, 6494)  1AgX 2AgX 3AgX 4AgX 5AgX 1B1uX 2B1uX 3B1uX 
+    *   3   -0.074452  (  170,  323)  1AgX 2AgX 3AgX 4AgB 5AgA 1B1uX 2B1uX 3B1uX 4B1uA 5B1uB 
+    *   4   -0.074452  (  323,  170)  1AgX 2AgX 3AgX 4AgA 5AgB 1B1uX 2B1uX 3B1uX 4B1uB 5B1uA 
+    *   5   -0.053239  (  170,  170)  1AgX 2AgX 3AgX 5AgX 1B1uX 2B1uX 3B1uX 4B1uX 
+    *   6   -0.047587  ( 7070, 7070)  1AgX 2AgX 3AgX 1B1uX 2B1uX 3B1uX 4B1uX 5B1uX 
+    *   7    0.046067  ( 6495, 6558)  1AgX 2AgX 3AgX 4AgX 5AgB 6AgA 1B1uX 2B1uX 3B1uA 4B1uB 
+    *   8    0.046067  ( 6558, 6495)  1AgX 2AgX 3AgX 4AgX 5AgA 6AgB 1B1uX 2B1uX 3B1uB 4B1uA 
+    *   9   -0.045777  (  323,  323)  1AgX 2AgX 3AgX 4AgX 1B1uX 2B1uX 3B1uX 5B1uX 
+    *  10   -0.045129  (  169,  324)  1AgX 2AgX 3AgX 4AgA 5AgB 1B1uX 2B1uX 3B1uX 4B1uA 5B1uB 
+    *  11   -0.045129  (  324,  169)  1AgX 2AgX 3AgX 4AgB 5AgA 1B1uX 2B1uX 3B1uX 4B1uB 5B1uA 
+    *  12    0.032172  (  171,  715)  1AgX 2AgX 3AgB 4AgX 5AgA 1B1uX 2B1uX 3B1uX 4B1uA 6B1uB 
+    *  13    0.032172  (  715,  171)  1AgX 2AgX 3AgA 4AgX 5AgB 1B1uX 2B1uX 3B1uX 4B1uB 6B1uA 
+    *  14   -0.031072  ( 6558, 7070)  1AgX 2AgX 3AgX 4AgA 5AgA 1B1uX 2B1uX 3B1uB 4B1uX 5B1uB 
+    *  15   -0.031072  ( 7070, 6558)  1AgX 2AgX 3AgX 4AgB 5AgB 1B1uX 2B1uX 3B1uA 4B1uX 5B1uA 
+    *  16   -0.030849  ( 6558, 6558)  1AgX 2AgX 3AgX 4AgX 5AgX 1B1uX 2B1uX 4B1uX 
+    *  17    0.029323  ( 6494, 7070)  1AgX 2AgX 3AgX 4AgA 5AgA 1B1uX 2B1uX 3B1uX 4B1uB 5B1uB 
+    *  18    0.029323  ( 7070, 6494)  1AgX 2AgX 3AgX 4AgB 5AgB 1B1uX 2B1uX 3B1uX 4B1uA 5B1uA 
+    *  19    0.027976  (  174,  421)  1AgX 2AgX 3AgX 4AgB 6AgA 1B1uX 2B1uX 3B1uA 4B1uX 5B1uB 
+    *  20    0.027976  (  421,  174)  1AgX 2AgX 3AgX 4AgA 6AgB 1B1uX 2B1uX 3B1uB 4B1uX 5B1uA 
+
+		 "A good bug is a dead bug" 
+
+			 - Starship Troopers
+
+		 "I didn't write FORTRAN.  That's the problem."
+
+			 - Edward Valeev
+
+    Psi4 stopped on: Monday, 14 April 2025 06:48PM
+    Psi4 wall time for execution: 0:12:48.26
+
+*** Psi4 exiting successfully. Buy a developer a beer!

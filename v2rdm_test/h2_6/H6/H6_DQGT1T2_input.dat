@@ -1,0 +1,36 @@
+sys.path.insert(0, '../..')
+import hilbert
+set_num_threads(64)
+molecule H6 {
+0 1
+H 0.000000 0.000000 0.000000
+H 0.000000 0.000000 0.740000
+H 0.000000 0.000000 1.480000
+H 0.000000 0.000000 2.220000
+H 0.000000 0.000000 2.960000
+H 0.000000 0.000000 3.700000
+
+}
+
+set {
+  basis sto-3g
+  scf_type pk
+  maxiter 500
+  d_convergence      1e-10  
+  restricted_docc [ 0, 0, 0, 0, 0, 0, 0, 0 ]
+  active [ 3, 0, 0, 0, 0, 3, 0, 0 ]
+  
+}
+
+scfe,scfwfn = energy('hf',return_wfn=True)
+set hilbert {
+  maxiter 500
+  orbopt_maxiter 20
+  positivity DQGT1T2
+  r_convergence  1e-5
+  e_convergence  1e-6  
+}
+
+activate(H6)
+
+energy('v2rdm-casscf',ref_wfn=scfwfn)
