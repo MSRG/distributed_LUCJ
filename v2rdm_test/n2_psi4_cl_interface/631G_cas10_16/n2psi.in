@@ -1,7 +1,7 @@
 sys.path.insert(0, '../../../..')
 import hilbert
-set_num_threads(16)
-set_memory("40 GB")
+# set_num_threads(16)
+# set_memory("40 GB")
 molecule {
 0 1
 N 0 0 0
@@ -32,7 +32,7 @@ set hilbert {
   positivity dqg
   r_convergence  1e-5
   e_convergence  1e-6
-  frozen_docc [ 1, 0, 0, 0, 0, 1, 0, 0 ]
+  restricted_docc [ 1, 0, 0, 0, 0, 1, 0, 0 ]
   active          [ 4, 0, 2, 2, 0, 4, 2, 2 ]
 }
 
