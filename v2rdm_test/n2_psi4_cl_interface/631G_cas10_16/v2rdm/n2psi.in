@@ -1,0 +1,42 @@
+sys.path.insert(0, '../../../../..')
+import hilbert
+set_num_threads(16)
+set_memory("40 GB")
+molecule {
+0 1
+N 0 0 0
+N 0 0 1.2
+}
+
+set {
+  basis 6-31G 
+  scf_type df
+  d_convergence      1e-10
+  maxiter 500
+}
+
+rhf_energy, rhf_wfn = energy("SCF", return_wfn=True)
+
+
+
+# set {
+#   fci TRUE 
+#   restricted_docc [ 0, 0, 0, 0, 0, 0, 0, 0 ]
+#   active          [ 5, 0, 2, 2, 0, 5, 2, 2 ]
+# }
+# fci_energy = energy('fci', ref_wfn=rhf_wfn)
+
+set hilbert {
+  positivity dqg
+  r_convergence  1e-5
+  e_convergence  1e-6
+  maxiter 20000
+  orbopt_maxiter 20
+# restricted_docc [ 1, 0, 0, 0, 0, 1, 0, 0 ]
+# active          [ 2, 0, 1, 1, 0, 2, 1, 1 ]
+  restricted_docc [ 0, 0, 0, 0, 0, 0, 0, 0 ]
+  active          [ 5, 0, 2, 2, 0, 5, 2, 2 ]
+}
+
+energy('v2rdm-casscf')
+

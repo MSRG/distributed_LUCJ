@@ -31,12 +31,12 @@
     -----------------------------------------------------------------------
 
 
-    Psi4 started on: Tuesday, 15 April 2025 05:23PM
+    Psi4 started on: Tuesday, 15 April 2025 06:39PM
 
-    Process ID: 20227
-    Host:       Griers-MacBook-Pro.local
-    PSIDATADIR: /Users/grierjones/miniconda3/envs/psi4/share/psi4
-    Memory:     11.2 GiB
+    Process ID: 465406
+    Host:       debian
+    PSIDATADIR: /home/grierjones/miniconda3/envs/p4dev/share/psi4
+    Memory:     500.0 MiB
     Threads:    1
     
   ==> Input File <==
@@ -44,8 +44,8 @@
 --------------------------------------------------------------------------
 sys.path.insert(0, '../../../..')
 import hilbert
-# set_num_threads(16)
-# set_memory("40 GB")
+set_num_threads(16)
+set_memory("40 GB")
 molecule {
 0 1
 N 0 0 0
@@ -53,36 +53,44 @@ N 0 0 1.2
 }
 
 set {
-  basis          6-31G 
+  basis 6-31G 
+  scf_type df
+  d_convergence      1e-10
+  maxiter 500
 }
 
 rhf_energy, rhf_wfn = energy("SCF", return_wfn=True)
 
 
 set {
-  frozen_docc [ 1, 0, 0, 0, 0, 1, 0, 0 ]
-  active          [ 4, 0, 2, 2, 0, 4, 2, 2 ]
+  restricted_docc [ 1, 0, 0, 0, 0, 1, 0, 0 ]
+  active      [ 4, 0, 2, 2, 0, 4, 2, 2 ]
 }
 casscf_energy = energy('casscf', ref_wfn=rhf_wfn)
 
 # set {
 #   fci TRUE 
 #   restricted_docc [ 0, 0, 0, 0, 0, 0, 0, 0 ]
-#   active          [ 5, 0, 2, 2, 1, 4, 2, 2 ]
+#   active          [ 5, 0, 2, 2, 0, 5, 2, 2 ]
 # }
 # fci_energy = energy('fci', ref_wfn=rhf_wfn)
 
-set hilbert {
-  positivity dqg
-  r_convergence  1e-5
-  e_convergence  1e-6
-  restricted_docc [ 1, 0, 0, 0, 0, 1, 0, 0 ]
-  active          [ 4, 0, 2, 2, 0, 4, 2, 2 ]
-}
-
-energy('v2rdm-casscf')
+# set hilbert {
+#   positivity dqg
+#   r_convergence  1e-5
+#   e_convergence  1e-6
+# # restricted_docc [ 1, 0, 0, 0, 0, 1, 0, 0 ]
+# # active          [ 2, 0, 1, 1, 0, 2, 1, 1 ]
+#   restricted_docc [ 0, 0, 0, 0, 0, 0, 0, 0 ]
+#   active          [ 5, 0, 2, 2, 0, 5, 2, 2 ]
+# }
+# 
+# energy('v2rdm-casscf')
 
 --------------------------------------------------------------------------
+  Threads set to 16 by Python driver.
+
+  Memory set to  37.253 GiB by Python driver.
 
 Scratch directory: /tmp/
    => Libint2 <=
@@ -92,15 +100,15 @@ Scratch directory: /tmp/
     Onebody   basis highest AM E, G, H:  -, -, -
     Solid Harmonics ordering:            Gaussian
 
-*** tstart() called on Griers-MacBook-Pro.local
-*** at Tue Apr 15 17:23:05 2025
+*** tstart() called on debian
+*** at Tue Apr 15 18:39:35 2025
 
    => Loading Basis Set <=
 
     Name: 6-31G
     Role: ORBITAL
     Keyword: BASIS
-    atoms 1-2 entry N          line   102 file /Users/grierjones/miniconda3/envs/psi4/share/psi4/basis/6-31g.gbs 
+    atoms 1-2 entry N          line   102 file /home/grierjones/miniconda3/envs/p4dev/share/psi4/basis/6-31g.gbs 
 
 
          ---------------------------------------------------------
@@ -108,7 +116,7 @@ Scratch directory: /tmp/
                by Justin Turney, Rob Parrish, Andy Simmonett
                           and Daniel G. A. Smith
                               RHF Reference
-                        1 Threads,  11444 MiB Core
+                       16 Threads,  38146 MiB Core
          ---------------------------------------------------------
 
   ==> Geometry <==
@@ -143,7 +151,7 @@ Scratch directory: /tmp/
   Fractional occupation disabled.
   Guess Type is SAD.
   Energy threshold   = 1.00e-06
-  Density threshold  = 1.00e-06
+  Density threshold  = 1.00e-10
   Integral threshold = 1.00e-12
 
   ==> Primary Basis <==
@@ -161,11 +169,11 @@ Scratch directory: /tmp/
     Name: (6-31G AUX)
     Role: JKFIT
     Keyword: DF_BASIS_SCF
-    atoms 1-2 entry N          line   171 file /Users/grierjones/miniconda3/envs/psi4/share/psi4/basis/cc-pvdz-jkfit.gbs 
+    atoms 1-2 entry N          line   171 file /home/grierjones/miniconda3/envs/p4dev/share/psi4/basis/cc-pvdz-jkfit.gbs 
 
   ==> Integral Setup <==
 
-  DFHelper Memory: AOs need 0.001 GiB; user supplied 8.382 GiB. 
+  DFHelper Memory: AOs need 0.001 GiB; user supplied 27.940 GiB. 
   Using in-core AOs.
 
   ==> MemDFJK: Density-Fitted J/K Matrices <==
@@ -173,8 +181,8 @@ Scratch directory: /tmp/
     J tasked:                   Yes
     K tasked:                   Yes
     wK tasked:                   No
-    OpenMP threads:               1
-    Memory [MiB]:              8583
+    OpenMP threads:              16
+    Memory [MiB]:             28610
     Algorithm:                 Core
     Schwarz Cutoff:           1E-12
     Mask sparsity (%):       0.0000
@@ -217,13 +225,17 @@ Scratch directory: /tmp/
 
                            Total Energy        Delta E     RMS |[F,P]|
 
-   @DF-RHF iter SAD:  -107.79922715370961   -1.07799e+02   0.00000e+00 
-   @DF-RHF iter   1:  -108.82700017870062   -1.02777e+00   1.40558e-02 ADIIS/DIIS
-   @DF-RHF iter   2:  -108.83510687587125   -8.10670e-03   3.03860e-03 ADIIS/DIIS
-   @DF-RHF iter   3:  -108.83559634990351   -4.89474e-04   6.91650e-04 ADIIS/DIIS
-   @DF-RHF iter   4:  -108.83561796574948   -2.16158e-05   6.98919e-05 DIIS
-   @DF-RHF iter   5:  -108.83561823829109   -2.72542e-07   1.36789e-05 DIIS
-   @DF-RHF iter   6:  -108.83561824801635   -9.72526e-09   4.99629e-07 DIIS
+   @DF-RHF iter SAD:  -107.79922715372670   -1.07799e+02   0.00000e+00 
+   @DF-RHF iter   1:  -108.82700017871979   -1.02777e+00   1.40558e-02 ADIIS/DIIS
+   @DF-RHF iter   2:  -108.83510687589038   -8.10670e-03   3.03860e-03 ADIIS/DIIS
+   @DF-RHF iter   3:  -108.83559634992264   -4.89474e-04   6.91650e-04 ADIIS/DIIS
+   @DF-RHF iter   4:  -108.83561796576852   -2.16158e-05   6.98919e-05 DIIS
+   @DF-RHF iter   5:  -108.83561823831022   -2.72542e-07   1.36789e-05 DIIS
+   @DF-RHF iter   6:  -108.83561824803549   -9.72527e-09   4.99629e-07 DIIS
+   @DF-RHF iter   7:  -108.83561824804771   -1.22213e-11   4.75479e-08 DIIS
+   @DF-RHF iter   8:  -108.83561824804775   -4.26326e-14   5.33208e-09 DIIS
+   @DF-RHF iter   9:  -108.83561824804778   -2.84217e-14   2.13467e-10 DIIS
+   @DF-RHF iter  10:  -108.83561824804781   -2.84217e-14   1.45376e-11 DIIS
   Energy and wave function converged.
 
 
@@ -234,16 +246,16 @@ Scratch directory: /tmp/
 
     Doubly Occupied:                                                      
 
-       1Ag   -15.745659     1B1u  -15.743664     2Ag    -1.449594  
+       1Ag   -15.745658     1B1u  -15.743664     2Ag    -1.449594  
        2B1u   -0.808541     3Ag    -0.618428     1B2u   -0.582684  
        1B3u   -0.582684  
 
     Virtual:                                                              
 
        1B3g    0.100520     1B2g    0.100520     3B1u    0.530064  
-       4Ag     0.838758     2B2u    0.866598     2B3u    0.866598  
+       4Ag     0.838758     2B3u    0.866598     2B2u    0.866598  
        5Ag     0.938166     2B3g    0.986749     2B2g    0.986749  
-       4B1u    1.016453     5B1u    1.451281  
+       4B1u    1.016454     5B1u    1.451282  
 
     Final Occupation by Irrep:
              Ag   B1g   B2g   B3g    Au   B1u   B2u   B3u 
@@ -251,14 +263,14 @@ Scratch directory: /tmp/
     NA   [     3,    0,    0,    0,    0,    2,    1,    1 ]
     NB   [     3,    0,    0,    0,    0,    2,    1,    1 ]
 
-  @DF-RHF Final Energy:  -108.83561824801635
+  @DF-RHF Final Energy:  -108.83561824804781
 
    => Energetics <=
 
     Nuclear Repulsion Energy =             21.6080694356916680
-    One-Electron Energy =                -189.8248691965337684
-    Two-Electron Energy =                  59.3811815128257550
-    Total Energy =                       -108.8356182480163454
+    One-Electron Energy =                -189.8248708005127980
+    Two-Electron Energy =                  59.3811831167733217
+    Total Energy =                       -108.8356182480478083
 
 Computation Completed
 
@@ -282,14 +294,14 @@ Properties computed using the SCF density matrix
 
  ------------------------------------------------------------------------------------
 
-*** tstop() called on Griers-MacBook-Pro.local at Tue Apr 15 17:23:05 2025
+*** tstop() called on debian at Tue Apr 15 18:39:35 2025
 Module time:
-	user time   =       0.15 seconds =       0.00 minutes
-	system time =       0.02 seconds =       0.00 minutes
+	user time   =       4.83 seconds =       0.08 minutes
+	system time =       0.49 seconds =       0.01 minutes
 	total time  =          0 seconds =       0.00 minutes
 Total time:
-	user time   =       0.15 seconds =       0.00 minutes
-	system time =       0.02 seconds =       0.00 minutes
+	user time   =       4.83 seconds =       0.08 minutes
+	system time =       0.49 seconds =       0.01 minutes
 	total time  =          0 seconds =       0.00 minutes
 
 Scratch directory: /tmp/
@@ -297,7 +309,7 @@ Scratch directory: /tmp/
    by Justin Turney
 
    Calculation information:
-      Number of threads:                 1
+      Number of threads:                16
       Number of atoms:                   2
       Number of AO shells:              10
       Number of SO shells:               5
@@ -360,8 +372,8 @@ Scratch directory: /tmp/
    ------------------------------------------------------------------------------
                                     MCSCF Spaces
    ------------------------------------------------------------------------------
-         Frozen DOCC        2     1     0     0     0     0     1     0     0
-     Restricted DOCC        0     0     0     0     0     0     0     0     0
+         Frozen DOCC        0     0     0     0     0     0     0     0     0
+     Restricted DOCC        2     1     0     0     0     0     1     0     0
               Active       16     4     0     2     2     0     4     2     2
      Restricted UOCC        0     0     0     0     0     0     0     0     0
          Frozen UOCC        0     0     0     0     0     0     0     0     0
@@ -374,108 +386,108 @@ Scratch directory: /tmp/
 
    ==> Setting up MCSCF integrals <==
 
-  Using in-core PK algorithm.
-   Calculation information:
-      Number of atoms:                   2
-      Number of AO shells:              10
-      Number of primitives:             28
-      Number of atomic orbitals:        18
-      Number of basis functions:        18
+  DFHelper Memory: AOs need 0.001 GiB; user supplied 29.802 GiB. 
+  Using in-core AOs.
 
-      Integral cutoff                 1.00e-12
-      Number of threads:                 1
+  ==> MemDFJK: Density-Fitted J/K Matrices <==
 
-  Performing in-core PK
-  Using 29412 doubles for integral storage.
-  We computed 1540 shell quartets total.
-  Whereas there are 1540 unique shell quartets.
+    J tasked:                   Yes
+    K tasked:                   Yes
+    wK tasked:                   No
+    OpenMP threads:              16
+    Memory [MiB]:             30517
+    Algorithm:                 Core
+    Schwarz Cutoff:           1E-12
+    Mask sparsity (%):       0.0000
+    Fitting Condition:        1E-10
 
-  ==> DiskJK: Disk-Based J/K Matrices <==
+   => Auxiliary Basis Set <=
 
-    J tasked:                  Yes
-    K tasked:                  Yes
-    wK tasked:                  No
-    Memory [MiB]:             9155
-    Schwarz Cutoff:          1E-12
-
-    OpenMP threads:              1
+  Basis Set: (6-31G AUX)
+    Blend: CC-PVDZ-JKFIT
+    Number of shells: 48
+    Number of basis functions: 162
+    Number of Cartesian functions: 162
+    Spherical Harmonics?: false
+    Max angular momentum: 3
 
 
    ==> Starting MCSCF iterations <==
 
         Iter         Total Energy       Delta E   Orb RMS    CI RMS  NCI NORB
-(sem_iter): H0block_->H0b_diag[1][0] - H0block_->H0b_diag[2][0] = 0.001982 - 0.001985 = -0.000003 > 1.0E-8
-   @MCSCF  1:   -108.661510459745    1.7411e-01  0.00e+00  0.00e+00   12    1  Initial CI
-   @MCSCF  2:   -109.086710422868   -4.2520e-01  0.00e+00  0.00e+00   12    1  TS
-   @MCSCF  3:   -109.098130818605   -1.1420e-02  0.00e+00  0.00e+00   12    1  TS
-   @MCSCF  4:   -109.098130818686   -8.0576e-11  0.00e+00  0.00e+00   12    1  TS, DIIS
+   @MCSCF  1:   -109.098129584329   -2.6251e-01  3.22e-03  0.00e+00   12    1  Initial CI
+   @MCSCF  2:   -109.098222536430   -9.2952e-05  1.12e-03  1.96e-06    8    1  TS
+   @MCSCF  3:   -109.098229988820   -7.4524e-06  3.45e-04  7.02e-07    8    1  TS
+   @MCSCF  4:   -109.098230967779   -9.7896e-07  1.33e-04  2.74e-07    8    1  TS, DIIS
+   @MCSCF  5:   -109.098231104072   -1.3629e-07  4.83e-05  1.02e-07    8    1  TS, DIIS
+   @MCSCF  6:   -109.098231126386   -2.2313e-08  2.01e-06  2.68e-08    9    1  TS, DIIS
 
           @MCSCF has converged!
 
-   @MCSCF Final Energy: -109.098130818685860
+   @MCSCF Final Energy: -109.098231126385883
 
    Computing CI Semicanonical Orbitals
 
    ==> Starting CI iterations <==
 
-    H0 Block Eigenvalue = -109.05183910
+    H0 Block Eigenvalue = -109.05197424
 
     Simultaneous Expansion Method (Block Davidson Method)
     Using 1 initial trial vectors
 
-(sem_iter): H0block_->H0b_diag[1][0] - H0block_->H0b_diag[2][0] = -0.002863 - -0.002867 = 0.000004 > 1.0E-8
      Iter   Root       Total Energy       Delta E      C RMS
 
-   @CI  0:     0   -108.568177313716   -3.0133E+01   5.1641E-01  
-   @CI  1:     0   -108.655659604825   -8.7482E-02   1.4898E-01  
-   @CI  2:     0   -108.660952112681   -5.2925E-03   4.5452E-02  
-   @CI  3:     0   -108.661437433145   -4.8532E-04   1.6702E-02  
-   @CI  4:     0   -108.661499650407   -6.2217E-05   6.3998E-03  
-   @CI  5:     0   -108.661508814244   -9.1638E-06   2.4162E-03  
-   @CI  6:     0   -108.661510093400   -1.2792E-06   1.1262E-03  
-   @CI  7:     0   -108.661510375570   -2.8217E-07   5.1027E-04  
-   @CI  8:     0   -108.661510435039   -5.9469E-08   2.5475E-04 c
+   @CI  0:     0   -109.051974243245   -3.0616E+01   4.1778E-01  
+   @CI  1:     0   -109.093103709241   -4.1129E-02   1.5836E-01  
+   @CI  2:     0   -109.097214080535   -4.1104E-03   6.6400E-02  
+   @CI  3:     0   -109.098096393987   -8.8231E-04   2.3546E-02  
+   @CI  4:     0   -109.098205705776   -1.0931E-04   9.5614E-03  
+   @CI  5:     0   -109.098224977542   -1.9272E-05   4.4780E-03  
+   @CI  6:     0   -109.098229564820   -4.5873E-06   2.3721E-03  
+   @CI  7:     0   -109.098230786906   -1.2221E-06   1.1729E-03  
+   @CI  8:     0   -109.098231063466   -2.7656E-07   5.4986E-04  
+   @CI  9:     0   -109.098231115828   -5.2361E-08   2.3376E-04 c
 
    ==> Energetics <==
 
-    SCF energy =         -108.835618248016345
-    Total MCSCF energy = -109.098130818685860
+    SCF energy =         -108.835618248047808
+    Total MCSCF energy = -109.098231126385883
 
    ==> MCSCF root 0 information <==
 
-    MCSCF Root 0 energy =  -108.661510435038593
+    MCSCF Root 0 energy =  -109.098231115827787
 
    Active Space Natural occupation numbers:
 
-        Ag   1.985879       B1u   1.975362        Ag   1.973280
-       B3u   0.998397       B2u   0.998397       B3g   0.992630
-       B2g   0.992630       B1u   0.028761        Ag   0.013988
-       B1u   0.012197       B2u   0.006347       B3u   0.006347
-       B3g   0.005279       B2g   0.005279        Ag   0.003500
-       B1u   0.001726
+        Ag   1.985190       B1u   1.970476        Ag   1.964983
+       B3u   1.903344       B2u   1.903344       B3g   0.098439
+       B2g   0.098439       B1u   0.030995        Ag   0.012937
+       B1u   0.009404       B3u   0.006887       B2u   0.006887
+        Ag   0.004179       B3g   0.001752       B2g   0.001752
+       B1u   0.000992
 
    The 20 most important determinants:
 
-    *   1   -0.389680  ( 2296, 2440)  2AgX 3AgX 1B2gA 1B3gB 2B1uX 1B2uA 1B3uB 
-    *   2   -0.389680  ( 2440, 2296)  2AgX 3AgX 1B2gB 1B3gA 2B1uX 1B2uB 1B3uA 
-    *   3    0.389680  ( 2848, 3012)  2AgX 3AgX 1B2gB 1B3gA 2B1uX 1B2uA 1B3uB 
-    *   4    0.389680  ( 3012, 2848)  2AgX 3AgX 1B2gA 1B3gB 2B1uX 1B2uB 1B3uA 
-    *   5    0.389680  (  516,  836)  2AgX 3AgX 1B2gA 1B3gA 2B1uX 1B2uB 1B3uB 
-    *   6    0.389680  (  836,  516)  2AgX 3AgX 1B2gB 1B3gB 2B1uX 1B2uA 1B3uA 
-    *   7    0.051587  ( 2296, 2447)  2AgX 3AgX 1B2gA 2B3gB 2B1uX 1B2uA 1B3uB 
-    *   8    0.051587  ( 2447, 2296)  2AgX 3AgX 1B2gB 2B3gA 2B1uX 1B2uB 1B3uA 
-    *   9    0.051587  ( 2302, 2440)  2AgX 3AgX 2B2gA 1B3gB 2B1uX 1B2uA 1B3uB 
-    *  10    0.051587  ( 2440, 2302)  2AgX 3AgX 2B2gB 1B3gA 2B1uX 1B2uB 1B3uA 
-    *  11   -0.051587  ( 2855, 3012)  2AgX 3AgX 1B2gB 2B3gA 2B1uX 1B2uA 1B3uB 
-    *  12   -0.051587  ( 3012, 2855)  2AgX 3AgX 1B2gA 2B3gB 2B1uX 1B2uB 1B3uA 
-    *  13   -0.051587  ( 2848, 3018)  2AgX 3AgX 2B2gB 1B3gA 2B1uX 1B2uA 1B3uB 
-    *  14   -0.051587  ( 3018, 2848)  2AgX 3AgX 2B2gA 1B3gB 2B1uX 1B2uB 1B3uA 
-    *  15   -0.051587  (  522,  836)  2AgX 3AgX 2B2gA 1B3gA 2B1uX 1B2uB 1B3uB 
-    *  16   -0.051587  (  836,  522)  2AgX 3AgX 2B2gB 1B3gB 2B1uX 1B2uA 1B3uA 
-    *  17   -0.051587  (  528,  836)  2AgX 3AgX 1B2gA 2B3gA 2B1uX 1B2uB 1B3uB 
-    *  18   -0.051587  (  836,  528)  2AgX 3AgX 1B2gB 2B3gB 2B1uX 1B2uA 1B3uA 
-    *  19    0.030723  ( 1188, 1330)  2AgX 3AgX 1B2gA 1B3gA 2B1uB 3B1uB 1B2uA 1B3uB 
-    *  20    0.030723  ( 1330, 1188)  2AgX 3AgX 1B2gB 1B3gB 2B1uA 3B1uA 1B2uB 1B3uA 
+    *   1   -0.933067  (  836,  836)  2AgX 3AgX 2B1uX 1B2uX 1B3uX 
+    *   2    0.134507  ( 2440, 2440)  2AgX 3AgX 1B3gX 2B1uX 1B3uX 
+    *   3    0.134507  ( 2296, 2296)  2AgX 3AgX 1B2gX 2B1uX 1B2uX 
+    *   4   -0.083187  ( 2296, 2440)  2AgX 3AgX 1B2gA 1B3gB 2B1uX 1B2uA 1B3uB 
+    *   5   -0.083187  ( 2440, 2296)  2AgX 3AgX 1B2gB 1B3gA 2B1uX 1B2uB 1B3uA 
+    *   6    0.054118  ( 4140, 4140)  2AgX 3AgX 1B3gX 1B2uX 1B3uX 
+    *   7    0.054118  ( 3594, 3594)  2AgX 3AgX 1B2gX 1B2uX 1B3uX 
+    *   8   -0.043407  (  516,  836)  2AgX 3AgX 1B2gA 1B3gA 2B1uX 1B2uB 1B3uB 
+    *   9   -0.043407  (  836,  516)  2AgX 3AgX 1B2gB 1B3gB 2B1uX 1B2uA 1B3uA 
+    *  10   -0.039781  ( 2848, 3012)  2AgX 3AgX 1B2gB 1B3gA 2B1uX 1B2uA 1B3uB 
+    *  11   -0.039781  ( 3012, 2848)  2AgX 3AgX 1B2gA 1B3gB 2B1uX 1B2uB 1B3uA 
+    *  12   -0.038747  (  516,  516)  2AgX 3AgX 1B2gX 1B3gX 2B1uX 
+    *  13    0.036768  ( 2520, 2520)  2AgX 2B1uX 4B1uX 1B2uX 1B3uX 
+    *  14   -0.034751  ( 2296, 2302)  2AgX 3AgX 1B2gA 2B2gB 2B1uX 1B2uX 
+    *  15   -0.034751  ( 2302, 2296)  2AgX 3AgX 1B2gB 2B2gA 2B1uX 1B2uX 
+    *  16   -0.034751  ( 2440, 2447)  2AgX 3AgX 1B3gA 2B3gB 2B1uX 1B3uX 
+    *  17   -0.034751  ( 2447, 2440)  2AgX 3AgX 1B3gB 2B3gA 2B1uX 1B3uX 
+    *  18    0.029422  ( 2440, 2520)  2AgX 3AgA 1B3gA 2B1uX 4B1uB 1B2uB 1B3uX 
+    *  19    0.029422  ( 2520, 2440)  2AgX 3AgB 1B3gB 2B1uX 4B1uA 1B2uA 1B3uX 
+    *  20   -0.029422  ( 2296, 2520)  2AgX 3AgA 1B2gA 2B1uX 4B1uB 1B2uX 1B3uB 
 
 
 
@@ -498,312 +510,7 @@ Properties computed using the CASSCF density matrix
 
  ------------------------------------------------------------------------------------
 
-Scratch directory: /tmp/
-   => Libint2 <=
+    Psi4 stopped on: Tuesday, 15 April 2025 06:41PM
+    Psi4 wall time for execution: 0:01:26.14
 
-    Primary   basis highest AM E, G, H:  6, 6, 3
-    Auxiliary basis highest AM E, G, H:  7, 7, 4
-    Onebody   basis highest AM E, G, H:  -, -, -
-    Solid Harmonics ordering:            Gaussian
-
-*** tstart() called on Griers-MacBook-Pro.local
-*** at Tue Apr 15 17:24:06 2025
-
-   => Loading Basis Set <=
-
-    Name: 6-31G
-    Role: ORBITAL
-    Keyword: BASIS
-    atoms 1-2 entry N          line   102 file /Users/grierjones/miniconda3/envs/psi4/share/psi4/basis/6-31g.gbs 
-
-
-         ---------------------------------------------------------
-                                   SCF
-               by Justin Turney, Rob Parrish, Andy Simmonett
-                          and Daniel G. A. Smith
-                              RHF Reference
-                        1 Threads,  11444 MiB Core
-         ---------------------------------------------------------
-
-  ==> Geometry <==
-
-    Molecular point group: d2h
-    Full point group: D_inf_h
-
-    Geometry (in Angstrom), charge = 0, multiplicity = 1:
-
-       Center              X                  Y                   Z               Mass       
-    ------------   -----------------  -----------------  -----------------  -----------------
-         N            0.000000000000     0.000000000000    -0.600000000000    14.003074004430
-         N            0.000000000000     0.000000000000     0.600000000000    14.003074004430
-
-  Running in d2h symmetry.
-
-  Rotational constants: A = ************  B =      1.67202  C =      1.67202 [cm^-1]
-  Rotational constants: A = ************  B =  50125.80022  C =  50125.80022 [MHz]
-  Nuclear repulsion =   21.608069435691668
-
-  Charge       = 0
-  Multiplicity = 1
-  Electrons    = 14
-  Nalpha       = 7
-  Nbeta        = 7
-
-  ==> Algorithm <==
-
-  SCF Algorithm Type is PK.
-  DIIS enabled.
-  MOM disabled.
-  Fractional occupation disabled.
-  Guess Type is SAD.
-  Energy threshold   = 1.00e-08
-  Density threshold  = 1.00e-08
-  Integral threshold = 1.00e-12
-
-  ==> Primary Basis <==
-
-  Basis Set: 6-31G
-    Blend: 6-31G
-    Number of shells: 10
-    Number of basis functions: 18
-    Number of Cartesian functions: 18
-    Spherical Harmonics?: false
-    Max angular momentum: 1
-
-  ==> Integral Setup <==
-
-  Using in-core PK algorithm.
-   Calculation information:
-      Number of atoms:                   2
-      Number of AO shells:              10
-      Number of primitives:             28
-      Number of atomic orbitals:        18
-      Number of basis functions:        18
-
-      Integral cutoff                 1.00e-12
-      Number of threads:                 1
-
-  Performing in-core PK
-  Using 29412 doubles for integral storage.
-  We computed 1540 shell quartets total.
-  Whereas there are 1540 unique shell quartets.
-
-  ==> DiskJK: Disk-Based J/K Matrices <==
-
-    J tasked:                  Yes
-    K tasked:                  Yes
-    wK tasked:                  No
-    Memory [MiB]:             8583
-    Schwarz Cutoff:          1E-12
-
-    OpenMP threads:              1
-
-  Minimum eigenvalue in the overlap matrix is 2.1639097708E-02.
-  Reciprocal condition number of the overlap matrix is 7.5918079464E-03.
-    Using symmetric orthogonalization.
-
-  ==> Pre-Iterations <==
-
-  SCF Guess: Superposition of Atomic Densities via on-the-fly atomic UHF (no occupation information).
-
-   -------------------------
-    Irrep   Nso     Nmo    
-   -------------------------
-     Ag         5       5 
-     B1g        0       0 
-     B2g        2       2 
-     B3g        2       2 
-     Au         0       0 
-     B1u        5       5 
-     B2u        2       2 
-     B3u        2       2 
-   -------------------------
-    Total      18      18
-   -------------------------
-
-  ==> Iterations <==
-
-                        Total Energy        Delta E     RMS |[F,P]|
-
-   @RHF iter SAD:  -107.79935955920668   -1.07799e+02   0.00000e+00 
-   @RHF iter   1:  -108.82715771140192   -1.02780e+00   1.40557e-02 ADIIS/DIIS
-   @RHF iter   2:  -108.83526326324917   -8.10555e-03   3.03756e-03 ADIIS/DIIS
-   @RHF iter   3:  -108.83575232265193   -4.89059e-04   6.91472e-04 ADIIS/DIIS
-   @RHF iter   4:  -108.83577392744678   -2.16048e-05   6.98739e-05 DIIS
-   @RHF iter   5:  -108.83577419990280   -2.72456e-07   1.36767e-05 DIIS
-   @RHF iter   6:  -108.83577420962671   -9.72391e-09   4.99268e-07 DIIS
-   @RHF iter   7:  -108.83577420963886   -1.21503e-11   4.75160e-08 DIIS
-   @RHF iter   8:  -108.83577420963907   -2.13163e-13   5.33243e-09 DIIS
-  Energy and wave function converged.
-
-
-  ==> Post-Iterations <==
-
-    Orbital Energies [Eh]
-    ---------------------
-
-    Doubly Occupied:                                                      
-
-       1Ag   -15.745588     1B1u  -15.743594     2Ag    -1.449579  
-       2B1u   -0.808514     3Ag    -0.618420     1B2u   -0.582718  
-       1B3u   -0.582718  
-
-    Virtual:                                                              
-
-       1B3g    0.100542     1B2g    0.100542     3B1u    0.530076  
-       4Ag     0.838556     2B2u    0.866472     2B3u    0.866472  
-       5Ag     0.938162     2B2g    0.986693     2B3g    0.986693  
-       4B1u    1.016449     5B1u    1.451326  
-
-    Final Occupation by Irrep:
-             Ag   B1g   B2g   B3g    Au   B1u   B2u   B3u 
-    DOCC [     3,    0,    0,    0,    0,    2,    1,    1 ]
-    NA   [     3,    0,    0,    0,    0,    2,    1,    1 ]
-    NB   [     3,    0,    0,    0,    0,    2,    1,    1 ]
-
-  @RHF Final Energy:  -108.83577420963907
-
-   => Energetics <=
-
-    Nuclear Repulsion Energy =             21.6080694356916680
-    One-Electron Energy =                -189.8254259928690999
-    Two-Electron Energy =                  59.3815823475383553
-    Total Energy =                       -108.8357742096390695
-
-Computation Completed
-
-
-Properties will be evaluated at   0.000000,   0.000000,   0.000000 [a0]
-
-Properties computed using the SCF density matrix
-
-
- Multipole Moments:
-
- ------------------------------------------------------------------------------------
-     Multipole            Electronic (a.u.)      Nuclear  (a.u.)        Total (a.u.)
- ------------------------------------------------------------------------------------
-
- L = 1.  Multiply by 2.5417464519 to convert [e a0] to [Debye]
- Dipole X            :          0.0000000            0.0000000            0.0000000
- Dipole Y            :          0.0000000            0.0000000            0.0000000
- Dipole Z            :          0.0000000            0.0000000            0.0000000
- Magnitude           :                                                    0.0000000
-
- ------------------------------------------------------------------------------------
-
-*** tstop() called on Griers-MacBook-Pro.local at Tue Apr 15 17:24:06 2025
-Module time:
-	user time   =       0.06 seconds =       0.00 minutes
-	system time =       0.01 seconds =       0.00 minutes
-	total time  =          0 seconds =       0.00 minutes
-Total time:
-	user time   =      54.61 seconds =       0.91 minutes
-	system time =       5.80 seconds =       0.10 minutes
-	total time  =         61 seconds =       1.02 minutes
- MINTS: Wrapper to libmints.
-   by Justin Turney
-
-   Calculation information:
-      Number of threads:                 1
-      Number of atoms:                   2
-      Number of AO shells:              10
-      Number of SO shells:               5
-      Number of primitives:             28
-      Number of atomic orbitals:        18
-      Number of basis functions:        18
-
-      Number of irreps:                  8
-      Integral cutoff                 1.00e-12
-      Number of functions per irrep: [   5    0    2    2    0    5    2    2 ]
-
- OEINTS: Overlap, kinetic, potential, dipole, and quadrupole integrals
-         stored in file 35.
-
-      Computing two-electron integrals...done
-      Computed 2376 non-zero two-electron integrals.
-        Stored in file 33.
-
-
-Reading options from the HILBERT block
-Calling plugin hilbert.so.
-
-
-Plugins that use gradients: set Da, Db, and Lagrangian for gradient theory on the wavefunction. The old way of passing these will stop working as soon as 1.8.
-
-        ****************************************************
-        *                                                  *
-        *    v2RDM-CASSCF                                  *
-        *                                                  *
-        *    A variational 2-RDM-driven approach to the    *
-        *    active space self-consistent field method     *
-        *                                                  *
-        ****************************************************
-
-
-        The following papers should be cited when using v2RDM-CASSCF:
-
-        J. Fosso-Tande, D. R. Nascimento, and A. E. DePrince III,
-        Mol. Phys. 114, 423-430 (2015).
-
-            URL: http://dx.doi.org/10.1080/00268976.2015.1078008
-
-        J. Fosso-Tande, T.-S. Nguyen, G. Gidofalvi, and
-        A. E. DePrince III, J. Chem. Theory Comput. 12, 2260-2271 (2016).
-
-            URL: http://dx.doi.org/10.1021/acs.jctc.6b00190
-
-
-
-  ==> Hamiltonian type <==
-
-        molecular
-
-  ==> Convergence parameters <==
-
-        r_convergence:                      1.000e-05
-        e_convergence:                      1.000e-06
-        cg_convergence:                     1.000e-09
-        maxiter:                                   50
-        cg_maxiter:                             10000
-
-
-Traceback (most recent call last):
-  File "/Users/grierjones/miniconda3/envs/psi4/bin/psi4", line 387, in <module>
-    exec(content)
-  File "<string>", line 36, in <module>
-  File "/Users/grierjones/miniconda3/envs/psi4/lib/python3.10/site-packages/psi4/driver/driver.py", line 525, in energy
-    wfn = procedures['energy'][lowername](lowername, molecule=molecule, **kwargs)
-  File "/Users/grierjones/distributed_LUCJ/v2rdm_test/n2_psi4_cl_interface/631G_cas10_16/../../../../hilbert/pymodule.py", line 540, in run_v2rdm_casscf
-    returnvalue = psi4.core.plugin('hilbert.so', ref_wfn)
-
-RuntimeError: 
-Fatal Error: cannot determine energy-to-pitzer order (active)
-Error occurred in file: /Users/grierjones/hilbert/src/v2rdm_casscf/basis.cc on line: 220
-The most recent 5 function calls were:
-
-
-
-
-Printing out the relevant lines from the Psithon --> Python processed input file:
-    core.set_local_option("HILBERT", "POSITIVITY", "dqg")
-    core.set_local_option("HILBERT", "R_CONVERGENCE", 1e-5)
-    core.set_local_option("HILBERT", "E_CONVERGENCE", 1e-6)
-    core.set_local_option("HILBERT", "RESTRICTED_DOCC", [ 1, 0, 0, 0, 0, 1, 0, 0 ])
-    core.set_local_option("HILBERT", "ACTIVE", [ 4, 0, 2, 2, 0, 4, 2, 2 ])
---> energy('v2rdm-casscf')
-
-!----------------------------------------------------------------------------------!
-!                                                                                  !
-! Fatal Error: cannot determine energy-to-pitzer order (active)                    !
-! Error occurred in file: /Users/grierjones/hilbert/src/v2rdm_casscf/basis.cc on   !
-!     line: 220                                                                    !
-! The most recent 5 function calls were:                                           !
-!                                                                                  !
-!----------------------------------------------------------------------------------!
-
-    Psi4 stopped on: Tuesday, 15 April 2025 05:24PM
-    Psi4 wall time for execution: 0:01:01.00
-
-*** Psi4 encountered an error. Buy a developer more coffee!
-*** Resources and help at github.com/psi4/psi4.
+*** Psi4 exiting successfully. Buy a developer a beer!

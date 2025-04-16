@@ -415,3 +415,903 @@ SOMCSCF: Compute Gradient           :      0.017u      0.000s      0.005w      4
 SOMCSCF: Approximate hessian        :      0.000u      0.000s      0.000w      4 calls
 
 **************************************************************************************
+
+Host: debian
+
+Timers On : Tue Apr 15 17:58:23 2025
+Timers Off: Tue Apr 15 17:59:29 2025
+
+Wall Time:       66.83 seconds
+
+                                                       Time (seconds)
+Module                                       User      System        Wall        Calls
+DFH: sparsity prep                  :      0.017u      0.000s      0.002w      1 calls
+Libint2ERI::Libint2ERI              :      0.017u      0.000s      0.010w      9 calls
+DFH: initialize()                   :      0.000u      0.000s      0.008w      1 calls
+DFH: AO Construction                :      0.000u      0.000s      0.001w      1 calls
+DFH: AO-Met. Contraction            :      0.000u      0.000s      0.001w      1 calls
+HF: Form core H                     :      0.000u      0.000s      0.001w      2 calls
+HF: Form S/X                        :      0.000u      0.000s      0.000w      2 calls
+HF: Guess                           :      0.033u      0.000s      0.013w      2 calls
+SAD Guess                           :      0.000u      0.000s      0.012w      2 calls
+HF: Form G                          :      0.017u      0.000s      0.002w     16 calls
+JK: D                               :      0.000u      0.000s      0.000w     27 calls
+JK: USO2AO                          :      0.000u      0.000s      0.000w     27 calls
+JK: JK                              :      0.000u      0.000s      0.002w     27 calls
+DFH: compute_JK()                   :      0.000u      0.000s      0.001w      7 calls
+DFH: Grabbing AOs                   :      0.000u      0.000s      0.000w      7 calls
+DFH: compute_J                      :      0.000u      0.000s      0.000w      7 calls
+DFH: compute_K                      :      0.000u      0.000s      0.001w      7 calls
+PK computes JK                      :      0.000u      0.000s      0.001w     20 calls
+JK: AO2USO                          :      0.000u      0.000s      0.000w     27 calls
+HF: Form F                          :      0.000u      0.000s      0.000w     16 calls
+HF: Form D                          :      0.000u      0.000s      0.000w     16 calls
+HF: DIIS                            :      0.117u      0.050s      0.092w     14 calls
+HF: Form C                          :      0.000u      0.000s      0.002w     14 calls
+Total PK formation time             :      0.000u      0.000s      0.013w      2 calls
+CIWave: MCSCF integral transform    :      0.017u      0.000s      0.012w      5 calls
+CIWave: CIvect write                :      0.667u      2.383s      1.551w    486 calls
+CIWave: CIvect read                 :      2.167u      9.150s      6.916w   3614 calls
+CIWave: s2                          :      4.900u      0.083s      2.886w    496 calls
+CIWave: s3                          :     24.317u      0.067s     14.745w   3968 calls
+CIWave: opdm                        :      0.750u      0.050s      0.489w      5 calls
+CIWave: TPDM                        :     58.617u      0.050s     35.209w      5 calls
+CIWave: TPDM Block                  :     58.600u      0.017s     35.181w    320 calls
+CIWave: TPDM Reorder                :      0.000u      0.000s      0.003w      5 calls
+SOMCSCF: Compute Gradient           :      0.000u      0.000s      0.005w      4 calls
+SOMCSCF: Q matrix                   :      0.000u      0.000s      0.004w      4 calls
+SOMCSCF: Approximate hessian        :      0.000u      0.000s      0.000w      4 calls
+
+--------------------------------------------------------------------------------------
+DFH: sparsity prep                  :      0.017u      0.000s      0.002w      1 calls
+| Libint2ERI::Libint2ERI            :      0.017u      0.000s      0.002w      1 calls
+DFH: initialize()                   :      0.000u      0.000s      0.008w      1 calls
+| Libint2ERI::Libint2ERI            :      0.000u      0.000s      0.001w      2 calls
+| DFH: AO Construction              :      0.000u      0.000s      0.001w      1 calls
+| DFH: AO-Met. Contraction          :      0.000u      0.000s      0.001w      1 calls
+HF: Form core H                     :      0.000u      0.000s      0.001w      2 calls
+HF: Form S/X                        :      0.000u      0.000s      0.000w      2 calls
+HF: Guess                           :      0.033u      0.000s      0.013w      2 calls
+| SAD Guess                         :      0.000u      0.000s      0.012w      2 calls
+HF: Form G                          :      0.017u      0.000s      0.002w     16 calls
+| JK: D                             :      0.000u      0.000s      0.000w     16 calls
+| JK: USO2AO                        :      0.000u      0.000s      0.000w     16 calls
+| JK: JK                            :      0.000u      0.000s      0.001w     16 calls
+| | DFH: compute_JK()               :      0.000u      0.000s      0.001w      7 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w      7 calls
+| | | DFH: compute_J                :      0.000u      0.000s      0.000w      7 calls
+| | | DFH: compute_K                :      0.000u      0.000s      0.001w      7 calls
+| | PK computes JK                  :      0.000u      0.000s      0.000w      9 calls
+| JK: AO2USO                        :      0.000u      0.000s      0.000w     16 calls
+HF: Form F                          :      0.000u      0.000s      0.000w     16 calls
+HF: Form D                          :      0.000u      0.000s      0.000w     16 calls
+HF: DIIS                            :      0.117u      0.050s      0.092w     14 calls
+HF: Form C                          :      0.000u      0.000s      0.002w     14 calls
+Libint2ERI::Libint2ERI              :      0.000u      0.000s      0.002w      2 calls
+Total PK formation time             :      0.000u      0.000s      0.013w      2 calls
+| Libint2ERI::Libint2ERI            :      0.000u      0.000s      0.005w      4 calls
+JK: D                               :      0.000u      0.000s      0.000w      1 calls
+JK: USO2AO                          :      0.000u      0.000s      0.000w      1 calls
+JK: JK                              :      0.000u      0.000s      0.000w      1 calls
+| PK computes JK                    :      0.000u      0.000s      0.000w      1 calls
+JK: AO2USO                          :      0.000u      0.000s      0.000w      1 calls
+CIWave: MCSCF integral transform    :      0.017u      0.000s      0.012w      5 calls
+| JK: D                             :      0.000u      0.000s      0.000w      6 calls
+| JK: USO2AO                        :      0.000u      0.000s      0.000w      6 calls
+| JK: JK                            :      0.000u      0.000s      0.000w      6 calls
+| | PK computes JK                  :      0.000u      0.000s      0.000w      6 calls
+| JK: AO2USO                        :      0.000u      0.000s      0.000w      6 calls
+CIWave: CIvect write                :      0.667u      2.383s      1.551w    486 calls
+CIWave: CIvect read                 :      2.133u      9.067s      6.868w   3594 calls
+CIWave: s2                          :      4.900u      0.083s      2.886w    496 calls
+CIWave: s3                          :     24.317u      0.067s     14.745w   3968 calls
+CIWave: opdm                        :      0.750u      0.050s      0.489w      5 calls
+| CIWave: CIvect read               :      0.017u      0.050s      0.024w     10 calls
+CIWave: TPDM                        :     58.617u      0.050s     35.209w      5 calls
+| CIWave: CIvect read               :      0.017u      0.033s      0.024w     10 calls
+| CIWave: TPDM Block                :     58.600u      0.017s     35.181w    320 calls
+| CIWave: TPDM Reorder              :      0.000u      0.000s      0.003w      5 calls
+SOMCSCF: Compute Gradient           :      0.000u      0.000s      0.005w      4 calls
+| JK: D                             :      0.000u      0.000s      0.000w      4 calls
+| JK: USO2AO                        :      0.000u      0.000s      0.000w      4 calls
+| JK: JK                            :      0.000u      0.000s      0.001w      4 calls
+| | PK computes JK                  :      0.000u      0.000s      0.001w      4 calls
+| JK: AO2USO                        :      0.000u      0.000s      0.000w      4 calls
+| SOMCSCF: Q matrix                 :      0.000u      0.000s      0.004w      4 calls
+SOMCSCF: Approximate hessian        :      0.000u      0.000s      0.000w      4 calls
+
+**************************************************************************************
+
+Host: debian
+
+Timers On : Tue Apr 15 18:00:40 2025
+Timers Off: Tue Apr 15 18:01:50 2025
+
+Wall Time:       69.70 seconds
+
+                                                       Time (seconds)
+Module                                       User      System        Wall        Calls
+DFH: sparsity prep                  :      0.050u      0.017s      0.003w      1 calls
+Libint2ERI::Libint2ERI              :      0.550u      0.083s      0.027w     36 calls
+DFH: initialize()                   :      0.283u      0.017s      0.012w      1 calls
+DFH: AO Construction                :      0.017u      0.000s      0.000w      1 calls
+DFH: AO-Met. Contraction            :      0.000u      0.000s      0.000w      1 calls
+HF: Form core H                     :      0.033u      0.000s      0.002w      1 calls
+HF: Form S/X                        :      0.000u      0.000s      0.000w      1 calls
+HF: Guess                           :      0.683u      0.133s      0.033w      1 calls
+SAD Guess                           :      0.667u      0.133s      0.033w      1 calls
+HF: Form G                          :      0.217u      0.050s      0.009w      7 calls
+JK: D                               :      0.000u      0.000s      0.000w     18 calls
+JK: USO2AO                          :      0.067u      0.033s      0.003w     18 calls
+JK: JK                              :      0.067u      0.000s      0.002w     18 calls
+DFH: compute_JK()                   :      0.067u      0.000s      0.001w      7 calls
+DFH: Grabbing AOs                   :      0.000u      0.000s      0.000w      7 calls
+DFH: compute_J                      :      0.050u      0.000s      0.000w      7 calls
+DFH: compute_K                      :      0.017u      0.000s      0.000w      7 calls
+JK: AO2USO                          :      0.133u      0.017s      0.007w     18 calls
+HF: Form F                          :      0.000u      0.000s      0.000w      7 calls
+HF: Form D                          :      0.000u      0.000s      0.000w      7 calls
+HF: DIIS                            :      2.350u      0.183s      0.103w      6 calls
+HF: Form C                          :      0.000u      0.000s      0.001w      6 calls
+Total PK formation time             :      0.533u      0.083s      0.026w      1 calls
+PK computes JK                      :      0.000u      0.000s      0.001w     11 calls
+CIWave: MCSCF integral transform    :      0.333u      0.033s      0.016w      5 calls
+CIWave: CIvect write                :     12.867u      3.450s      1.647w    486 calls
+CIWave: CIvect read                 :     74.133u     17.517s      7.568w   3614 calls
+CIWave: s2                          :     26.633u      1.650s      3.182w    496 calls
+CIWave: s3                          :    123.183u      9.117s     15.645w   3968 calls
+CIWave: opdm                        :      5.883u      0.483s      0.570w      5 calls
+CIWave: TPDM                        :     60.850u      0.050s     36.546w      5 calls
+CIWave: TPDM Block                  :     60.833u      0.033s     36.511w    320 calls
+CIWave: TPDM Reorder                :      0.000u      0.000s      0.002w      5 calls
+SOMCSCF: Compute Gradient           :      0.050u      0.017s      0.005w      4 calls
+SOMCSCF: Q matrix                   :      0.050u      0.017s      0.004w      4 calls
+SOMCSCF: Approximate hessian        :      0.000u      0.000s      0.000w      4 calls
+
+--------------------------------------------------------------------------------------
+DFH: sparsity prep                  :      0.050u      0.017s      0.003w      1 calls
+| Libint2ERI::Libint2ERI            :      0.033u      0.017s      0.002w      1 calls
+DFH: initialize()                   :      0.283u      0.017s      0.012w      1 calls
+| Libint2ERI::Libint2ERI            :      0.033u      0.000s      0.002w     17 calls
+| DFH: AO Construction              :      0.017u      0.000s      0.000w      1 calls
+| DFH: AO-Met. Contraction          :      0.000u      0.000s      0.000w      1 calls
+HF: Form core H                     :      0.033u      0.000s      0.002w      1 calls
+HF: Form S/X                        :      0.000u      0.000s      0.000w      1 calls
+HF: Guess                           :      0.683u      0.133s      0.033w      1 calls
+| SAD Guess                         :      0.667u      0.133s      0.033w      1 calls
+HF: Form G                          :      0.217u      0.050s      0.009w      7 calls
+| JK: D                             :      0.000u      0.000s      0.000w      7 calls
+| JK: USO2AO                        :      0.017u      0.033s      0.001w      7 calls
+| JK: JK                            :      0.067u      0.000s      0.001w      7 calls
+| | DFH: compute_JK()               :      0.067u      0.000s      0.001w      7 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w      7 calls
+| | | DFH: compute_J                :      0.050u      0.000s      0.000w      7 calls
+| | | DFH: compute_K                :      0.017u      0.000s      0.000w      7 calls
+| JK: AO2USO                        :      0.133u      0.017s      0.007w      7 calls
+HF: Form F                          :      0.000u      0.000s      0.000w      7 calls
+HF: Form D                          :      0.000u      0.000s      0.000w      7 calls
+HF: DIIS                            :      2.350u      0.183s      0.103w      6 calls
+HF: Form C                          :      0.000u      0.000s      0.001w      6 calls
+Libint2ERI::Libint2ERI              :      0.033u      0.000s      0.002w      1 calls
+Total PK formation time             :      0.533u      0.083s      0.026w      1 calls
+| Libint2ERI::Libint2ERI            :      0.450u      0.067s      0.021w     17 calls
+JK: D                               :      0.000u      0.000s      0.000w      1 calls
+JK: USO2AO                          :      0.000u      0.000s      0.000w      1 calls
+JK: JK                              :      0.000u      0.000s      0.000w      1 calls
+| PK computes JK                    :      0.000u      0.000s      0.000w      1 calls
+JK: AO2USO                          :      0.000u      0.000s      0.000w      1 calls
+CIWave: MCSCF integral transform    :      0.333u      0.033s      0.016w      5 calls
+| JK: D                             :      0.000u      0.000s      0.000w      6 calls
+| JK: USO2AO                        :      0.050u      0.000s      0.002w      6 calls
+| JK: JK                            :      0.000u      0.000s      0.000w      6 calls
+| | PK computes JK                  :      0.000u      0.000s      0.000w      6 calls
+| JK: AO2USO                        :      0.000u      0.000s      0.000w      6 calls
+CIWave: CIvect write                :     12.867u      3.450s      1.647w    486 calls
+CIWave: CIvect read                 :     73.733u     17.400s      7.500w   3594 calls
+CIWave: s2                          :     26.633u      1.650s      3.182w    496 calls
+CIWave: s3                          :    123.183u      9.117s     15.645w   3968 calls
+CIWave: opdm                        :      5.883u      0.483s      0.570w      5 calls
+| CIWave: CIvect read               :      0.383u      0.100s      0.036w     10 calls
+CIWave: TPDM                        :     60.850u      0.050s     36.546w      5 calls
+| CIWave: CIvect read               :      0.017u      0.017s      0.033w     10 calls
+| CIWave: TPDM Block                :     60.833u      0.033s     36.511w    320 calls
+| CIWave: TPDM Reorder              :      0.000u      0.000s      0.002w      5 calls
+SOMCSCF: Compute Gradient           :      0.050u      0.017s      0.005w      4 calls
+| JK: D                             :      0.000u      0.000s      0.000w      4 calls
+| JK: USO2AO                        :      0.000u      0.000s      0.000w      4 calls
+| JK: JK                            :      0.000u      0.000s      0.001w      4 calls
+| | PK computes JK                  :      0.000u      0.000s      0.001w      4 calls
+| JK: AO2USO                        :      0.000u      0.000s      0.000w      4 calls
+| SOMCSCF: Q matrix                 :      0.050u      0.017s      0.004w      4 calls
+SOMCSCF: Approximate hessian        :      0.000u      0.000s      0.000w      4 calls
+
+**************************************************************************************
+
+Host: debian
+
+Timers On : Tue Apr 15 18:09:19 2025
+Timers Off: Tue Apr 15 18:10:28 2025
+
+Wall Time:       68.99 seconds
+
+                                                       Time (seconds)
+Module                                       User      System        Wall        Calls
+DFH: sparsity prep                  :      0.133u      0.017s      0.006w      2 calls
+Libint2ERI::Libint2ERI              :      0.183u      0.017s      0.009w     38 calls
+DFH: initialize()                   :      0.767u      0.100s      0.039w      2 calls
+DFH: AO Construction                :      0.117u      0.017s      0.005w      2 calls
+DFH: AO-Met. Contraction            :      0.017u      0.000s      0.001w      2 calls
+HF: Form core H                     :      0.067u      0.000s      0.003w      1 calls
+HF: Form S/X                        :      0.000u      0.000s      0.000w      1 calls
+HF: Guess                           :      0.767u      0.183s      0.040w      1 calls
+SAD Guess                           :      0.750u      0.183s      0.039w      1 calls
+HF: Form G                          :      0.067u      0.017s      0.003w     11 calls
+JK: D                               :      0.000u      0.000s      0.000w     22 calls
+JK: USO2AO                          :      0.133u      0.033s      0.009w     22 calls
+JK: JK                              :      0.350u      0.000s      0.017w     22 calls
+DFH: compute_JK()                   :      0.350u      0.000s      0.017w     22 calls
+DFH: Grabbing AOs                   :      0.000u      0.000s      0.000w     22 calls
+DFH: compute_J                      :      0.233u      0.000s      0.011w     22 calls
+DFH: compute_K                      :      0.033u      0.000s      0.002w     22 calls
+JK: AO2USO                          :      0.000u      0.000s      0.001w     22 calls
+HF: Form F                          :      0.017u      0.000s      0.001w     11 calls
+HF: Form D                          :      0.033u      0.000s      0.001w     11 calls
+HF: DIIS                            :      2.633u      0.250s      0.124w     10 calls
+HF: Form C                          :      0.017u      0.000s      0.002w     10 calls
+CIWave: MCSCF integral transform    :      0.450u      0.050s      0.025w      5 calls
+CIWave: CIvect write                :     18.500u      4.867s      2.185w    486 calls
+CIWave: CIvect read                 :     71.533u     16.567s      7.294w   3614 calls
+CIWave: s2                          :     25.250u      1.667s      3.050w    496 calls
+CIWave: s3                          :    122.533u      8.683s     15.270w   3968 calls
+CIWave: opdm                        :      5.433u      0.467s      0.574w      5 calls
+CIWave: TPDM                        :     59.833u      0.050s     35.946w      5 calls
+CIWave: TPDM Block                  :     59.833u      0.017s     35.919w    320 calls
+CIWave: TPDM Reorder                :      0.000u      0.000s      0.002w      5 calls
+SOMCSCF: Compute Gradient           :      0.333u      0.100s      0.021w      4 calls
+SOMCSCF: Q matrix                   :      0.033u      0.083s      0.004w      4 calls
+SOMCSCF: Approximate hessian        :      0.000u      0.000s      0.000w      4 calls
+
+--------------------------------------------------------------------------------------
+DFH: sparsity prep                  :      0.133u      0.017s      0.006w      2 calls
+| Libint2ERI::Libint2ERI            :      0.083u      0.000s      0.004w      2 calls
+DFH: initialize()                   :      0.767u      0.100s      0.039w      2 calls
+| Libint2ERI::Libint2ERI            :      0.050u      0.017s      0.003w     34 calls
+| DFH: AO Construction              :      0.117u      0.017s      0.005w      2 calls
+| DFH: AO-Met. Contraction          :      0.017u      0.000s      0.001w      2 calls
+HF: Form core H                     :      0.067u      0.000s      0.003w      1 calls
+HF: Form S/X                        :      0.000u      0.000s      0.000w      1 calls
+HF: Guess                           :      0.767u      0.183s      0.040w      1 calls
+| SAD Guess                         :      0.750u      0.183s      0.039w      1 calls
+HF: Form G                          :      0.067u      0.017s      0.003w     11 calls
+| JK: D                             :      0.000u      0.000s      0.000w     11 calls
+| JK: USO2AO                        :      0.000u      0.017s      0.000w     11 calls
+| JK: JK                            :      0.067u      0.000s      0.002w     11 calls
+| | DFH: compute_JK()               :      0.067u      0.000s      0.002w     11 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w     11 calls
+| | | DFH: compute_J                :      0.033u      0.000s      0.001w     11 calls
+| | | DFH: compute_K                :      0.017u      0.000s      0.001w     11 calls
+| JK: AO2USO                        :      0.000u      0.000s      0.000w     11 calls
+HF: Form F                          :      0.017u      0.000s      0.001w     11 calls
+HF: Form D                          :      0.033u      0.000s      0.001w     11 calls
+HF: DIIS                            :      2.633u      0.250s      0.124w     10 calls
+HF: Form C                          :      0.017u      0.000s      0.002w     10 calls
+Libint2ERI::Libint2ERI              :      0.050u      0.000s      0.002w      2 calls
+JK: D                               :      0.000u      0.000s      0.000w      1 calls
+JK: USO2AO                          :      0.000u      0.000s      0.000w      1 calls
+JK: JK                              :      0.000u      0.000s      0.000w      1 calls
+| DFH: compute_JK()                 :      0.000u      0.000s      0.000w      1 calls
+| | DFH: Grabbing AOs               :      0.000u      0.000s      0.000w      1 calls
+| | DFH: compute_J                  :      0.000u      0.000s      0.000w      1 calls
+| | DFH: compute_K                  :      0.000u      0.000s      0.000w      1 calls
+JK: AO2USO                          :      0.000u      0.000s      0.000w      1 calls
+CIWave: MCSCF integral transform    :      0.450u      0.050s      0.025w      5 calls
+| JK: D                             :      0.000u      0.000s      0.000w      6 calls
+| JK: USO2AO                        :      0.133u      0.017s      0.008w      6 calls
+| JK: JK                            :      0.050u      0.000s      0.002w      6 calls
+| | DFH: compute_JK()               :      0.050u      0.000s      0.002w      6 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w      6 calls
+| | | DFH: compute_J                :      0.033u      0.000s      0.001w      6 calls
+| | | DFH: compute_K                :      0.000u      0.000s      0.000w      6 calls
+| JK: AO2USO                        :      0.000u      0.000s      0.001w      6 calls
+CIWave: CIvect write                :     18.500u      4.867s      2.185w    486 calls
+CIWave: CIvect read                 :     71.267u     16.467s      7.244w   3594 calls
+CIWave: s2                          :     25.250u      1.667s      3.050w    496 calls
+CIWave: s3                          :    122.533u      8.683s     15.270w   3968 calls
+CIWave: opdm                        :      5.433u      0.467s      0.574w      5 calls
+| CIWave: CIvect read               :      0.267u      0.067s      0.025w     10 calls
+CIWave: TPDM                        :     59.833u      0.050s     35.946w      5 calls
+| CIWave: CIvect read               :      0.000u      0.033s      0.025w     10 calls
+| CIWave: TPDM Block                :     59.833u      0.017s     35.919w    320 calls
+| CIWave: TPDM Reorder              :      0.000u      0.000s      0.002w      5 calls
+SOMCSCF: Compute Gradient           :      0.333u      0.100s      0.021w      4 calls
+| JK: D                             :      0.000u      0.000s      0.000w      4 calls
+| JK: USO2AO                        :      0.000u      0.000s      0.000w      4 calls
+| JK: JK                            :      0.233u      0.000s      0.012w      4 calls
+| | DFH: compute_JK()               :      0.233u      0.000s      0.012w      4 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w      4 calls
+| | | DFH: compute_J                :      0.167u      0.000s      0.009w      4 calls
+| | | DFH: compute_K                :      0.017u      0.000s      0.001w      4 calls
+| JK: AO2USO                        :      0.000u      0.000s      0.000w      4 calls
+| SOMCSCF: Q matrix                 :      0.033u      0.083s      0.004w      4 calls
+SOMCSCF: Approximate hessian        :      0.000u      0.000s      0.000w      4 calls
+
+**************************************************************************************
+
+Host: debian
+
+Timers On : Tue Apr 15 18:14:01 2025
+Timers Off: Tue Apr 15 18:15:50 2025
+
+Wall Time:      108.46 seconds
+
+                                                       Time (seconds)
+Module                                       User      System        Wall        Calls
+DFH: sparsity prep                  :      0.067u      0.000s      0.003w      1 calls
+Libint2ERI::Libint2ERI              :      0.167u      0.017s      0.007w     37 calls
+DFH: initialize()                   :      0.350u      0.033s      0.016w      1 calls
+DFH: AO Construction                :      0.017u      0.000s      0.001w      1 calls
+DFH: AO-Met. Contraction            :      0.017u      0.000s      0.001w      1 calls
+HF: Form core H                     :      0.167u      0.033s      0.008w      2 calls
+HF: Form S/X                        :      0.000u      0.000s      0.000w      2 calls
+HF: Guess                           :      1.500u      0.367s      0.076w      2 calls
+SAD Guess                           :      1.483u      0.367s      0.075w      2 calls
+HF: Form G                          :      0.233u      0.000s      0.010w     22 calls
+JK: D                               :      0.000u      0.000s      0.000w     22 calls
+JK: USO2AO                          :      0.067u      0.000s      0.004w     22 calls
+JK: JK                              :      0.117u      0.000s      0.003w     22 calls
+DFH: compute_JK()                   :      0.017u      0.000s      0.001w     11 calls
+DFH: Grabbing AOs                   :      0.000u      0.000s      0.000w     11 calls
+DFH: compute_J                      :      0.000u      0.000s      0.001w     11 calls
+DFH: compute_K                      :      0.017u      0.000s      0.001w     11 calls
+JK: J                               :      0.000u      0.000s      0.000w     11 calls
+JK: J1                              :      0.000u      0.000s      0.000w     11 calls
+JK: J2                              :      0.000u      0.000s      0.000w     11 calls
+JK: K                               :      0.017u      0.000s      0.001w     11 calls
+JK: K1                              :      0.000u      0.000s      0.000w     11 calls
+JK: K2                              :      0.017u      0.000s      0.000w     11 calls
+JK: AO2USO                          :      0.050u      0.000s      0.003w     22 calls
+HF: Form F                          :      0.017u      0.000s      0.000w     22 calls
+HF: Form D                          :      0.000u      0.000s      0.000w     22 calls
+HF: DIIS                            :      3.000u      0.267s      0.135w     20 calls
+HF: Form C                          :      0.067u      0.000s      0.003w     20 calls
+JK: (A|mn)                          :      0.000u      0.000s      0.000w      1 calls
+JK: (A|Q)^-1/2                      :      0.117u      0.017s      0.005w      1 calls
+JK: (Q|mn)                          :      0.000u      0.000s      0.000w      1 calls
+
+--------------------------------------------------------------------------------------
+DFH: sparsity prep                  :      0.067u      0.000s      0.003w      1 calls
+| Libint2ERI::Libint2ERI            :      0.067u      0.000s      0.003w      1 calls
+DFH: initialize()                   :      0.350u      0.033s      0.016w      1 calls
+| Libint2ERI::Libint2ERI            :      0.033u      0.017s      0.002w     17 calls
+| DFH: AO Construction              :      0.017u      0.000s      0.001w      1 calls
+| DFH: AO-Met. Contraction          :      0.017u      0.000s      0.001w      1 calls
+HF: Form core H                     :      0.167u      0.033s      0.008w      2 calls
+HF: Form S/X                        :      0.000u      0.000s      0.000w      2 calls
+HF: Guess                           :      1.500u      0.367s      0.076w      2 calls
+| SAD Guess                         :      1.483u      0.367s      0.075w      2 calls
+HF: Form G                          :      0.233u      0.000s      0.010w     22 calls
+| JK: D                             :      0.000u      0.000s      0.000w     22 calls
+| JK: USO2AO                        :      0.067u      0.000s      0.004w     22 calls
+| JK: JK                            :      0.117u      0.000s      0.003w     22 calls
+| | DFH: compute_JK()               :      0.017u      0.000s      0.001w     11 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w     11 calls
+| | | DFH: compute_J                :      0.000u      0.000s      0.001w     11 calls
+| | | DFH: compute_K                :      0.017u      0.000s      0.001w     11 calls
+| | JK: J                           :      0.000u      0.000s      0.000w     11 calls
+| | | JK: J1                        :      0.000u      0.000s      0.000w     11 calls
+| | | JK: J2                        :      0.000u      0.000s      0.000w     11 calls
+| | JK: K                           :      0.017u      0.000s      0.001w     11 calls
+| | | JK: K1                        :      0.000u      0.000s      0.000w     11 calls
+| | | JK: K2                        :      0.017u      0.000s      0.000w     11 calls
+| JK: AO2USO                        :      0.050u      0.000s      0.003w     22 calls
+HF: Form F                          :      0.017u      0.000s      0.000w     22 calls
+HF: Form D                          :      0.000u      0.000s      0.000w     22 calls
+HF: DIIS                            :      3.000u      0.267s      0.135w     20 calls
+HF: Form C                          :      0.067u      0.000s      0.003w     20 calls
+Libint2ERI::Libint2ERI              :      0.050u      0.000s      0.002w      3 calls
+JK: (A|mn)                          :      0.000u      0.000s      0.000w      1 calls
+JK: (A|Q)^-1/2                      :      0.117u      0.017s      0.005w      1 calls
+| Libint2ERI::Libint2ERI            :      0.017u      0.000s      0.000w     16 calls
+JK: (Q|mn)                          :      0.000u      0.000s      0.000w      1 calls
+
+**************************************************************************************
+
+Host: debian
+
+Timers On : Tue Apr 15 18:17:55 2025
+Timers Off: Tue Apr 15 18:19:04 2025
+
+Wall Time:       69.00 seconds
+
+                                                       Time (seconds)
+Module                                       User      System        Wall        Calls
+DFH: sparsity prep                  :      0.100u      0.000s      0.004w      2 calls
+Libint2ERI::Libint2ERI              :      0.117u      0.033s      0.007w     38 calls
+DFH: initialize()                   :      0.500u      0.100s      0.025w      2 calls
+DFH: AO Construction                :      0.067u      0.017s      0.003w      2 calls
+DFH: AO-Met. Contraction            :      0.000u      0.000s      0.001w      2 calls
+HF: Form core H                     :      0.067u      0.000s      0.003w      1 calls
+HF: Form S/X                        :      0.000u      0.000s      0.000w      1 calls
+HF: Guess                           :      0.567u      0.183s      0.033w      1 calls
+SAD Guess                           :      0.550u      0.183s      0.032w      1 calls
+HF: Form G                          :      0.017u      0.000s      0.002w     11 calls
+JK: D                               :      0.000u      0.000s      0.000w     22 calls
+JK: USO2AO                          :      0.000u      0.000s      0.001w     22 calls
+JK: JK                              :      0.067u      0.000s      0.004w     22 calls
+DFH: compute_JK()                   :      0.067u      0.000s      0.004w     22 calls
+DFH: Grabbing AOs                   :      0.000u      0.000s      0.000w     22 calls
+DFH: compute_J                      :      0.017u      0.000s      0.001w     22 calls
+DFH: compute_K                      :      0.017u      0.000s      0.001w     22 calls
+JK: AO2USO                          :      0.050u      0.000s      0.003w     22 calls
+HF: Form F                          :      0.000u      0.000s      0.000w     11 calls
+HF: Form D                          :      0.000u      0.000s      0.000w     11 calls
+HF: DIIS                            :      2.133u      0.267s      0.103w     10 calls
+HF: Form C                          :      0.000u      0.017s      0.001w     10 calls
+CIWave: MCSCF integral transform    :      0.350u      0.033s      0.017w      5 calls
+CIWave: CIvect write                :     13.567u      3.583s      1.740w    486 calls
+CIWave: CIvect read                 :     78.383u     18.933s      8.053w   3614 calls
+CIWave: s2                          :     25.467u      1.783s      3.097w    496 calls
+CIWave: s3                          :    124.300u      8.517s     15.533w   3968 calls
+CIWave: opdm                        :      5.333u      0.467s      0.530w      5 calls
+CIWave: TPDM                        :     59.417u      0.017s     35.653w      5 calls
+CIWave: TPDM Block                  :     59.367u      0.017s     35.625w    320 calls
+CIWave: TPDM Reorder                :      0.017u      0.000s      0.002w      5 calls
+SOMCSCF: Compute Gradient           :      0.117u      0.033s      0.006w      4 calls
+SOMCSCF: Q matrix                   :      0.083u      0.033s      0.004w      4 calls
+SOMCSCF: Approximate hessian        :      0.000u      0.000s      0.000w      4 calls
+
+--------------------------------------------------------------------------------------
+DFH: sparsity prep                  :      0.100u      0.000s      0.004w      2 calls
+| Libint2ERI::Libint2ERI            :      0.050u      0.000s      0.003w      2 calls
+DFH: initialize()                   :      0.500u      0.100s      0.025w      2 calls
+| Libint2ERI::Libint2ERI            :      0.050u      0.000s      0.002w     34 calls
+| DFH: AO Construction              :      0.067u      0.017s      0.003w      2 calls
+| DFH: AO-Met. Contraction          :      0.000u      0.000s      0.001w      2 calls
+HF: Form core H                     :      0.067u      0.000s      0.003w      1 calls
+HF: Form S/X                        :      0.000u      0.000s      0.000w      1 calls
+HF: Guess                           :      0.567u      0.183s      0.033w      1 calls
+| SAD Guess                         :      0.550u      0.183s      0.032w      1 calls
+HF: Form G                          :      0.017u      0.000s      0.002w     11 calls
+| JK: D                             :      0.000u      0.000s      0.000w     11 calls
+| JK: USO2AO                        :      0.000u      0.000s      0.000w     11 calls
+| JK: JK                            :      0.017u      0.000s      0.002w     11 calls
+| | DFH: compute_JK()               :      0.017u      0.000s      0.002w     11 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w     11 calls
+| | | DFH: compute_J                :      0.000u      0.000s      0.001w     11 calls
+| | | DFH: compute_K                :      0.000u      0.000s      0.001w     11 calls
+| JK: AO2USO                        :      0.000u      0.000s      0.000w     11 calls
+HF: Form F                          :      0.000u      0.000s      0.000w     11 calls
+HF: Form D                          :      0.000u      0.000s      0.000w     11 calls
+HF: DIIS                            :      2.133u      0.267s      0.103w     10 calls
+HF: Form C                          :      0.000u      0.017s      0.001w     10 calls
+Libint2ERI::Libint2ERI              :      0.017u      0.033s      0.002w      2 calls
+JK: D                               :      0.000u      0.000s      0.000w      1 calls
+JK: USO2AO                          :      0.000u      0.000s      0.000w      1 calls
+JK: JK                              :      0.000u      0.000s      0.000w      1 calls
+| DFH: compute_JK()                 :      0.000u      0.000s      0.000w      1 calls
+| | DFH: Grabbing AOs               :      0.000u      0.000s      0.000w      1 calls
+| | DFH: compute_J                  :      0.000u      0.000s      0.000w      1 calls
+| | DFH: compute_K                  :      0.000u      0.000s      0.000w      1 calls
+JK: AO2USO                          :      0.017u      0.000s      0.001w      1 calls
+CIWave: MCSCF integral transform    :      0.350u      0.033s      0.017w      5 calls
+| JK: D                             :      0.000u      0.000s      0.000w      6 calls
+| JK: USO2AO                        :      0.000u      0.000s      0.000w      6 calls
+| JK: JK                            :      0.017u      0.000s      0.001w      6 calls
+| | DFH: compute_JK()               :      0.017u      0.000s      0.001w      6 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w      6 calls
+| | | DFH: compute_J                :      0.017u      0.000s      0.000w      6 calls
+| | | DFH: compute_K                :      0.000u      0.000s      0.000w      6 calls
+| JK: AO2USO                        :      0.033u      0.000s      0.002w      6 calls
+CIWave: CIvect write                :     13.567u      3.583s      1.740w    486 calls
+CIWave: CIvect read                 :     78.100u     18.883s      8.004w   3594 calls
+CIWave: s2                          :     25.467u      1.783s      3.097w    496 calls
+CIWave: s3                          :    124.300u      8.517s     15.533w   3968 calls
+CIWave: opdm                        :      5.333u      0.467s      0.530w      5 calls
+| CIWave: CIvect read               :      0.250u      0.050s      0.024w     10 calls
+CIWave: TPDM                        :     59.417u      0.017s     35.653w      5 calls
+| CIWave: CIvect read               :      0.033u      0.000s      0.025w     10 calls
+| CIWave: TPDM Block                :     59.367u      0.017s     35.625w    320 calls
+| CIWave: TPDM Reorder              :      0.017u      0.000s      0.002w      5 calls
+SOMCSCF: Compute Gradient           :      0.117u      0.033s      0.006w      4 calls
+| JK: D                             :      0.000u      0.000s      0.000w      4 calls
+| JK: USO2AO                        :      0.000u      0.000s      0.000w      4 calls
+| JK: JK                            :      0.033u      0.000s      0.001w      4 calls
+| | DFH: compute_JK()               :      0.033u      0.000s      0.001w      4 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w      4 calls
+| | | DFH: compute_J                :      0.000u      0.000s      0.000w      4 calls
+| | | DFH: compute_K                :      0.017u      0.000s      0.001w      4 calls
+| JK: AO2USO                        :      0.000u      0.000s      0.000w      4 calls
+| SOMCSCF: Q matrix                 :      0.083u      0.033s      0.004w      4 calls
+SOMCSCF: Approximate hessian        :      0.000u      0.000s      0.000w      4 calls
+
+**************************************************************************************
+
+Host: debian
+
+Timers On : Tue Apr 15 18:20:35 2025
+Timers Off: Tue Apr 15 18:21:44 2025
+
+Wall Time:       69.68 seconds
+
+                                                       Time (seconds)
+Module                                       User      System        Wall        Calls
+DFH: sparsity prep                  :      0.083u      0.017s      0.005w      2 calls
+Libint2ERI::Libint2ERI              :      0.117u      0.050s      0.008w     38 calls
+DFH: initialize()                   :      0.433u      0.067s      0.020w      2 calls
+DFH: AO Construction                :      0.033u      0.000s      0.001w      2 calls
+DFH: AO-Met. Contraction            :      0.017u      0.000s      0.001w      2 calls
+HF: Form core H                     :      0.133u      0.017s      0.006w      1 calls
+HF: Form S/X                        :      0.000u      0.000s      0.000w      1 calls
+HF: Guess                           :      0.733u      0.117s      0.036w      1 calls
+SAD Guess                           :      0.717u      0.117s      0.035w      1 calls
+HF: Form G                          :      0.083u      0.017s      0.004w     11 calls
+JK: D                               :      0.000u      0.000s      0.000w     22 calls
+JK: USO2AO                          :      0.000u      0.000s      0.001w     22 calls
+JK: JK                              :      0.117u      0.050s      0.007w     22 calls
+DFH: compute_JK()                   :      0.117u      0.050s      0.007w     22 calls
+DFH: Grabbing AOs                   :      0.000u      0.000s      0.000w     22 calls
+DFH: compute_J                      :      0.000u      0.000s      0.001w     22 calls
+DFH: compute_K                      :      0.083u      0.033s      0.003w     22 calls
+JK: AO2USO                          :      0.017u      0.000s      0.001w     22 calls
+HF: Form F                          :      0.017u      0.000s      0.000w     11 calls
+HF: Form D                          :      0.000u      0.000s      0.000w     11 calls
+HF: DIIS                            :      2.350u      0.250s      0.107w     10 calls
+HF: Form C                          :      0.033u      0.000s      0.001w     10 calls
+CIWave: MCSCF integral transform    :      0.283u      0.067s      0.016w      5 calls
+CIWave: CIvect write                :     12.833u      3.967s      1.692w    486 calls
+CIWave: CIvect read                 :     75.033u     16.733s      7.630w   3614 calls
+CIWave: s2                          :     26.417u      1.650s      3.157w    496 calls
+CIWave: s3                          :    124.017u      8.350s     15.689w   3968 calls
+CIWave: opdm                        :      5.500u      0.467s      0.555w      5 calls
+CIWave: TPDM                        :     60.700u      0.050s     36.462w      5 calls
+CIWave: TPDM Block                  :     60.650u      0.017s     36.435w    320 calls
+CIWave: TPDM Reorder                :      0.017u      0.000s      0.002w      5 calls
+SOMCSCF: Compute Gradient           :      0.117u      0.017s      0.006w      4 calls
+SOMCSCF: Q matrix                   :      0.083u      0.000s      0.004w      4 calls
+SOMCSCF: Approximate hessian        :      0.000u      0.000s      0.000w      4 calls
+
+--------------------------------------------------------------------------------------
+DFH: sparsity prep                  :      0.083u      0.017s      0.005w      2 calls
+| Libint2ERI::Libint2ERI            :      0.033u      0.017s      0.003w      2 calls
+DFH: initialize()                   :      0.433u      0.067s      0.020w      2 calls
+| Libint2ERI::Libint2ERI            :      0.050u      0.000s      0.002w     34 calls
+| DFH: AO Construction              :      0.033u      0.000s      0.001w      2 calls
+| DFH: AO-Met. Contraction          :      0.017u      0.000s      0.001w      2 calls
+HF: Form core H                     :      0.133u      0.017s      0.006w      1 calls
+HF: Form S/X                        :      0.000u      0.000s      0.000w      1 calls
+HF: Guess                           :      0.733u      0.117s      0.036w      1 calls
+| SAD Guess                         :      0.717u      0.117s      0.035w      1 calls
+HF: Form G                          :      0.083u      0.017s      0.004w     11 calls
+| JK: D                             :      0.000u      0.000s      0.000w     11 calls
+| JK: USO2AO                        :      0.000u      0.000s      0.000w     11 calls
+| JK: JK                            :      0.067u      0.017s      0.004w     11 calls
+| | DFH: compute_JK()               :      0.067u      0.017s      0.003w     11 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w     11 calls
+| | | DFH: compute_J                :      0.000u      0.000s      0.001w     11 calls
+| | | DFH: compute_K                :      0.050u      0.017s      0.002w     11 calls
+| JK: AO2USO                        :      0.017u      0.000s      0.000w     11 calls
+HF: Form F                          :      0.017u      0.000s      0.000w     11 calls
+HF: Form D                          :      0.000u      0.000s      0.000w     11 calls
+HF: DIIS                            :      2.350u      0.250s      0.107w     10 calls
+HF: Form C                          :      0.033u      0.000s      0.001w     10 calls
+Libint2ERI::Libint2ERI              :      0.033u      0.033s      0.003w      2 calls
+JK: D                               :      0.000u      0.000s      0.000w      1 calls
+JK: USO2AO                          :      0.000u      0.000s      0.000w      1 calls
+JK: JK                              :      0.000u      0.000s      0.000w      1 calls
+| DFH: compute_JK()                 :      0.000u      0.000s      0.000w      1 calls
+| | DFH: Grabbing AOs               :      0.000u      0.000s      0.000w      1 calls
+| | DFH: compute_J                  :      0.000u      0.000s      0.000w      1 calls
+| | DFH: compute_K                  :      0.000u      0.000s      0.000w      1 calls
+JK: AO2USO                          :      0.000u      0.000s      0.000w      1 calls
+CIWave: MCSCF integral transform    :      0.283u      0.067s      0.016w      5 calls
+| JK: D                             :      0.000u      0.000s      0.000w      6 calls
+| JK: USO2AO                        :      0.000u      0.000s      0.000w      6 calls
+| JK: JK                            :      0.017u      0.017s      0.002w      6 calls
+| | DFH: compute_JK()               :      0.017u      0.017s      0.002w      6 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w      6 calls
+| | | DFH: compute_J                :      0.000u      0.000s      0.000w      6 calls
+| | | DFH: compute_K                :      0.000u      0.000s      0.000w      6 calls
+| JK: AO2USO                        :      0.000u      0.000s      0.000w      6 calls
+CIWave: CIvect write                :     12.833u      3.967s      1.692w    486 calls
+CIWave: CIvect read                 :     74.767u     16.633s      7.582w   3594 calls
+CIWave: s2                          :     26.417u      1.650s      3.157w    496 calls
+CIWave: s3                          :    124.017u      8.350s     15.689w   3968 calls
+CIWave: opdm                        :      5.500u      0.467s      0.555w      5 calls
+| CIWave: CIvect read               :      0.267u      0.067s      0.025w     10 calls
+CIWave: TPDM                        :     60.700u      0.050s     36.462w      5 calls
+| CIWave: CIvect read               :      0.000u      0.033s      0.024w     10 calls
+| CIWave: TPDM Block                :     60.650u      0.017s     36.435w    320 calls
+| CIWave: TPDM Reorder              :      0.017u      0.000s      0.002w      5 calls
+SOMCSCF: Compute Gradient           :      0.117u      0.017s      0.006w      4 calls
+| JK: D                             :      0.000u      0.000s      0.000w      4 calls
+| JK: USO2AO                        :      0.000u      0.000s      0.000w      4 calls
+| JK: JK                            :      0.033u      0.017s      0.001w      4 calls
+| | DFH: compute_JK()               :      0.033u      0.017s      0.001w      4 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w      4 calls
+| | | DFH: compute_J                :      0.000u      0.000s      0.000w      4 calls
+| | | DFH: compute_K                :      0.033u      0.017s      0.001w      4 calls
+| JK: AO2USO                        :      0.000u      0.000s      0.000w      4 calls
+| SOMCSCF: Q matrix                 :      0.083u      0.000s      0.004w      4 calls
+SOMCSCF: Approximate hessian        :      0.000u      0.000s      0.000w      4 calls
+
+**************************************************************************************
+
+Host: debian
+
+Timers On : Tue Apr 15 18:25:18 2025
+Timers Off: Tue Apr 15 18:26:28 2025
+
+Wall Time:       69.95 seconds
+
+                                                       Time (seconds)
+Module                                       User      System        Wall        Calls
+DFH: sparsity prep                  :      0.117u      0.033s      0.006w      2 calls
+Libint2ERI::Libint2ERI              :      0.200u      0.050s      0.011w     38 calls
+DFH: initialize()                   :      0.617u      0.067s      0.029w      2 calls
+DFH: AO Construction                :      0.033u      0.000s      0.001w      2 calls
+DFH: AO-Met. Contraction            :      0.017u      0.000s      0.001w      2 calls
+HF: Form core H                     :      0.100u      0.000s      0.004w      1 calls
+HF: Form S/X                        :      0.000u      0.000s      0.000w      1 calls
+HF: Guess                           :      0.800u      0.200s      0.040w      1 calls
+SAD Guess                           :      0.783u      0.200s      0.039w      1 calls
+HF: Form G                          :      0.033u      0.000s      0.002w     11 calls
+JK: D                               :      0.000u      0.000s      0.000w     22 calls
+JK: USO2AO                          :      0.000u      0.000s      0.001w     22 calls
+JK: JK                              :      0.083u      0.000s      0.004w     22 calls
+DFH: compute_JK()                   :      0.083u      0.000s      0.004w     22 calls
+DFH: Grabbing AOs                   :      0.000u      0.000s      0.000w     22 calls
+DFH: compute_J                      :      0.033u      0.000s      0.002w     22 calls
+DFH: compute_K                      :      0.033u      0.000s      0.001w     22 calls
+JK: AO2USO                          :      0.000u      0.000s      0.001w     22 calls
+HF: Form F                          :      0.000u      0.000s      0.000w     11 calls
+HF: Form D                          :      0.000u      0.000s      0.000w     11 calls
+HF: DIIS                            :      2.533u      0.250s      0.112w     10 calls
+HF: Form C                          :      0.017u      0.000s      0.001w     10 calls
+CIWave: MCSCF integral transform    :      0.333u      0.033s      0.016w      5 calls
+CIWave: CIvect write                :     12.933u      3.333s      1.677w    486 calls
+CIWave: CIvect read                 :     73.717u     18.067s      7.653w   3614 calls
+CIWave: s2                          :     25.783u      1.650s      3.050w    496 calls
+CIWave: s3                          :    125.467u      8.167s     15.529w   3968 calls
+CIWave: opdm                        :      5.317u      0.483s      0.558w      5 calls
+CIWave: TPDM                        :     61.600u      0.033s     36.978w      5 calls
+CIWave: TPDM Block                  :     61.567u      0.000s     36.949w    320 calls
+CIWave: TPDM Reorder                :      0.017u      0.000s      0.002w      5 calls
+SOMCSCF: Compute Gradient           :      0.150u      0.000s      0.006w      4 calls
+SOMCSCF: Q matrix                   :      0.117u      0.000s      0.004w      4 calls
+SOMCSCF: Approximate hessian        :      0.000u      0.000s      0.000w      4 calls
+
+--------------------------------------------------------------------------------------
+DFH: sparsity prep                  :      0.117u      0.033s      0.006w      2 calls
+| Libint2ERI::Libint2ERI            :      0.083u      0.017s      0.004w      2 calls
+DFH: initialize()                   :      0.617u      0.067s      0.029w      2 calls
+| Libint2ERI::Libint2ERI            :      0.067u      0.017s      0.003w     34 calls
+| DFH: AO Construction              :      0.033u      0.000s      0.001w      2 calls
+| DFH: AO-Met. Contraction          :      0.017u      0.000s      0.001w      2 calls
+HF: Form core H                     :      0.100u      0.000s      0.004w      1 calls
+HF: Form S/X                        :      0.000u      0.000s      0.000w      1 calls
+HF: Guess                           :      0.800u      0.200s      0.040w      1 calls
+| SAD Guess                         :      0.783u      0.200s      0.039w      1 calls
+HF: Form G                          :      0.033u      0.000s      0.002w     11 calls
+| JK: D                             :      0.000u      0.000s      0.000w     11 calls
+| JK: USO2AO                        :      0.000u      0.000s      0.000w     11 calls
+| JK: JK                            :      0.033u      0.000s      0.002w     11 calls
+| | DFH: compute_JK()               :      0.033u      0.000s      0.001w     11 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w     11 calls
+| | | DFH: compute_J                :      0.017u      0.000s      0.001w     11 calls
+| | | DFH: compute_K                :      0.017u      0.000s      0.001w     11 calls
+| JK: AO2USO                        :      0.000u      0.000s      0.000w     11 calls
+HF: Form F                          :      0.000u      0.000s      0.000w     11 calls
+HF: Form D                          :      0.000u      0.000s      0.000w     11 calls
+HF: DIIS                            :      2.533u      0.250s      0.112w     10 calls
+HF: Form C                          :      0.017u      0.000s      0.001w     10 calls
+Libint2ERI::Libint2ERI              :      0.050u      0.017s      0.003w      2 calls
+JK: D                               :      0.000u      0.000s      0.000w      1 calls
+JK: USO2AO                          :      0.000u      0.000s      0.000w      1 calls
+JK: JK                              :      0.017u      0.000s      0.000w      1 calls
+| DFH: compute_JK()                 :      0.017u      0.000s      0.000w      1 calls
+| | DFH: Grabbing AOs               :      0.000u      0.000s      0.000w      1 calls
+| | DFH: compute_J                  :      0.017u      0.000s      0.000w      1 calls
+| | DFH: compute_K                  :      0.000u      0.000s      0.000w      1 calls
+JK: AO2USO                          :      0.000u      0.000s      0.000w      1 calls
+CIWave: MCSCF integral transform    :      0.333u      0.033s      0.016w      5 calls
+| JK: D                             :      0.000u      0.000s      0.000w      6 calls
+| JK: USO2AO                        :      0.000u      0.000s      0.000w      6 calls
+| JK: JK                            :      0.000u      0.000s      0.001w      6 calls
+| | DFH: compute_JK()               :      0.000u      0.000s      0.001w      6 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w      6 calls
+| | | DFH: compute_J                :      0.000u      0.000s      0.001w      6 calls
+| | | DFH: compute_K                :      0.000u      0.000s      0.000w      6 calls
+| JK: AO2USO                        :      0.000u      0.000s      0.000w      6 calls
+CIWave: CIvect write                :     12.933u      3.333s      1.677w    486 calls
+CIWave: CIvect read                 :     73.433u     17.967s      7.601w   3594 calls
+CIWave: s2                          :     25.783u      1.650s      3.050w    496 calls
+CIWave: s3                          :    125.467u      8.167s     15.529w   3968 calls
+CIWave: opdm                        :      5.317u      0.483s      0.558w      5 calls
+| CIWave: CIvect read               :      0.267u      0.067s      0.026w     10 calls
+CIWave: TPDM                        :     61.600u      0.033s     36.978w      5 calls
+| CIWave: CIvect read               :      0.017u      0.033s      0.026w     10 calls
+| CIWave: TPDM Block                :     61.567u      0.000s     36.949w    320 calls
+| CIWave: TPDM Reorder              :      0.017u      0.000s      0.002w      5 calls
+SOMCSCF: Compute Gradient           :      0.150u      0.000s      0.006w      4 calls
+| JK: D                             :      0.000u      0.000s      0.000w      4 calls
+| JK: USO2AO                        :      0.000u      0.000s      0.000w      4 calls
+| JK: JK                            :      0.033u      0.000s      0.001w      4 calls
+| | DFH: compute_JK()               :      0.033u      0.000s      0.001w      4 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w      4 calls
+| | | DFH: compute_J                :      0.000u      0.000s      0.000w      4 calls
+| | | DFH: compute_K                :      0.017u      0.000s      0.001w      4 calls
+| JK: AO2USO                        :      0.000u      0.000s      0.000w      4 calls
+| SOMCSCF: Q matrix                 :      0.117u      0.000s      0.004w      4 calls
+SOMCSCF: Approximate hessian        :      0.000u      0.000s      0.000w      4 calls
+
+**************************************************************************************
+
+Host: debian
+
+Timers On : Tue Apr 15 18:27:07 2025
+Timers Off: Tue Apr 15 18:37:57 2025
+
+Wall Time:      649.22 seconds
+
+                                                       Time (seconds)
+Module                                       User      System        Wall        Calls
+DFH: sparsity prep                  :      0.083u      0.000s      0.003w      1 calls
+Libint2ERI::Libint2ERI              :      0.167u      0.000s      0.007w     19 calls
+DFH: initialize()                   :      0.317u      0.033s      0.014w      1 calls
+DFH: AO Construction                :      0.000u      0.000s      0.000w      1 calls
+DFH: AO-Met. Contraction            :      0.017u      0.000s      0.000w      1 calls
+HF: Form core H                     :      0.050u      0.000s      0.002w      1 calls
+HF: Form S/X                        :      0.000u      0.000s      0.000w      1 calls
+HF: Guess                           :      0.683u      0.117s      0.032w      1 calls
+SAD Guess                           :      0.667u      0.117s      0.031w      1 calls
+HF: Form G                          :      0.050u      0.000s      0.002w     11 calls
+JK: D                               :      0.000u      0.000s      0.000w     11 calls
+JK: USO2AO                          :      0.000u      0.000s      0.000w     11 calls
+JK: JK                              :      0.033u      0.000s      0.002w     11 calls
+DFH: compute_JK()                   :      0.033u      0.000s      0.001w     11 calls
+DFH: Grabbing AOs                   :      0.000u      0.000s      0.000w     11 calls
+DFH: compute_J                      :      0.000u      0.000s      0.001w     11 calls
+DFH: compute_K                      :      0.000u      0.000s      0.000w     11 calls
+JK: AO2USO                          :      0.017u      0.000s      0.000w     11 calls
+HF: Form F                          :      0.000u      0.000s      0.000w     11 calls
+HF: Form D                          :      0.000u      0.000s      0.000w     11 calls
+HF: DIIS                            :      2.450u      0.200s      0.108w     10 calls
+HF: Form C                          :      0.017u      0.000s      0.001w     10 calls
+CIWave: CIvect write                :     33.767u     28.400s     15.518w     94 calls
+CIWave: CIvect read                 :    252.367u    132.817s     67.539w    674 calls
+CIWave: s2                          :    100.433u      0.000s     60.368w     96 calls
+CIWave: s3                          :    786.933u      0.317s    472.337w    768 calls
+
+--------------------------------------------------------------------------------------
+DFH: sparsity prep                  :      0.083u      0.000s      0.003w      1 calls
+| Libint2ERI::Libint2ERI            :      0.050u      0.000s      0.003w      1 calls
+DFH: initialize()                   :      0.317u      0.033s      0.014w      1 calls
+| Libint2ERI::Libint2ERI            :      0.067u      0.000s      0.002w     17 calls
+| DFH: AO Construction              :      0.000u      0.000s      0.000w      1 calls
+| DFH: AO-Met. Contraction          :      0.017u      0.000s      0.000w      1 calls
+HF: Form core H                     :      0.050u      0.000s      0.002w      1 calls
+HF: Form S/X                        :      0.000u      0.000s      0.000w      1 calls
+HF: Guess                           :      0.683u      0.117s      0.032w      1 calls
+| SAD Guess                         :      0.667u      0.117s      0.031w      1 calls
+HF: Form G                          :      0.050u      0.000s      0.002w     11 calls
+| JK: D                             :      0.000u      0.000s      0.000w     11 calls
+| JK: USO2AO                        :      0.000u      0.000s      0.000w     11 calls
+| JK: JK                            :      0.033u      0.000s      0.002w     11 calls
+| | DFH: compute_JK()               :      0.033u      0.000s      0.001w     11 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w     11 calls
+| | | DFH: compute_J                :      0.000u      0.000s      0.001w     11 calls
+| | | DFH: compute_K                :      0.000u      0.000s      0.000w     11 calls
+| JK: AO2USO                        :      0.017u      0.000s      0.000w     11 calls
+HF: Form F                          :      0.000u      0.000s      0.000w     11 calls
+HF: Form D                          :      0.000u      0.000s      0.000w     11 calls
+HF: DIIS                            :      2.450u      0.200s      0.108w     10 calls
+HF: Form C                          :      0.017u      0.000s      0.001w     10 calls
+Libint2ERI::Libint2ERI              :      0.050u      0.000s      0.002w      1 calls
+CIWave: CIvect write                :     33.767u     28.400s     15.518w     94 calls
+CIWave: CIvect read                 :    252.367u    132.817s     67.539w    674 calls
+CIWave: s2                          :    100.433u      0.000s     60.368w     96 calls
+CIWave: s3                          :    786.933u      0.317s    472.337w    768 calls
+
+**************************************************************************************
+
+Host: debian
+
+Timers On : Tue Apr 15 18:39:35 2025
+Timers Off: Tue Apr 15 18:41:01 2025
+
+Wall Time:       86.38 seconds
+
+                                                       Time (seconds)
+Module                                       User      System        Wall        Calls
+DFH: sparsity prep                  :      0.117u      0.000s      0.005w      2 calls
+Libint2ERI::Libint2ERI              :      0.183u      0.000s      0.008w     37 calls
+DFH: initialize()                   :      0.567u      0.050s      0.026w      2 calls
+DFH: AO Construction                :      0.033u      0.000s      0.001w      2 calls
+DFH: AO-Met. Contraction            :      0.017u      0.000s      0.001w      2 calls
+HF: Form core H                     :      0.100u      0.017s      0.004w      1 calls
+HF: Form S/X                        :      0.000u      0.000s      0.000w      1 calls
+HF: Guess                           :      0.717u      0.167s      0.036w      1 calls
+SAD Guess                           :      0.717u      0.167s      0.035w      1 calls
+HF: Form G                          :      0.317u      0.033s      0.014w     11 calls
+JK: D                               :      0.000u      0.000s      0.000w     24 calls
+JK: USO2AO                          :      0.233u      0.017s      0.011w     24 calls
+JK: JK                              :      0.133u      0.033s      0.009w     24 calls
+DFH: compute_JK()                   :      0.133u      0.033s      0.009w     24 calls
+DFH: Grabbing AOs                   :      0.000u      0.000s      0.000w     24 calls
+DFH: compute_J                      :      0.067u      0.000s      0.003w     24 calls
+DFH: compute_K                      :      0.017u      0.000s      0.002w     24 calls
+JK: AO2USO                          :      0.033u      0.017s      0.002w     24 calls
+HF: Form F                          :      0.150u      0.000s      0.006w     11 calls
+HF: Form D                          :      0.000u      0.000s      0.000w     11 calls
+HF: DIIS                            :      4.867u      0.367s      0.223w     10 calls
+HF: Form C                          :      0.000u      0.017s      0.001w     10 calls
+CIWave: MCSCF integral transform    :      0.500u      0.067s      0.023w      7 calls
+CIWave: CIvect write                :     15.667u      4.367s      2.039w    538 calls
+CIWave: CIvect read                 :     80.450u     19.300s      8.314w   3425 calls
+CIWave: s2                          :     28.717u      1.417s      3.426w    552 calls
+CIWave: s3                          :    136.817u      9.217s     17.139w   4416 calls
+CIWave: opdm                        :      9.100u      0.667s      0.841w      7 calls
+CIWave: TPDM                        :     82.833u      0.050s     49.741w      7 calls
+CIWave: TPDM Block                  :     82.800u      0.000s     49.698w    448 calls
+CIWave: TPDM Reorder                :      0.000u      0.000s      0.003w      7 calls
+SOMCSCF: Compute Gradient           :      0.183u      0.017s      0.010w      6 calls
+SOMCSCF: Q matrix                   :      0.133u      0.017s      0.006w      6 calls
+SOMCSCF: Approximate hessian        :      0.000u      0.000s      0.000w      6 calls
+
+--------------------------------------------------------------------------------------
+DFH: sparsity prep                  :      0.117u      0.000s      0.005w      2 calls
+| Libint2ERI::Libint2ERI            :      0.083u      0.000s      0.003w      2 calls
+DFH: initialize()                   :      0.567u      0.050s      0.026w      2 calls
+| Libint2ERI::Libint2ERI            :      0.050u      0.000s      0.003w     34 calls
+| DFH: AO Construction              :      0.033u      0.000s      0.001w      2 calls
+| DFH: AO-Met. Contraction          :      0.017u      0.000s      0.001w      2 calls
+HF: Form core H                     :      0.100u      0.017s      0.004w      1 calls
+HF: Form S/X                        :      0.000u      0.000s      0.000w      1 calls
+HF: Guess                           :      0.717u      0.167s      0.036w      1 calls
+| SAD Guess                         :      0.717u      0.167s      0.035w      1 calls
+HF: Form G                          :      0.317u      0.033s      0.014w     11 calls
+| JK: D                             :      0.000u      0.000s      0.000w     11 calls
+| JK: USO2AO                        :      0.233u      0.017s      0.010w     11 calls
+| JK: JK                            :      0.033u      0.000s      0.002w     11 calls
+| | DFH: compute_JK()               :      0.033u      0.000s      0.002w     11 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w     11 calls
+| | | DFH: compute_J                :      0.033u      0.000s      0.001w     11 calls
+| | | DFH: compute_K                :      0.000u      0.000s      0.000w     11 calls
+| JK: AO2USO                        :      0.033u      0.017s      0.002w     11 calls
+HF: Form F                          :      0.150u      0.000s      0.006w     11 calls
+HF: Form D                          :      0.000u      0.000s      0.000w     11 calls
+HF: DIIS                            :      4.867u      0.367s      0.223w     10 calls
+HF: Form C                          :      0.000u      0.017s      0.001w     10 calls
+Libint2ERI::Libint2ERI              :      0.050u      0.000s      0.002w      1 calls
+CIWave: MCSCF integral transform    :      0.500u      0.067s      0.023w      7 calls
+| JK: D                             :      0.000u      0.000s      0.000w      7 calls
+| JK: USO2AO                        :      0.000u      0.000s      0.000w      7 calls
+| JK: JK                            :      0.067u      0.033s      0.005w      7 calls
+| | DFH: compute_JK()               :      0.067u      0.033s      0.004w      7 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w      7 calls
+| | | DFH: compute_J                :      0.033u      0.000s      0.001w      7 calls
+| | | DFH: compute_K                :      0.000u      0.000s      0.000w      7 calls
+| JK: AO2USO                        :      0.000u      0.000s      0.000w      7 calls
+CIWave: CIvect write                :     15.667u      4.367s      2.039w    538 calls
+CIWave: CIvect read                 :     80.050u     19.133s      8.239w   3397 calls
+CIWave: s2                          :     28.717u      1.417s      3.426w    552 calls
+CIWave: s3                          :    136.817u      9.217s     17.139w   4416 calls
+CIWave: opdm                        :      9.100u      0.667s      0.841w      7 calls
+| CIWave: CIvect read               :      0.383u      0.117s      0.036w     14 calls
+CIWave: TPDM                        :     82.833u      0.050s     49.741w      7 calls
+| CIWave: CIvect read               :      0.017u      0.050s      0.039w     14 calls
+| CIWave: TPDM Block                :     82.800u      0.000s     49.698w    448 calls
+| CIWave: TPDM Reorder              :      0.000u      0.000s      0.003w      7 calls
+SOMCSCF: Compute Gradient           :      0.183u      0.017s      0.010w      6 calls
+| JK: D                             :      0.000u      0.000s      0.000w      6 calls
+| JK: USO2AO                        :      0.000u      0.000s      0.001w      6 calls
+| JK: JK                            :      0.033u      0.000s      0.002w      6 calls
+| | DFH: compute_JK()               :      0.033u      0.000s      0.002w      6 calls
+| | | DFH: Grabbing AOs             :      0.000u      0.000s      0.000w      6 calls
+| | | DFH: compute_J                :      0.000u      0.000s      0.001w      6 calls
+| | | DFH: compute_K                :      0.017u      0.000s      0.001w      6 calls
+| JK: AO2USO                        :      0.000u      0.000s      0.000w      6 calls
+| SOMCSCF: Q matrix                 :      0.133u      0.017s      0.006w      6 calls
+SOMCSCF: Approximate hessian        :      0.000u      0.000s      0.000w      6 calls
+
+**************************************************************************************

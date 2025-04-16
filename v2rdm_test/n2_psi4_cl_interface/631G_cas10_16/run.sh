@@ -1,8 +1,8 @@
 #!/bin/bash
 echo "Method,Energy" > energies.csv
 psi4 -i n2psi.in -o n2psi.out
-rhf_energy=$(grep -i '@RHF Final Energy:' n2psi.out | awk '{print $NF}' | tail -n 1) 
-casscf_energy=$(grep -i "@MCSCF Final Energy:" n2psi.out | awk '{print $NF}') 
+rhf_energy=$(grep -i 'RHF Final Energy:' n2psi.out | awk '{print $NF}' | tail -n 1) 
+casscf_energy=$(grep -i "MCSCF Final Energy:" n2psi.out | awk '{print $NF}') 
 fci_energy=$(grep -i "FCI Root 0 energy =" n2psi.out | awk '{print $NF}')
 
 echo "HF,${rhf_energy}" >> energies.csv
