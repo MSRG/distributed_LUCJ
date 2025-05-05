@@ -24,8 +24,13 @@ from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
 
 
 # Style paramters
-STYLE= 'iqp-dark' # 'bw'
+BW = True
 
+if BW:
+    STYLE= 'bw' # 'bw'
+else:
+    STYLE= 'iqp-dark'
+    
 QUBITS = (QuantumRegister(1, name=r'q_{0}'), QuantumRegister(1, name=r'q_{a}'),
     QuantumRegister(1, name=r'q_{b}'), QuantumRegister(1, name=r'q_{1}'))
 
@@ -33,7 +38,7 @@ CLBITS = ClassicalRegister(2, name='c')
 CIRCUIT = QuantumCircuit(*QUBITS, CLBITS)
 
 
-NUM_SHOTS = 1000
+NUM_SHOTS = 100
 
 
 def dUnn(phi, target, entagled):
@@ -82,8 +87,6 @@ def dRzz(theta, show=False):
         CIRCUIT.z(q0)
         CIRCUIT.z(q1)
     
-
-    
     CIRCUIT.rz(theta, q0)
     CIRCUIT.rz(theta, q1)
     
@@ -130,15 +133,22 @@ if __name__ == '__main__':
     phi = np.pi/2
     theta = phi/2
     
-    rng_num = 5
-    theta_rng = np.linspace(0, np.pi, rng_num)
+    rng_num = 100
+    
+    lw_bound = np.deg2rad(56)
+    up_bound = np.deg2rad(58)
+    
+    theta_rng = np.linspace(lw_bound, up_bound, rng_num)
     
     df_err = pd.DataFrame.from_dict({'theta':[],
                                      'c_0':[],
                                      'c_1':[]})
     
+    plot = False
     for theta in theta_rng:    
         theta_show = np.round(np.rad2deg(theta), decimals=2)
+        
+        print(f'Running {theta_show}')
         
         circuit, c0, c1 = Rzz(theta, show=False)
         circuit_d, c0d, c1d = dRzz(theta, show=False)
@@ -175,17 +185,18 @@ if __name__ == '__main__':
         counts_d_melt = counts_df.melt(
             id_vars=['index'], value_vars=['c_0','c_1'])
         
-        sns.barplot(counts_melt, x='variable',y='value',hue='index')
-        
-        zz = 'zz'
-        plt.title(r'Standard $R_{zz}'+fr'(\theta={theta_show}^\circ)$')
-        plt.show()
-        plt.close()
-        
-        sns.barplot(counts_d_melt, x='variable',y='value',hue='index')
-        plt.title(r'Distributed $R_{zz}'+fr'(\theta={theta_show}^\circ)$')
-        plt.show()
-        plt.close()
+        if plot:
+            zz = 'zz'
+            
+            sns.barplot(counts_melt, x='variable',y='value',hue='index')
+            plt.title(r'Standard $R_{zz}'+fr'(\theta={theta_show}^\circ)$')
+            plt.show()
+            plt.close()
+            
+            sns.barplot(counts_d_melt, x='variable',y='value',hue='index')
+            plt.title(r'Distributed $R_{zz}'+fr'(\theta={theta_show}^\circ)$')
+            plt.show()
+            plt.close()
         
         c0_err = 100*np.abs(counts_df['c_0'].loc[0] \
                         - counts_d_df['c_0'].loc[0])/NUM_SHOTS
@@ -221,14 +232,25 @@ plt.title(r'Distrubuted $R_{zz}$ Gate Error Over Rotation Angle')
 plt.show()
 plt.close()
 
-
+if not BW:
+    color1 = 'xkcd:sage'
+    color2 = 'xkcd:pastel purple'
+    
+else:
+    color1 = 'xkcd:black'
+    color2 = 'xkcd:black'
+    
 fig, ax = plt.subplots(figsize=(12,6))
 ax.set_xlabel(r'$\theta^\circ$')
 ax.set_ylabel('Error Rate (%)')
-ax.plot(theta_deg, c0_err, color='xkcd:sage', alpha=1, label='$q_0$ Error')
-ax.plot(theta_deg, c1_err, color='xkcd:pastel purple', label='$q_1$ Error')
+ax.scatter(theta_deg, c0_err, color=color1, label='$q_0$ Error',
+           alpha=0.7, marker='+')
+ax.scatter(theta_deg, c1_err, color=color2, label='$q_1$ Error',
+           marker='x',alpha=0.7)
+ax.plot(theta_deg, c0_err, color=color1, ls=':', alpha=0.7)
+ax.plot(theta_deg, c1_err, color=color2, ls='-.', alpha=0.7)
 ax.grid('on')
-ax.legend(loc='lower left', fontsize=15)
+ax.legend(loc='upper left', fontsize=15)
 plt.title(r'Distrubuted $R_{zz}$ Gate Error Over Rotation Angle')
 plt.show()
 plt.close()
