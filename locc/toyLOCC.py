@@ -9,6 +9,7 @@ Created on Wed Apr 30 13:24:43 2025
 
 import numpy as np
 import pandas as pd
+import seaborn as sns
 import matplotlib.pyplot as plt
 
 from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister, \
@@ -18,7 +19,7 @@ from qiskit_ibm_runtime import QiskitRuntimeService, Session, \
 from qiskit.visualization import plot_histogram
 from qiskit_ibm_runtime.fake_provider import FakeQuebec
 # from qiskit_aer import AerSimulator
-
+from qiskit.circuit.classical import expr
 from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
 
 
@@ -30,6 +31,9 @@ QUBITS = (QuantumRegister(1, name=r'q_{0}'), QuantumRegister(1, name=r'q_{a}'),
 
 CLBITS = ClassicalRegister(2, name='c')
 CIRCUIT = QuantumCircuit(*QUBITS, CLBITS)
+
+
+NUM_SHOTS = 1000
 
 
 def dUnn(phi, target, entagled):
@@ -68,6 +72,18 @@ def dRzz(theta, show=False):
     CIRCUIT.measure(qa, ca)
     CIRCUIT.measure(qb, cb)
     
+    # with CIRCUIT.if_test((ca, 1)):
+    #     CIRCUIT.z(q0)
+    
+    # with CIRCUIT.if_test((cb, 1)):
+    #     CIRCUIT.z(q1)
+
+    with CIRCUIT.if_test(expr.equal(expr.bit_xor(ca, cb), 1)):
+        CIRCUIT.z(q0)
+        CIRCUIT.z(q1)
+    
+
+    
     CIRCUIT.rz(theta, q0)
     CIRCUIT.rz(theta, q1)
     
@@ -84,10 +100,6 @@ def Rzz(theta, show=False):
     QUBITS = (QuantumRegister(1, name=r'q_0'), 
               QuantumRegister(1, name=r'q_1'))
     
-    # CLBITS = (ClassicalRegister(1, name=r'c_a'),
-    #           ClassicalRegister(1, name=r'c_0'),
-    #           ClassicalRegister(1, name=r'c_b'),
-    #           ClassicalRegister(1, name=r'c_1'),)
     
     CLBITS = (ClassicalRegister(1, name=r'c_0'),
               ClassicalRegister(1, name=r'c_1'),)
@@ -118,47 +130,105 @@ if __name__ == '__main__':
     phi = np.pi/2
     theta = phi/2
     
-    theta_rng = np.linspace(0, np.pi, 180)
+    rng_num = 5
+    theta_rng = np.linspace(0, np.pi, rng_num)
     
-    circuit, c0, c1 = Rzz(theta, show=True)
-    circuit_d, c0d, c1d = dRzz(theta, show=True)
+    df_err = pd.DataFrame.from_dict({'theta':[],
+                                     'c_0':[],
+                                     'c_1':[]})
     
-    # circuit, c0_rng, c1_rng = Rzz(theta_rng)
-    # circuit, c0d_rng, c1d_rng = dRzz(theta_rng)
-    
-    backend = FakeQuebec()
+    for theta in theta_rng:    
+        theta_show = np.round(np.rad2deg(theta), decimals=2)
+        
+        circuit, c0, c1 = Rzz(theta, show=False)
+        circuit_d, c0d, c1d = dRzz(theta, show=False)
 
-    
-    pm = generate_preset_pass_manager(optimization_level=1, backend=backend)
-    t_circuit = pm.run(circuit)
-    t_circuit_d = pm.run(circuit_d)
-    
-    service = QiskitRuntimeService()
-    sampler = Sampler(mode=backend)
-    
-    job = sampler.run([t_circuit], shots=1000)
-    job_d = sampler.run([t_circuit_d], shots=1000)
-    
-    pub_result = job.result()[0]
-    pub_result_d = job_d.result()[0]
-    
-    counts = pub_result.data
-    counts_d = pub_result_d.data
-    
-    plot_histogram(pub_result)
-    plt.show()
-    plt.close()
-    
-    plot_histogram(pub_result_d)
-    plt.show()
-    plt.close()
+        backend = FakeQuebec()
+        
+        pm = generate_preset_pass_manager(optimization_level=1, backend=backend)
+        t_circuit = pm.run(circuit)
+        t_circuit_d = pm.run(circuit_d)
+        
+        service = QiskitRuntimeService()
+        sampler = Sampler(mode=backend)
+        
+        job = sampler.run([t_circuit], shots=NUM_SHOTS)
+        job_d = sampler.run([t_circuit_d], shots=NUM_SHOTS)
+        
+        pub_result = job.result()[0]
+        pub_result_d = job_d.result()[0]
+        
+        
+        counts = pub_result.data
+        counts_d = pub_result_d.data
 
-    # backend = service.least_busy(operational=True, simulator=False)
-    # session = Session(backend=backend)
-    # estimator = Estimator(mode=session)
-    # sampler = Sampler(mode=session)
+        counts_df = pd.DataFrame.from_dict(
+            {k:v.get_counts() for k,v in counts.items()}).reset_index()
+        counts_melt = counts_df.melt(
+            id_vars=['index'], value_vars=['c_0','c_1'])
     
-    # transpiled_circuit = transpile(circuit, backend)
     
-    # isa_circuit = pass_manager.run(CIRCUIT)
-    # job = sampler.run([isa_circuit],shots=100)
+        df_d = pd.DataFrame
+    
+        counts_d_df = pd.DataFrame.from_dict(
+            {k:v.get_counts() for k,v in counts_d.items()}).reset_index()
+        counts_d_melt = counts_df.melt(
+            id_vars=['index'], value_vars=['c_0','c_1'])
+        
+        sns.barplot(counts_melt, x='variable',y='value',hue='index')
+        
+        zz = 'zz'
+        plt.title(r'Standard $R_{zz}'+fr'(\theta={theta_show}^\circ)$')
+        plt.show()
+        plt.close()
+        
+        sns.barplot(counts_d_melt, x='variable',y='value',hue='index')
+        plt.title(r'Distributed $R_{zz}'+fr'(\theta={theta_show}^\circ)$')
+        plt.show()
+        plt.close()
+        
+        c0_err = 100*np.abs(counts_df['c_0'].loc[0] \
+                        - counts_d_df['c_0'].loc[0])/NUM_SHOTS
+        
+        c1_err = 100*np.abs(counts_df['c_1'].loc[0] \
+                        - counts_d_df['c_1'].loc[0])/NUM_SHOTS
+            
+        new_row = pd.DataFrame({"theta": [theta], 
+                                "c_0": [c0_err],
+                                "c_1": [c1_err]})
+            
+        df_err = pd.concat([df_err, new_row], ignore_index=True)
+
+
+c0_err = df_err['c_0'].to_numpy()
+c1_err = df_err['c_1'].to_numpy()
+
+theta_deg = np.rad2deg(theta_rng)
+fig, ax = plt.subplots(figsize=(12,6))
+ax2 = ax.twinx()
+ax.set_xlabel(r'$\theta$ (deg)')
+ax.set_ylabel('$Q_0$ Error Rate')
+ax2.set_ylabel('$Q_1$ Error Rate')
+
+ax.plot(theta_deg, c0_err, color='xkcd:sage', alpha=1, label='$q_0$ Error')
+ax2.plot(theta_deg, c1_err, color='xkcd:pastel purple', label='$q_1$ Error')
+
+ax.grid('on')
+ax2.grid('on')
+ax.legend(loc='lower left', fontsize=15)
+ax2.legend(loc='upper right', fontsize=15)
+plt.title(r'Distrubuted $R_{zz}$ Gate Error Over Rotation Angle')
+plt.show()
+plt.close()
+
+
+fig, ax = plt.subplots(figsize=(12,6))
+ax.set_xlabel(r'$\theta^\circ$')
+ax.set_ylabel('Error Rate (%)')
+ax.plot(theta_deg, c0_err, color='xkcd:sage', alpha=1, label='$q_0$ Error')
+ax.plot(theta_deg, c1_err, color='xkcd:pastel purple', label='$q_1$ Error')
+ax.grid('on')
+ax.legend(loc='lower left', fontsize=15)
+plt.title(r'Distrubuted $R_{zz}$ Gate Error Over Rotation Angle')
+plt.show()
+plt.close()
