@@ -4,15 +4,15 @@
 - [ ] real
 
 # Shots
-- [ ] 10^{2-6}
+- [ ] 10$^{2-6}$
 
 # SQD options
--[ ] `iterations`
+- [ ] `iterations`
 
 # Eigenstate solver options
--[ ]  `n_batches`
--[ ]  `samples_per_batch`
--[ ]  `max_davidson_cycles`
+- [ ] `n_batches`
+- [ ] `samples_per_batch`
+- [ ] `max_davidson_cycles`
 
 # Molecules
 - [ ] H$_{2n}$ chains
