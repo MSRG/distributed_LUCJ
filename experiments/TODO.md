@@ -4,7 +4,7 @@
 - [ ] real
 
 # Shots
-- [ ] 10$^{2-6}$
+- [ ] 10$^{2n}$, in intervals n=1,2,3,4
 
 # SQD options
 - [ ] `iterations`
