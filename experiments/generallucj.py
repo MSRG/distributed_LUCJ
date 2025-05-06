@@ -136,7 +136,7 @@ class LUCJ:
         if self.active_space is None:
             active_space = range(n_frozen, mol.nao_nr())
         else:
-            active_space = active_space
+            active_space = self.active_space
             
         # Get molecular integrals
         scf = pyscf.scf.RHF(mol).run()
@@ -186,7 +186,7 @@ class LUCJ:
             alpha_beta_indices = [(p, p) for p in range(0, num_orbitals)]
         else:
             # Custom
-            alpha_beta_indices = [(p, p) for p in range(0, num_orbitals, pattern)]
+            alpha_beta_indices = [(p, p) for p in range(0, num_orbitals, self.pattern)]
             
         ucj_op = ffsim.UCJOpSpinBalanced.from_t_amplitudes(
             t2=t2,
@@ -348,12 +348,13 @@ class LUCJ:
         jax.config.update('jax_platform_name', 'gpu')
         # configure jax to use 64 bit mode        
         # Self-consistent configuration recovery loop
+        print(n_batches)
         e_hist = np.zeros((iterations, n_batches))  # energy history
         s_hist = np.zeros((iterations, n_batches))  # spin history
         occupancy_hist = []
         avg_occupancy = None
         for i in range(iterations):
-            print(f"Starting configuration recovery iteration {i}")
+            #print(f"Starting configuration recovery iteration {i}")
             # On the first iteration, we have no orbital occupancy information from the
             # solver, so we just post-select from the full bitstring set based on hamming weight.
             if avg_occupancy is None:
