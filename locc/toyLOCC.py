@@ -18,7 +18,7 @@ from qiskit_ibm_runtime import QiskitRuntimeService, Session, \
     SamplerV2 as Sampler, EstimatorV2 as Estimator, Batch
 from qiskit.visualization import plot_histogram
 from qiskit_ibm_runtime.fake_provider import FakeQuebec
-# from qiskit_aer import AerSimulator
+from qiskit_aer import AerSimulator
 from qiskit.circuit.classical import expr
 from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
 from qiskit.quantum_info import Statevector
@@ -37,8 +37,12 @@ SERVICE = QiskitRuntimeService()
 if REAL:
     BACKEND = SERVICE.least_busy(operational=True, simulator=False)
 else:
-    BACKEND = FakeQuebec()
-    
+    BACKEND = SERVICE.least_busy(operational=True, simulator=False)
+    BACKEND = AerSimulator.from_backend(BACKEND)            
+    # target = backend.target
+    # BACKEND = FakeQuebec()
+
+# GMJ 5/6/25: Check target vs backend for the pass manager
 SAMPLER = Sampler(mode=BACKEND)
 PM = generate_preset_pass_manager(optimization_level=1, backend=BACKEND)
 
@@ -315,8 +319,8 @@ def statevectorsim(alg_a, alg_b, rot_params, plot=False):
         dev.draw(output='hinton')
 
 if __name__ == '__main__':
-    # params = (0, 180, 100)
-    params = (0, 180, 10)
+    params = (0, 180, 100)
+    # params = (0, 180, 10)
     
     # tUnn(theta=np.pi/4, show=True)
     benchmark(Unn, tUnn, params)
