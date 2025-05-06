@@ -15,194 +15,233 @@ import matplotlib.pyplot as plt
 from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister, \
     transpile
 from qiskit_ibm_runtime import QiskitRuntimeService, Session, \
-    SamplerV2 as Sampler, EstimatorV2 as Estimator
+    SamplerV2 as Sampler, EstimatorV2 as Estimator, Batch
 from qiskit.visualization import plot_histogram
 from qiskit_ibm_runtime.fake_provider import FakeQuebec
 # from qiskit_aer import AerSimulator
 from qiskit.circuit.classical import expr
 from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
-
+from qiskit.quantum_info import Statevector
 
 # Style paramters
 BW = True
+REAL = False
+NUM_SHOTS = 5000
 
 if BW:
-    STYLE= 'bw' # 'bw'
+    STYLE= 'bw'
 else:
     STYLE= 'iqp-dark'
+
+SERVICE = QiskitRuntimeService()    
+if REAL:
+    BACKEND = SERVICE.least_busy(operational=True, simulator=False)
+else:
+    BACKEND = FakeQuebec()
     
-QUBITS = (QuantumRegister(1, name=r'q_{0}'), QuantumRegister(1, name=r'q_{a}'),
-    QuantumRegister(1, name=r'q_{b}'), QuantumRegister(1, name=r'q_{1}'))
-
-CLBITS = ClassicalRegister(2, name='c')
-CIRCUIT = QuantumCircuit(*QUBITS, CLBITS)
+SAMPLER = Sampler(mode=BACKEND)
+PM = generate_preset_pass_manager(optimization_level=1, backend=BACKEND)
 
 
-NUM_SHOTS = 100
 
-
-def dUnn(phi, target, entagled):
-    
-    return NotImplemented
-
-def dRzz(theta, show=False):
-    QUBITS = (QuantumRegister(1, name=r'q_0'), 
+def tUnn(theta, show=False):
+    qubits = (QuantumRegister(1, name=r'q_0'), 
               QuantumRegister(1, name=r'q_a'),
               QuantumRegister(1, name=r'q_b'), 
               QuantumRegister(1, name=r'q_1'))
     
-    CLBITS = (ClassicalRegister(1, name=r'c_0'),
+    clbits = (ClassicalRegister(1, name=r'c_0'),
               ClassicalRegister(1, name=r'c_a'),
               ClassicalRegister(1, name=r'c_1'),
               ClassicalRegister(1, name=r'c_b'),)
     
-    CIRCUIT = QuantumCircuit(*QUBITS, *CLBITS)
+    circuit = QuantumCircuit(*qubits, *clbits)
     
-    q0, qa, qb, q1 = QUBITS
-    c0, ca, c1, cb = CLBITS
+    q0, qa, qb, q1 = qubits
+    c0, ca, c1, cb = clbits
     
-    CIRCUIT.h(qa)
-    CIRCUIT.cx(qa, qb)
+    # Create entangled pair
+    circuit.h(qa)
+    circuit.cx(qa, qb)
     
-    # phi = np.pi/2
-    # theta = phi/2
+    # Protocol
+    circuit.cx(q0, qa)
+    circuit.measure(qa, ca)
     
-    CIRCUIT.h(qa)
-    CIRCUIT.sdg(qb)
-    CIRCUIT.h(qb)
+    with circuit.if_test(expr.equal(ca, 1)):
+        circuit.x(qb)
+        
+    circuit.rzz(theta, qb, q1)
+    circuit.h(qb)
+    circuit.measure(qb, cb)
     
-    CIRCUIT.cx(q0, qa)
-    CIRCUIT.cx(q1, qb)
+    with circuit.if_test(expr.equal(cb, 1)):
+        circuit.z(q0)
     
-    CIRCUIT.measure(qa, ca)
-    CIRCUIT.measure(qb, cb)
+    # Unn final bit
+    circuit.rz(-theta, q0)
+    circuit.rz(-theta, q1)
     
-    # with CIRCUIT.if_test((ca, 1)):
-    #     CIRCUIT.z(q0)
-    
-    # with CIRCUIT.if_test((cb, 1)):
-    #     CIRCUIT.z(q1)
-
-    with CIRCUIT.if_test(expr.equal(expr.bit_xor(ca, cb), 1)):
-        CIRCUIT.z(q0)
-        CIRCUIT.z(q1)
-    
-    CIRCUIT.rz(theta, q0)
-    CIRCUIT.rz(theta, q1)
-    
-    CIRCUIT.measure(q0, c0)
-    CIRCUIT.measure(q1, c1)
+    circuit.measure(q0, c0)
+    circuit.measure(q1, c1)
     
     if show:    
-        CIRCUIT.draw('mpl', style=STYLE)
+        circuit.draw('mpl', style=STYLE)
         plt.show()
 
-    return CIRCUIT, c0, c1
+    return circuit
 
-def Rzz(theta, show=False):
-    QUBITS = (QuantumRegister(1, name=r'q_0'), 
+
+def dUnn(theta, show=False):
+    qubits = (QuantumRegister(1, name=r'q_0'), 
+              QuantumRegister(1, name=r'q_a'),
+              QuantumRegister(1, name=r'q_b'), 
+              QuantumRegister(1, name=r'q_1'))
+    
+    clbits = (ClassicalRegister(1, name=r'c_0'),
+              ClassicalRegister(1, name=r'c_a'),
+              ClassicalRegister(1, name=r'c_1'),
+              ClassicalRegister(1, name=r'c_b'),)
+    
+    circuit = QuantumCircuit(*qubits, *clbits)
+    
+    q0, qa, qb, q1 = qubits
+    c0, ca, c1, cb = clbits
+    
+    # Create entangled pair
+    circuit.h(qa)
+    circuit.cx(qa, qb)
+    
+    # Protocol
+    circuit.h(qa)
+    circuit.sdg(qb)
+    circuit.h(qb)
+    
+    circuit.cx(q0, qa)
+    circuit.cx(q1, qb)
+    
+    circuit.measure(qa, ca)
+    circuit.measure(qb, cb)
+
+    with circuit.if_test(expr.equal(expr.bit_xor(ca, cb), 1)):
+        circuit.z(q0)
+        circuit.z(q1)
+    
+    # Unn final bit
+    circuit.rz(-theta, q0)
+    circuit.rz(-theta, q1)
+    
+    circuit.measure(q0, c0)
+    circuit.measure(q1, c1)
+    
+    if show:    
+        circuit.draw('mpl', style=STYLE)
+        plt.show()
+
+    return circuit
+
+
+def Unn(theta, show=False):
+    qubits = (QuantumRegister(1, name=r'q_0'), 
               QuantumRegister(1, name=r'q_1'))
     
     
-    CLBITS = (ClassicalRegister(1, name=r'c_0'),
+    clbits = (ClassicalRegister(1, name=r'c_0'),
               ClassicalRegister(1, name=r'c_1'),)
     
-    CIRCUIT = QuantumCircuit(*QUBITS, *CLBITS)
-    #CIRCUIT = QuantumCircuit(*QUBITS)    
-    q0, q1 = QUBITS
-    c0, c1 = CLBITS
+    circuit = QuantumCircuit(*qubits, *clbits) 
+    q0, q1 = qubits
+    c0, c1 = clbits
 
-    CIRCUIT.rzz(theta, q0, q1)
+    circuit.rzz(theta, q0, q1)
     
-    CIRCUIT.rz(theta, q0)
-    CIRCUIT.rz(theta, q1)
+    circuit.rz(-theta, q0)
+    circuit.rz(-theta, q1)
     
-    # CIRCUIT.measure_all()
-    
-    CIRCUIT.measure(q0, c0)
-    CIRCUIT.measure(q1, c1)
+    circuit.measure(q0, c0)
+    circuit.measure(q1, c1)
     
     if show:
-        CIRCUIT.draw('mpl', style=STYLE)
+        circuit.draw('mpl', style=STYLE)
         plt.show()
 
-    return CIRCUIT, c0, c1
+    return circuit
 
-if __name__ == '__main__':
+def benchmark(alg_a, alg_b, rot_params, plot=False):
     
-    phi = np.pi/2
-    theta = phi/2
+    lw_bound, up_bound, rng_num = rot_params
     
-    rng_num = 100
+    lw_bound = np.deg2rad(lw_bound)
+    up_bound = np.deg2rad(up_bound)
+    phi_rng = np.linspace(lw_bound, up_bound, rng_num)
     
-    lw_bound = np.deg2rad(56)
-    up_bound = np.deg2rad(58)
-    
-    theta_rng = np.linspace(lw_bound, up_bound, rng_num)
+    theta_rng = phi_rng/2
     
     df_err = pd.DataFrame.from_dict({'theta':[],
                                      'c_0':[],
                                      'c_1':[]})
     
-    plot = False
+    # if REAL:
+    #     circuit_a = []
+    #     circuit_b = []
+        
+    #     for theta in theta_rng:    
+    #         circuit_a.append(PM.run(alg_a(theta)))
+    #         circuit_b.append(PM.run(alg_b(theta)))
+            
+    #     job_a = []
+    #     job_b = []
+    #     with Batch(backend=BACKEND):
+    #         for a, b in zip(circuit_a, circuit_b):    
+    #             job_a.append(SAMPLER.run([a], shots=NUM_SHOTS))
+    #             job_b.append(SAMPLER.run([b], shots=NUM_SHOTS))
+            
+
     for theta in theta_rng:    
         theta_show = np.round(np.rad2deg(theta), decimals=2)
         
         print(f'Running {theta_show}')
         
-        circuit, c0, c1 = Rzz(theta, show=False)
-        circuit_d, c0d, c1d = dRzz(theta, show=False)
+        circuit_a = alg_a(theta)
+        circuit_b = alg_b(theta)
+        
+        t_circuit_a = PM.run(circuit_a)
+        t_circuit_b = PM.run(circuit_b)
+        
+        
+        job_a = SAMPLER.run([t_circuit_a], shots=NUM_SHOTS)
+        job_b = SAMPLER.run([t_circuit_b], shots=NUM_SHOTS)
+            
+        counts_a = job_a.result()[0].data
+        counts_b = job_b.result()[0].data
 
-        backend = FakeQuebec()
-        
-        pm = generate_preset_pass_manager(optimization_level=1, backend=backend)
-        t_circuit = pm.run(circuit)
-        t_circuit_d = pm.run(circuit_d)
-        
-        service = QiskitRuntimeService()
-        sampler = Sampler(mode=backend)
-        
-        job = sampler.run([t_circuit], shots=NUM_SHOTS)
-        job_d = sampler.run([t_circuit_d], shots=NUM_SHOTS)
-        
-        pub_result = job.result()[0]
-        pub_result_d = job_d.result()[0]
-        
-        
-        counts = pub_result.data
-        counts_d = pub_result_d.data
-
-        counts_df = pd.DataFrame.from_dict(
-            {k:v.get_counts() for k,v in counts.items()}).reset_index()
-        counts_melt = counts_df.melt(
+        counts_a_df = pd.DataFrame.from_dict(
+            {k:v.get_counts() for k,v in counts_a.items()}).reset_index()
+        counts_a_melt = counts_a_df.melt(
             id_vars=['index'], value_vars=['c_0','c_1'])
     
     
-        df_d = pd.DataFrame
-    
-        counts_d_df = pd.DataFrame.from_dict(
-            {k:v.get_counts() for k,v in counts_d.items()}).reset_index()
-        counts_d_melt = counts_df.melt(
+        counts_b_df = pd.DataFrame.from_dict(
+            {k:v.get_counts() for k,v in counts_b.items()}).reset_index()
+        counts_b_melt = counts_b_df.melt(
             id_vars=['index'], value_vars=['c_0','c_1'])
         
         if plot:
-            zz = 'zz'
-            
-            sns.barplot(counts_melt, x='variable',y='value',hue='index')
+            sns.barplot(counts_a_melt, x='variable',y='value',hue='index')
             plt.title(r'Standard $R_{zz}'+fr'(\theta={theta_show}^\circ)$')
             plt.show()
             plt.close()
             
-            sns.barplot(counts_d_melt, x='variable',y='value',hue='index')
+            sns.barplot(counts_b_melt, x='variable',y='value',hue='index')
             plt.title(r'Distributed $R_{zz}'+fr'(\theta={theta_show}^\circ)$')
             plt.show()
             plt.close()
         
-        c0_err = 100*np.abs(counts_df['c_0'].loc[0] \
-                        - counts_d_df['c_0'].loc[0])/NUM_SHOTS
+        c0_err = 100*np.abs(counts_a_df['c_0'].loc[0] \
+                        - counts_b_df['c_0'].loc[0])/NUM_SHOTS
         
-        c1_err = 100*np.abs(counts_df['c_1'].loc[0] \
-                        - counts_d_df['c_1'].loc[0])/NUM_SHOTS
+        c1_err = 100*np.abs(counts_a_df['c_1'].loc[0] \
+                        - counts_b_df['c_1'].loc[0])/NUM_SHOTS
             
         new_row = pd.DataFrame({"theta": [theta], 
                                 "c_0": [c0_err],
@@ -210,47 +249,77 @@ if __name__ == '__main__':
             
         df_err = pd.concat([df_err, new_row], ignore_index=True)
 
-
-c0_err = df_err['c_0'].to_numpy()
-c1_err = df_err['c_1'].to_numpy()
-
-theta_deg = np.rad2deg(theta_rng)
-fig, ax = plt.subplots(figsize=(12,6))
-ax2 = ax.twinx()
-ax.set_xlabel(r'$\theta$ (deg)')
-ax.set_ylabel('$Q_0$ Error Rate')
-ax2.set_ylabel('$Q_1$ Error Rate')
-
-ax.plot(theta_deg, c0_err, color='xkcd:sage', alpha=1, label='$q_0$ Error')
-ax2.plot(theta_deg, c1_err, color='xkcd:pastel purple', label='$q_1$ Error')
-
-ax.grid('on')
-ax2.grid('on')
-ax.legend(loc='lower left', fontsize=15)
-ax2.legend(loc='upper right', fontsize=15)
-plt.title(r'Distrubuted $R_{zz}$ Gate Error Over Rotation Angle')
-plt.show()
-plt.close()
-
-if not BW:
-    color1 = 'xkcd:sage'
-    color2 = 'xkcd:pastel purple'
+    # theta_deg = np.rad2deg(theta_rng)
+    phi_deg = np.rad2deg(phi_rng)
     
-else:
-    color1 = 'xkcd:black'
-    color2 = 'xkcd:black'
+    c0_err = df_err['c_0'].to_numpy()
+    c1_err = df_err['c_1'].to_numpy()
+
+
+    if not BW:
+        color1 = 'xkcd:sage'
+        color2 = 'xkcd:pastel purple'
+        
+    else:
+        color1 = 'xkcd:black'
+        color2 = 'xkcd:black'
+        
+    fig, ax = plt.subplots(figsize=(12,6))
     
-fig, ax = plt.subplots(figsize=(12,6))
-ax.set_xlabel(r'$\theta^\circ$')
-ax.set_ylabel('Error Rate (%)')
-ax.scatter(theta_deg, c0_err, color=color1, label='$q_0$ Error',
-           alpha=0.7, marker='+')
-ax.scatter(theta_deg, c1_err, color=color2, label='$q_1$ Error',
-           marker='x',alpha=0.7)
-ax.plot(theta_deg, c0_err, color=color1, ls=':', alpha=0.7)
-ax.plot(theta_deg, c1_err, color=color2, ls='-.', alpha=0.7)
-ax.grid('on')
-ax.legend(loc='upper left', fontsize=15)
-plt.title(r'Distrubuted $R_{zz}$ Gate Error Over Rotation Angle')
-plt.show()
-plt.close()
+    ax.scatter(phi_deg, c0_err, color=color1, label='$q_0$ Error',
+               alpha=0.7, marker='+')
+    ax.scatter(phi_deg, c1_err, color=color2, label='$q_1$ Error',
+               marker='x',alpha=0.7)
+    ax.plot(phi_deg, c0_err, color=color1, ls=':', alpha=0.7)
+    ax.plot(phi_deg, c1_err, color=color2, ls='-.', alpha=0.7)
+    
+    ax.grid('on')
+    ax.set_xticks([10, 20, 30, 40, 50, 60, 70, 80, 90, \
+                   100, 110, 120, 130, 140, 150, 160, 170, 180])
+    ax.set_yticks([10, 20, 30, 40, 50, 60, 70, 80, 90, 100])
+    ax.legend(loc='upper left', fontsize=15)
+    ax.set_xlabel(r'$\phi^\circ$')
+    ax.set_ylabel('Error Rate (%)')
+    plt.title(r'Distrubuted $U_{nn}(\phi)$ Gate Error Over Rotation Angle')
+    plt.show()
+    plt.close()
+
+def statevectorsim(alg_a, alg_b, rot_params, plot=False):
+    lw_bound, up_bound, rng_num = rot_params
+    
+    lw_bound = np.deg2rad(lw_bound)
+    up_bound = np.deg2rad(up_bound)
+    phi_rng = np.linspace(lw_bound, up_bound, rng_num)
+    
+    theta_rng = phi_rng/2
+    
+    df_err = pd.DataFrame.from_dict({'theta':[],
+                                     'c_0':[],
+                                     'c_1':[]})
+    
+    for theta in theta_rng:
+        theta_show = np.round(np.rad2deg(theta), decimals=2)
+        
+        print(f'Running {theta_show}')
+        
+        circuit_a = alg_a(theta)
+        circuit_b = alg_b(theta)
+        sv_a = Statevector.from_instruction(circuit_a)
+        sv_b = Statevector.from_instruction(circuit_b)
+        
+        if plot:
+            sv_a.draw(output='hinton')
+            sv_b.draw(output='hinton')
+            
+        dev = sv_a - sv_b
+        dev.draw(output='hinton')
+
+if __name__ == '__main__':
+    # params = (0, 180, 100)
+    params = (0, 180, 10)
+    
+    # tUnn(theta=np.pi/4, show=True)
+    benchmark(Unn, tUnn, params)
+    # statevectorsim(Unn, tUnn, params, plot=True)
+    
+    
