@@ -139,8 +139,13 @@ class LUCJ:
             active_space = self.active_space
             
         # Get molecular integrals
-        scf = pyscf.scf.RHF(mol).run()
-        
+        if self.open_shell:
+            scf = pyscf.scf.UHF(mol).run()
+            n_electrons = int(sum(scf.mo_occ[0][active_space])) + int(sum(scf.mo_occ[1][active_space]))
+        else:
+            scf = pyscf.scf.RHF(mol).run()
+            n_electrons = int(sum(scf.mo_occ[active_space]))
+
         if self.save_molden:
             with open(f"{os.path.basename(self.structure).replace('.xyz','')}.molden", 'w') as f1:
                 molden.header(mol, f1)
@@ -148,7 +153,6 @@ class LUCJ:
 
         # Get counts
         num_orbitals = len(active_space)
-        n_electrons = int(sum(scf.mo_occ[active_space]))
         num_elec_a = (n_electrons + mol.spin) // 2
         num_elec_b = (n_electrons - mol.spin) // 2
 
@@ -168,9 +172,15 @@ class LUCJ:
     
     
         # Get CCSD t2 amplitudes for initializing the ansatz
-        ccsd = pyscf.cc.CCSD(
-            scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]
-        ).run()
+        if self.open_shell:
+            ccsd = pyscf.cc.UCCSD(
+                scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]
+            ).run()            
+        else:
+            ccsd = pyscf.cc.CCSD(
+                scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]
+            ).run()
+        
         t1 = ccsd.t1
         t2 = ccsd.t2
 
@@ -187,14 +197,23 @@ class LUCJ:
         else:
             # Custom
             alpha_beta_indices = [(p, p) for p in range(0, num_orbitals, self.pattern)]
-            
-        ucj_op = ffsim.UCJOpSpinBalanced.from_t_amplitudes(
-            t2=t2,
-            t1=t1,
-            n_reps=n_reps,
-            interaction_pairs=(alpha_alpha_indices, alpha_beta_indices),
-        )
         
+        if self.open_shell:
+            beta_beta_indices = [(p, p + 1) for p in range(num_orbitals - 2)]
+            ucj_op = ffsim.UCJOpSpinUnbalanced.from_t_amplitudes(
+                t2=t2,
+                t1=t1,
+                n_reps=n_reps,
+                interaction_pairs=(alpha_alpha_indices, alpha_beta_indices, beta_beta_indices),
+            )
+        else:
+            ucj_op = ffsim.UCJOpSpinBalanced.from_t_amplitudes(
+                t2=t2,
+                t1=t1,
+                n_reps=n_reps,
+                interaction_pairs=(alpha_alpha_indices, alpha_beta_indices),
+            )
+
         nelec = (num_elec_a, num_elec_b)
     
         # create an empty quantum circuit
@@ -205,7 +224,11 @@ class LUCJ:
         circuit.append(ffsim.qiskit.PrepareHartreeFockJW(num_orbitals, nelec), qubits)
         
         # apply the UCJ operator to the reference state
-        circuit.append(ffsim.qiskit.UCJOpSpinBalancedJW(ucj_op), qubits)
+        # apply the UCJ operator to the reference state
+        if self.open_shell:
+            circuit.append(ffsim.qiskit.UCJOpSpinUnbalancedJW(ucj_op), qubits)
+        else:
+            circuit.append(ffsim.qiskit.UCJOpSpinBalancedJW(ucj_op), qubits)
         return circuit
 
     def heavy_hex_layout(self,cm,norbs):
