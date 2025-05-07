@@ -24,19 +24,22 @@ from qiskit.primitives import StatevectorSampler
 from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
 from qiskit.quantum_info import Statevector
 
-# Style paramters
+# Tuning Parameters
 BW = True
-REAL = False
-NUM_SHOTS = 1000
+REAL = True
+NUM_SHOTS = 5000
 
 if BW:
     STYLE= 'bw'
 else:
     STYLE= 'iqp-dark'
 
-SERVICE = QiskitRuntimeService()    
+SERVICE = QiskitRuntimeService() 
+   
 if REAL:
     BACKEND = SERVICE.least_busy(operational=True, simulator=False)
+    # BACKEND = SERVICE.backend('ibm_brisbane')
+
 else:
     BACKEND = SERVICE.least_busy(operational=True, simulator=False)
     BACKEND = AerSimulator.from_backend(BACKEND)            
@@ -176,6 +179,7 @@ def Unn(theta, show=False):
 
     return circuit
 
+
 def benchmark(alg_a, alg_b, rot_params, plot=False):
     lw_bound, up_bound, rng_num = rot_params
     
@@ -290,45 +294,42 @@ def benchmark_sv(alg_a, alg_b, rot_params, plot=False):
                                      'c_0':[],
                                      'c_1':[]})            
 
-    for theta in theta_rng:    
-        theta_show = np.round(np.rad2deg(theta), decimals=2)
-        
-        print(f'Running {theta_show}')
-        
-        circuit_a = alg_a(theta)
-        circuit_b = alg_b(theta)
-        
-        t_circuit_a = PM.run(circuit_a)
-        t_circuit_b = PM_SV.run(circuit_b)
-        
-        
-        job_a = SAMPLER.run([t_circuit_a], shots=NUM_SHOTS)
-        job_b = SAMPLER_SV.run([t_circuit_b], shots=NUM_SHOTS)
-            
-        counts_a = job_a.result()[0].data
-        counts_b = job_b.result()[0].data
+    circuit_a = []
+    circuit_b = []
 
+    for theta in theta_rng:    
+        circ_a = alg_a(theta)
+        circ_b = alg_b(theta)
+        
+        t_circuit_a = PM.run(circ_a)
+        t_circuit_b = PM_SV.run(circ_b)
+        
+        circuit_a.append(t_circuit_a)
+        circuit_b.append(t_circuit_b)
+    print(f'Test Angles {np.round(np.rad2deg(theta_rng), decimals=2)}')
+    print('Sending Jobs\n...')
+    
+    job_a = SAMPLER.run(circuit_a, shots=NUM_SHOTS)
+    job_b = SAMPLER_SV.run(circuit_b, shots=NUM_SHOTS)
+    
+    c0_err = []
+    c1_err = []
+    
+
+    for counts_a, counts_b in zip(job_a.result(), job_b.result()):    
+        counts_a = counts_a.data
+        counts_b = counts_b.data
+        
         counts_a_df = pd.DataFrame.from_dict(
             {k:v.get_counts() for k,v in counts_a.items()}).reset_index()
-        counts_a_melt = counts_a_df.melt(
-            id_vars=['index'], value_vars=['c_0','c_1'])
+        # counts_a_melt = counts_a_df.melt(
+        #     id_vars=['index'], value_vars=['c_0','c_1'])
     
     
         counts_b_df = pd.DataFrame.from_dict(
             {k:v.get_counts() for k,v in counts_b.items()}).reset_index()
-        counts_b_melt = counts_b_df.melt(
-            id_vars=['index'], value_vars=['c_0','c_1'])
-        
-        if plot:
-            sns.barplot(counts_a_melt, x='variable',y='value',hue='index')
-            plt.title(r'Standard $R_{zz}'+fr'(\theta={theta_show}^\circ)$')
-            plt.show()
-            plt.close()
-            
-            sns.barplot(counts_b_melt, x='variable',y='value',hue='index')
-            plt.title(r'Distributed $R_{zz}'+fr'(\theta={theta_show}^\circ)$')
-            plt.show()
-            plt.close()
+        # counts_b_melt = counts_b_df.melt(
+        #     id_vars=['index'], value_vars=['c_0','c_1'])
         
         c0_err = 100*np.abs(counts_a_df['c_0'].loc[0] \
                         - counts_b_df['c_0'].loc[0])/NUM_SHOTS
@@ -342,7 +343,8 @@ def benchmark_sv(alg_a, alg_b, rot_params, plot=False):
             
         df_err = pd.concat([df_err, new_row], ignore_index=True)
 
-    # theta_deg = np.rad2deg(theta_rng)
+    print('Jobs Complete')
+    
     phi_deg = np.rad2deg(phi_rng)
     
     c0_err = df_err['c_0'].to_numpy()
@@ -378,8 +380,8 @@ def benchmark_sv(alg_a, alg_b, rot_params, plot=False):
     plt.close()
 
 if __name__ == '__main__':
-    # params = (0, 180, 100)
-    params = (0, 180, 10)
+    params = (0, 180, 100)
+    # params = (0, 180, 20)
     
     # tUnn(theta=np.pi/4, show=True)
     # benchmark(Unn, tUnn, params)
