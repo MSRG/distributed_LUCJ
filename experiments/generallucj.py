@@ -92,6 +92,9 @@ class LUCJ:
             Channel for qiskit-runtime
 
         instance: str (default = 'ibm-q/open/main')
+
+        distributed: bool (default = False)
+            Use distributed LUCJ
         """
 
         # PySCF arguments
@@ -336,6 +339,10 @@ class LUCJ:
         '''
         # Set the device backend
         if self.device == 'statevector':
+            if self.distributed:
+                # Cut circuit
+                subexperiments = self.cut_circuit(circuit)
+                return subexperiments
             return circuit    
         elif self.device == 'fake':
             backend = FakeQuebec()
@@ -395,14 +402,13 @@ class LUCJ:
             '''
 
             if self.device == 'statevector':
-                with Batch(backend=self.backend) as batch:
-                    sampler = ffsim.qiskit.FfsimSampler(default_shots=self.shots, seed=42)
-                    jobs = {
-                        label: sampler.run(subsystem_subexpts)
-                        for label, subsystem_subexpts in isa_subexperiments.items()
-                    }
+                sampler = ffsim.qiskit.FfsimSampler(default_shots=self.shots, seed=42)
+                jobs = {
+                    label: sampler.run(subsystem_subexpts)
+                    for label, subsystem_subexpts in isa_subexperiments.items()
+                }
             else:
-                with Batch(backend=backend) as batch:
+                with Batch(backend=self.backend) as batch:
                     sampler = Sampler(mode=batch)
                     jobs = {
                         label: sampler.run(subsystem_subexpts, shots=self.shots)
