@@ -399,20 +399,22 @@ class LUCJ:
             Question: Is the statevector implementation below correct? 
             I based it off of the non-distributed version since I didn't see 
             statevector mentioned at this point in lucj_distributed_all.ipynb
-            '''
 
+            Encountering an error somewhere around here: 
+            ValueError: Encountered a measurement gate, but only unitary operations are allowed.
+            '''
             if self.device == 'statevector':
                 sampler = ffsim.qiskit.FfsimSampler(default_shots=self.shots, seed=42)
                 jobs = {
                     label: sampler.run(subsystem_subexpts)
-                    for label, subsystem_subexpts in isa_subexperiments.items()
+                    for label, subsystem_subexpts in circuit.items()
                 }
             else:
                 with Batch(backend=self.backend) as batch:
                     sampler = Sampler(mode=batch)
                     jobs = {
                         label: sampler.run(subsystem_subexpts, shots=self.shots)
-                        for label, subsystem_subexpts in isa_subexperiments.items()
+                        for label, subsystem_subexpts in circuit.items()
                     }
 
             # Retrieve results
@@ -456,12 +458,10 @@ class LUCJ:
 
     def __call__(self, iterations, n_batches, samples_per_batch, max_davidson_cycles):
         # W/o LO use .measure_all()
-        print("Initialize")
         circuit = self.circuitsetup()
-        circuit.measure_all()
-        print("Transpile")
+        if not self.distributed:
+            circuit.measure_all()
         isa_circuit = self.transpile(circuit)
-        print("Run on Device")
         counts = self.run_device(isa_circuit)
 
         # Convert counts into bitstring and probability arrays    
