@@ -363,8 +363,8 @@ class LUCJ:
             
             # Transpile
             if self.pattern == 'alltoall':
-                a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=3, initial_layout=spin_a_layout, basis_gates = ['u','cx'])
-                b_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=3, initial_layout=spin_b_layout, basis_gates = ['u','cx'])
+                a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=3, initial_layout=spin_a_layout)
+                b_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=3, initial_layout=spin_b_layout)
             else:
                 a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=3, initial_layout=spin_a_layout)
                 b_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=3, initial_layout=spin_b_layout)
@@ -377,12 +377,13 @@ class LUCJ:
             isa_subexperiments = {label: pass_managers[label].run(partition_subexpts)
                 for label, partition_subexpts in subexperiments.items()
             }
-            print(f"Gate counts (w/ pre-init passes): {[isa_circuit.count_ops() for isa_circuit in isa_subexperiments]}")
+            # print(isa_subexperiments)
+            # print(f"Gate counts (w/ pre-init passes): {[isa_circuit.count_ops() for isa_circuit in isa_subexperiments.values()]}")
             return isa_subexperiments
         else:
             # Transpile
             if self.pattern == 'alltoall':
-                pass_manager = generate_preset_pass_manager(backend=self.backend,optimization_level=self.optimization_level,initial_layout=initial_layout,basis_gates = ['u','cx'])
+                pass_manager = generate_preset_pass_manager(backend=self.backend,optimization_level=self.optimization_level,initial_layout=initial_layout)
             else:
                 pass_manager = generate_preset_pass_manager(backend=self.backend,optimization_level=self.optimization_level,initial_layout=initial_layout)
             # with PRE_INIT passes
@@ -461,9 +462,11 @@ class LUCJ:
         circuit = self.circuitsetup()
         if not self.distributed:
             circuit.measure_all()
-        isa_circuit = self.transpile(circuit)
-        counts = self.run_device(isa_circuit)
-
+            isa_circuit = self.transpile(circuit)
+            counts = self.run_device(isa_circuit)
+        else:
+            counts = self.run_device(circuit)
+            
         # Convert counts into bitstring and probability arrays    
         bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)
         
