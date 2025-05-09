@@ -1,0 +1,2 @@
+- [How to create a Apptainer Container from Dockerfiles](https://docs.alliancecan.ca/wiki/Apptainer#Creating_an_Apptainer_container_from_a_Dockerfile)
+- `builddocker.sh`: Example on how to build the docker image
