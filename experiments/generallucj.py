@@ -239,6 +239,10 @@ class LUCJ:
             circuit.append(ffsim.qiskit.UCJOpSpinUnbalancedJW(ucj_op), qubits)
         else:
             circuit.append(ffsim.qiskit.UCJOpSpinBalancedJW(ucj_op), qubits)
+        if self.distributed:
+            # Cut circuit
+            subexperiments = self.cut_circuit(circuit)
+            return subexperiments
         return circuit
 
     def heavy_hex_layout(self,cm,norbs):
@@ -339,10 +343,6 @@ class LUCJ:
         '''
         # Set the device backend
         if self.device == 'statevector':
-            if self.distributed:
-                # Cut circuit
-                subexperiments = self.cut_circuit(circuit)
-                return subexperiments
             return circuit    
         elif self.device == 'fake':
             backend = FakeQuebec()
@@ -358,9 +358,6 @@ class LUCJ:
         initial_layout = spin_a_layout + spin_b_layout
 
         if self.distributed:
-            # Cut circuit
-            subexperiments = self.cut_circuit(circuit)
-            
             # Transpile
             if self.pattern == 'alltoall':
                 a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=3, initial_layout=spin_a_layout)
