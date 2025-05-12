@@ -402,11 +402,13 @@ class LUCJ:
             ValueError: Encountered a measurement gate, but only unitary operations are allowed.
             '''
             if self.device == 'statevector':
-                sampler = ffsim.qiskit.FfsimSampler(default_shots=self.shots, seed=42)
+            
+                sampler = StatevectorSampler(default_shots=self.shots, seed=42)
                 jobs = {
-                    label: sampler.run(subsystem_subexpts)
+                    label: sampler.run(subsystem_subexpts, shots=self.shots)
                     for label, subsystem_subexpts in circuit.items()
                 }
+
             else:
                 with Batch(backend=self.backend) as batch:
                     sampler = Sampler(mode=batch)
@@ -462,6 +464,7 @@ class LUCJ:
             isa_circuit = self.transpile(circuit)
             counts = self.run_device(isa_circuit)
         else:
+            isa_circuit = self.transpile(circuit)
             counts = self.run_device(circuit)
             
         # Convert counts into bitstring and probability arrays    
