@@ -401,7 +401,7 @@ class LUCJ:
 
             # Retrieve results
             results = {label: job.result() for label, job in jobs.items()}
-            counts = {label: [r.data['observable_measurements'].get_counts() for r in result] for label, result in results.items()}
+            # counts = {label: [r.data['observable_measurements'].get_counts() for r in result] for label, result in results.items()}
             
             a_res = results[0]
             b_res = results[1]
@@ -496,19 +496,22 @@ class LUCJ:
             occs_tmp = []
             coeffs = []
             for j in range(n_batches):
-                energy_sci, coeffs_sci, avg_occs, spin = solve_fermion(
-                    batches[j],
-                    self.hcore,
-                    self.eri,
-                    open_shell=self.open_shell,
-                    spin_sq=self.spin_sq,
-                    max_davidson=max_davidson_cycles,
-                )
-                energy_sci += self.nuclear_repulsion_energy
-                e_tmp[j] = energy_sci
-                s_tmp[j] = spin
-                occs_tmp.append(avg_occs)
-                coeffs.append(coeffs_sci)
+                if len(batches[j].size) > 1:
+                    energy_sci, coeffs_sci, avg_occs, spin = solve_fermion(
+                        batches[j],
+                        self.hcore,
+                        self.eri,
+                        open_shell=self.open_shell,
+                        spin_sq=self.spin_sq,
+                        max_davidson=max_davidson_cycles,
+                    )
+                    energy_sci += self.nuclear_repulsion_energy
+                    e_tmp[j] = energy_sci
+                    s_tmp[j] = spin
+                    occs_tmp.append(avg_occs)
+                    coeffs.append(coeffs_sci)
+                else:
+                    print(f"Invalid bitstring matrix shape: {batches[j].size}. Skipping batch {j} of iteration {i}")
         
             # Combine batch results
             avg_occupancy = np.mean(occs_tmp, axis=0)
