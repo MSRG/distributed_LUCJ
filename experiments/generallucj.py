@@ -1,23 +1,15 @@
 import os
-import matplotlib.pyplot as plt
 import numpy as np
-from itertools import combinations
-import pandas as pd
 import networkx as nx
-import sys
-# !{sys.executable} -m pip install networkx
 import pyscf
 import pyscf.cc
 import pyscf.mcscf
 from pyscf.tools import molden
 import ffsim
 
-from qiskit import QuantumCircuit, transpile, QuantumRegister
-from qiskit.providers.fake_provider import GenericBackendV2
+from qiskit import QuantumCircuit, QuantumRegister
 from qiskit.primitives import StatevectorSampler
 from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
-from qiskit.transpiler import CouplingMap
-from qiskit.visualization import plot_circuit_layout, plot_coupling_map, plot_histogram
 
 from qiskit_aer import AerSimulator
 
@@ -179,7 +171,7 @@ class LUCJ:
         self.hcore, self.nuclear_repulsion_energy = cas.get_h1cas(mo)
         self.eri = pyscf.ao2mo.restore(1, cas.get_h2cas(mo), num_orbitals)        
         
-        print(f"CAS({num_elec_a+num_elec_b},{num_orbitals})\nalpha={num_elec_a}\nbeta={num_elec_b}")
+        # print(f"CAS({num_elec_a+num_elec_b},{num_orbitals})\nalpha={num_elec_a}\nbeta={num_elec_b}")
     
     
         # Get CCSD t2 amplitudes for initializing the ansatz
@@ -241,7 +233,7 @@ class LUCJ:
             circuit.append(ffsim.qiskit.UCJOpSpinBalancedJW(ucj_op), qubits)
         if self.distributed:
             # Cut circuit
-            subexperiments = self.cut_circuit(circuit)
+            subexperiments = self.cutcircuit(circuit)
             return subexperiments
         return circuit
 
@@ -300,7 +292,7 @@ class LUCJ:
         spin_a_layout, spin_b_layout = alpha_path_set[:norbs], beta_path_set[:norbs]
         return spin_a_layout, spin_b_layout
     
-    def cut_circuit(self,circuit):
+    def cutcircuit(self,circuit):
         # Specify settings for the cut-finding optimizer
         optimization_settings = OptimizationParameters(seed=111)
 
@@ -372,9 +364,8 @@ class LUCJ:
             pass_managers = {0:a_pass_manager,1:b_pass_manager}
 
             isa_subexperiments = {label: pass_managers[label].run(partition_subexpts)
-                for label, partition_subexpts in subexperiments.items()
+                for label, partition_subexpts in circuit.items()
             }
-            # print(isa_subexperiments)
             # print(f"Gate counts (w/ pre-init passes): {[isa_circuit.count_ops() for isa_circuit in isa_subexperiments.values()]}")
             return isa_subexperiments
         else:
@@ -388,21 +379,12 @@ class LUCJ:
             pass_manager.pre_init = ffsim.qiskit.PRE_INIT
             
             isa_circuit = pass_manager.run(circuit)
-            print(f"Gate counts (w/ pre-init passes): {isa_circuit.count_ops()}")
+            # print(f"Gate counts (w/ pre-init passes): {isa_circuit.count_ops()}")
             return isa_circuit
 
     def run_device(self,circuit):
         if self.distributed:
-            '''
-            Question: Is the statevector implementation below correct? 
-            I based it off of the non-distributed version since I didn't see 
-            statevector mentioned at this point in lucj_distributed_all.ipynb
-
-            Encountering an error somewhere around here: 
-            ValueError: Encountered a measurement gate, but only unitary operations are allowed.
-            '''
             if self.device == 'statevector':
-            
                 sampler = StatevectorSampler(default_shots=self.shots, seed=42)
                 jobs = {
                     label: sampler.run(subsystem_subexpts, shots=self.shots)
@@ -419,16 +401,11 @@ class LUCJ:
 
             # Retrieve results
             results = {label: job.result() for label, job in jobs.items()}
+            counts = {label: [r.data['observable_measurements'].get_counts() for r in result] for label, result in results.items()}
+            
             a_res = results[0]
             b_res = results[1]
-            
-            '''
-            Question: I was a bit confused about the purpose of switching alpha and 
-            beta indices for the counts here. 
-            I didn't copy over everything from this section and I want to make sure 
-            I'm not missing anything; will using counts_to_arrays on this yield the 
-            correct result for the bitstring matrix and probability array (line 462)?
-            '''
+        
             counts = []
             for a,b in zip(a_res,b_res):
                 a_count = a.data['observable_measurements'].get_counts()
@@ -436,8 +413,6 @@ class LUCJ:
 
                 ab_count = {bk+ak:(av+bv)//2 for (ak,av),(bk,bv) in zip(a_count.items(),b_count.items())}
                 counts.append(ab_count)
-            
-            # counts = {label: [r.data['observable_measurements'].get_counts() for r in result] for label, result in results.items()}
         else:
             if self.device == 'statevector':
                 # Initialize ffsim Sampler
@@ -461,14 +436,17 @@ class LUCJ:
         circuit = self.circuitsetup()
         if not self.distributed:
             circuit.measure_all()
-            isa_circuit = self.transpile(circuit)
-            counts = self.run_device(isa_circuit)
+        isa_circuit = self.transpile(circuit)
+        counts = self.run_device(isa_circuit)
+
+        # Convert counts into bitstring and probability arrays
+        if self.distributed:
+            bit_prob_full = []
+            for i in counts:
+                bit_prob_full.append(counts_to_arrays(i))
+            bitstring_matrix_full,probs_arr_full = bit_prob_full[0]
         else:
-            isa_circuit = self.transpile(circuit)
-            counts = self.run_device(circuit)
-            
-        # Convert counts into bitstring and probability arrays    
-        bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)
+            bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)
         
         rng = np.random.default_rng(12345)
         import jax
@@ -478,13 +456,12 @@ class LUCJ:
         jax.config.update('jax_platform_name', 'gpu')
         # configure jax to use 64 bit mode        
         # Self-consistent configuration recovery loop
-        print(n_batches)
         e_hist = np.zeros((iterations, n_batches))  # energy history
         s_hist = np.zeros((iterations, n_batches))  # spin history
         occupancy_hist = []
         avg_occupancy = None
         for i in range(iterations):
-            #print(f"Starting configuration recovery iteration {i}")
+            # print(f"Starting configuration recovery iteration {i}")
             # On the first iteration, we have no orbital occupancy information from the
             # solver, so we just post-select from the full bitstring set based on hamming weight.
             if avg_occupancy is None:
@@ -512,7 +489,7 @@ class LUCJ:
                 num_batches=n_batches,
                 rand_seed=rng,
             )
-        
+
             # Run eigenstate solvers in a loop. This loop should be parallelized for larger problems.
             e_tmp = np.zeros(n_batches)
             s_tmp = np.zeros(n_batches)
@@ -539,7 +516,7 @@ class LUCJ:
             # Track optimization history
             e_hist[i, :] = e_tmp
             s_hist[i, :] = s_tmp
-            occupancy_hist.append(avg_occupancy)  
+            occupancy_hist.append(avg_occupancy)
             
         return counts, e_hist, s_hist, occupancy_hist
     
