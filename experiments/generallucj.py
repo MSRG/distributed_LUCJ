@@ -506,8 +506,8 @@ class LUCJ:
                     s_tmp[j] = spin
                     occs_tmp.append(avg_occs)
                     coeffs.append(coeffs_sci)
-                else:
-                    print(f"Invalid bitstring matrix shape: {batches[j].shape}. Skipping batch {j} of iteration {i}")
+                # else:
+                    # print(f"Invalid bitstring matrix shape: {batches[j].shape}. Skipping batch {j} of iteration {i}")
         
             # Combine batch results
             avg_occupancy = np.mean(occs_tmp, axis=0)
