@@ -6,6 +6,8 @@ import pyscf.cc
 import pyscf.mcscf
 from pyscf.tools import molden
 import ffsim
+import jax
+import matplotlib.pyplot as plt
 
 from qiskit import QuantumCircuit, QuantumRegister
 from qiskit.primitives import StatevectorSampler
@@ -445,7 +447,6 @@ class LUCJ:
             bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)
         
         rng = np.random.default_rng(12345)
-        import jax
         jax.config.update("jax_enable_x64", True)
         
         # tell JAX we are using CPU
@@ -491,8 +492,8 @@ class LUCJ:
             s_tmp = np.zeros(n_batches)
             occs_tmp = []
             coeffs = []
-            for j in range(n_batches):
-                if len(batches[j].shape) > 1:
+            try:
+                for j in range(n_batches):
                     energy_sci, coeffs_sci, avg_occs, spin = solve_fermion(
                         batches[j],
                         self.hcore,
@@ -506,15 +507,16 @@ class LUCJ:
                     s_tmp[j] = spin
                     occs_tmp.append(avg_occs)
                     coeffs.append(coeffs_sci)
-                # else:
-                    # print(f"Invalid bitstring matrix shape: {batches[j].shape}. Skipping batch {j} of iteration {i}")
-        
-            # Combine batch results
-            avg_occupancy = np.mean(occs_tmp, axis=0)
-        
-            # Track optimization history
-            e_hist[i, :] = e_tmp
-            s_hist[i, :] = s_tmp
-            occupancy_hist.append(avg_occupancy)
+                # Combine batch results
+                avg_occupancy = np.mean(occs_tmp, axis=0)
+            
+                # Track optimization history
+                e_hist[i, :] = e_tmp
+                s_hist[i, :] = s_tmp
+                occupancy_hist.append(avg_occupancy)
+            except Exception as e:
+                raise Exception("Invalid results from noisy data. Try using more shots")
+            finally:
+                pass
             
         return counts, e_hist, s_hist, occupancy_hist
