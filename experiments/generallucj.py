@@ -396,21 +396,7 @@ class LUCJ:
                         label: sampler.run(subsystem_subexpts, shots=self.shots)
                         for label, subsystem_subexpts in circuit.items()
                     }
-
-            # Retrieve results
-            results = {label: job.result() for label, job in jobs.items()}
-            # counts = {label: [r.data['observable_measurements'].get_counts() for r in result] for label, result in results.items()}
-            
-            a_res = results[0]
-            b_res = results[1]
-        
-            counts = []
-            for a,b in zip(a_res,b_res):
-                a_count = a.data['observable_measurements'].get_counts()
-                b_count = b.data['observable_measurements'].get_counts()
-
-                ab_count = {bk+ak:(av+bv)//2 for (ak,av),(bk,bv) in zip(a_count.items(),b_count.items())}
-                counts.append(ab_count)
+            return jobs
         else:
             if self.device == 'statevector':
                 # Initialize ffsim Sampler
@@ -422,22 +408,30 @@ class LUCJ:
             else:
                 sampler = Sampler(mode=self.backend)
                 job = sampler.run([circuit],shots=self.shots)#,shots=200_000)
+            return job
 
+    def getresults(self, jobs):
+        if self.distributed:
             # Retrieve results
-            primitive_result = job.result()
+            results = {label: job.result() for label, job in jobs.items()}
+
+            a_res = results[0]
+            b_res = results[1]
+        
+            counts = []
+            for a,b in zip(a_res,b_res):
+                a_count = a.data['observable_measurements'].get_counts()
+                b_count = b.data['observable_measurements'].get_counts()
+
+                ab_count = {bk+ak:(av+bv)//2 for (ak,av),(bk,bv) in zip(a_count.items(),b_count.items())}
+                counts.append(ab_count)
+        else:
+            primitive_result = jobs.result()
             pub_result = primitive_result[0]
             counts = pub_result.data.meas.get_counts()
         return counts
 
-    def __call__(self, iterations, n_batches, samples_per_batch, max_davidson_cycles):
-        # W/o LO use .measure_all()
-        circuit = self.circuitsetup()
-        if not self.distributed:
-            circuit.measure_all()
-        isa_circuit = self.transpile(circuit)
-        counts = self.run_device(isa_circuit)
-
-        # Convert counts into bitstring and probability arrays
+    def postprocess(self, counts, iterations, n_batches, samples_per_batch, max_davidson_cycles):
         if self.distributed:
             bit_prob_full = []
             for i in counts:
@@ -518,5 +512,20 @@ class LUCJ:
                 raise Exception("Invalid results from noisy data. Try using more shots")
             finally:
                 pass
-            
         return counts, e_hist, s_hist, occupancy_hist
+
+    def setupjob(self):
+        circuit = self.circuitsetup()
+        if not self.distributed:
+            circuit.measure_all()
+        isa_circuit = self.transpile(circuit)
+        job = self.run_device(isa_circuit)
+        return job
+
+    def __call__(self, iterations, n_batches, samples_per_batch, max_davidson_cycles):
+        # W/o LO use .measure_all()
+        job = self.setupjob()
+        counts = self.getresults(job)
+
+        # Convert counts into bitstring and probability arrays
+        return self.postprocess(counts, iterations, n_batches, samples_per_batch, max_davidson_cycles)
