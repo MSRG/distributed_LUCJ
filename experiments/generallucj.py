@@ -8,6 +8,7 @@ from pyscf.tools import molden
 import ffsim
 import jax
 import matplotlib.pyplot as plt
+import json
 
 from qiskit import QuantumCircuit, QuantumRegister
 from qiskit.primitives import StatevectorSampler
@@ -113,8 +114,28 @@ class LUCJ:
         self.channel=channel
         self.instance=instance
         self.distributed=distributed
-        
-        
+
+    def toJSON(self): 
+        return {
+            'structure': self.structure,
+            'basisset': self.basisset,
+            'sym': self.sym,
+            'n_froz': int(self.n_froz),
+            'active_space': list(self.active_space),
+            'open_shell': bool(self.open_shell),
+            'spin_sq': int(self.spin_sq),
+            'charge': int(self.charge),
+            'save_molden': bool(self.save_molden),
+            'pattern': self.pattern,
+            'layers': int(self.layers),
+            'device': self.device,
+            'shots': int(self.shots),
+            'optimization_level': int(self.optimization_level),
+            'channel': self.channel,
+            'instance': self.instance,
+            'distributed': bool(self.distributed),
+        }
+    
     def circuitsetup(self):
         """
         Set the HF and LUCJ Qiskit circuits up
