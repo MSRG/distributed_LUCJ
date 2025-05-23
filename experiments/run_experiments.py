@@ -176,7 +176,142 @@ def sendjobs(read, device='statevector', distributed=False, shots=[10], layers=[
     
     return jobs
 
+def writeresults(jobs, write,  iterations=[10], n_batches=[5], samples_per_batch=[20000], max_davidson_cycles=[200], append=True):
+    results = []
+    skipped = []
+    
+    for job, batch, sample, cycle, iteration in product(jobs, n_batches, samples_per_batch, max_davidson_cycles, iterations):
+        
+        basis = job['basis']
+        molecule = job['molecule']
+        shots = job['shots']
+        layers = job['layers']
+        
+        qc = job['qc']
+
+        try:
+            counts = qc.getresults(job['job'])
+            counts, e_hist, s_hist, occupancy_hist = qc.postprocess(counts, iteration, batch, sample, cycle)
+            
+            results.append({
+                'molecule': molecule,
+                'basis': basis,
+                'samples_per_batch': sample,
+                'shots': shots,
+                'iterations': iteration,
+                'max_davidson_cycles': cycle,
+                'n_batches': batch,
+                'e_hist': e_hist.tolist(),
+                's_hist': s_hist.tolist(),
+                'occupancy_hist': [occ.tolist() for occ in occupancy_hist],
+                'depth': layers,
+                # 'jobid': job.job_id(),
+                # 'backend': job.backend().name(),
+            })
+            print(f"Successfully wrote {molecule} in {basis} basis")
+        except Exception as e: 
+            print(f"\n\nERROR: {e}.")
+            print(f"Skipping {molecule} in {basis} basis\n")
+            skipped.append({
+                'molecule': molecule,
+                'basis': basis,
+                'samples_per_batch': sample,
+                'shots': shots,
+                'iterations': iteration,
+                'max_davidson_cycles': cycle,
+                'n_batches': batch,
+                'depth': layers,
+                # 'jobid': job.job_id(),
+                # 'backend': job.backend().name(),
+            })
+        finally:
+            pass
+            
+    ind = write.find('.')
+    filetype = write[ind + 1:]
+
+    skipfile = write[:ind] + '_skipped' + write[ind:]
+    print(skipfile)
+    
+    if (filetype == "json"):
+        with open(write, "w") as f:
+            json.dump([ob for ob in results], f)
+        f.close()
+        if len(skipped) > 0:
+            with open(skipfile, "w") as f2:
+                json.dump([ob for ob in skipped], f2)
+            f2.close()
+    elif (filetype == "xlsx"):
+        if append:
+            try:
+                df_meta = pd.read_excel(write)
+            except:
+                df_meta = pd.DataFrame(columns=['molecule','basis','samples_per_batch','shots','iterations','max_davidson_cycles','n_batches','e_hist','s_hist','occupancy_hist','depth'])
+        
+            data = [[r['molecule'], r['basis'], r['samples_per_batch'], r['shots'], r['iterations'], r['max_davidson_cycles'], r['n_batches'], r['e_hist'], r['s_hist'], r['occupancy_hist'], r['depth']] for r in results]
+            pd.DataFrame(data,columns=['molecule','basis','samples_per_batch','shots','iterations','max_davidson_cycles','n_batches','e_hist','s_hist','occupancy_hist','depth'])
+            
+            df_meta = pd.concat([df_meta, pd.DataFrame(data)], ignore_index=True)
+            df_meta.to_excel(write,  index=False)
+
+            if len(skipped) > 0:
+                try:
+                    df_meta_skip = pd.read_excel(skipfile)
+                except:
+                    df_meta_skip = pd.DataFrame(columns=['molecule','basis','samples_per_batch','shots','iterations','max_davidson_cycles','n_batches','depth'])
+
+                skipdata = [[r['molecule'], r['basis'], r['samples_per_batch'], r['shots'], r['iterations'], r['max_davidson_cycles'], r['n_batches'], r['depth']] for r in skipped]
+                pd.DataFrame(skipdata,columns=['molecule','basis','samples_per_batch','shots','iterations','max_davidson_cycles','n_batches','depth'])
+
+                df_meta_skip = pd.concat([df_meta_skip, pd.DataFrame(data)], ignore_index=True)
+                df_meta_skip.to_excel(skipfile,  index=False)
+        else:
+            data = [[r['molecule'], r['basis'], r['samples_per_batch'], r['shots'], r['iterations'], r['max_davidson_cycles'], r['n_batches'], r['e_hist'], r['s_hist'], r['occupancy_hist'], r['depth']] for r in results]
+            pd.DataFrame(data,columns=['molecule','basis','samples_per_batch','shots','iterations','max_davidson_cycles','n_batches','e_hist','s_hist','occupancy_hist','depth']).to_excel(write, index=False)
+            if len(skipped) > 0:
+                skipdata = [[r['molecule'], r['basis'], r['samples_per_batch'], r['shots'], r['iterations'], r['max_davidson_cycles'], r['n_batches'], r['depth']] for r in skipped]
+                pd.DataFrame(skipdata,columns=['molecule','basis','samples_per_batch','shots','iterations','max_davidson_cycles','n_batches','depth']).to_excel(skipfile, index=False)
+    else:
+        print(f"File type must be .json or .xlsx. Returning results list instead of writing to file {write}")
+        return results, skipped
+    return len(skipped)
+
+def unpackjobfile(read):
+    with open(read, 'r') as file:
+        data = json.load(file)
+    file.close()
+    service = QiskitRuntimeService(
+        channel='ibm_quantum',
+        instance='pinq-quebec-hub/univ-toronto/pr-hans-arno-jac'
+    )
+
+    for item in data:
+        params = item['qc']
+        qc = LUCJ(**params)
+        qc.circuitsetup()
+        item['qc'] = qc
+        
+        temp = item['job']
+        if type(temp) == dict:
+            item['job'] = {int(key): service.job(value) for key, value in temp.items()}
+        else:
+            item['job'] = service.job(temp)
+        
+    return data
+
+
 if __name__ == '__main__':
     for l in range(1,11):
         # H2 Chains
-        sendjobs('h2n_parameters.xlsx', device='real', entries=[0,], distributed=False, shots=[10000], layers=[l])
+        # sendjobs('h2n_parameters.xlsx', device='real', entries=[0,], distributed=False, shots=[10000], layers=[l])
+        
+        # H2 Chains
+        # sendjobs('h2n_parameters.xlsx', device='real', entries=[0,], distributed=False, shots=[10000], layers=[l])
+        
+        # H2 Chains
+        # sendjobs('h2n_parameters.xlsx', device='real', entries=[0,], distributed=False, shots=[10000], layers=[l])
+        
+        # Misc
+        sendjobs('misc_parameters.xlsx', device='real', entries=[0,], distributed=False, shots=[10000], layers=[l])
+        
+        
