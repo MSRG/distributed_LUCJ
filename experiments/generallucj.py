@@ -147,7 +147,7 @@ class LUCJ:
             
         """
     
-        # Build N2 molecule
+        # Build molecule
         mol = pyscf.gto.Mole()
         mol.build(
             atom=self.structure,
@@ -256,9 +256,9 @@ class LUCJ:
             circuit.append(ffsim.qiskit.UCJOpSpinBalancedJW(ucj_op), qubits)
         if self.distributed:
             # Cut circuit
-            subexperiments = self.cutcircuit(circuit)
-            return subexperiments
-        return circuit
+            subexperiments, coefficients = self.cutcircuit(circuit)
+            return subexperiments, coefficients
+        return circuit, None
 
     def heavy_hex_layout(self,cm,norbs):
         '''
@@ -340,14 +340,15 @@ class LUCJ:
             circuits=subcircuits, observables=subobservables, num_samples=1_000
         )
         
+        overhead = np.prod([subobservables.overhead for basis in subobservables])
         if verbose:
-            print(f"Sampling overhead: {np.prod([subobservables.overhead for basis in subobservables])}")
+            print(f"Sampling overhead: {overhead}")
             
             for c in subobservables.keys():
                 print(f"Subobservables: {subobservables[c]}")
                 subcircuits[c].draw('mpl')
             
-        return subexperiments
+        return subexperiments, (coefficients, overhead)
 
 
     def transpile(self,circuit):
@@ -544,17 +545,17 @@ class LUCJ:
         return counts, e_hist, s_hist, occupancy_hist
 
     def setupjob(self):
-        circuit = self.circuitsetup()
+        circuit, coeff = self.circuitsetup()
         if not self.distributed:
             circuit.measure_all()
         isa_circuit = self.transpile(circuit)
         job = self.run_device(isa_circuit)
-        return job
+        return job, coeff
 
     def __call__(self, iterations, n_batches, samples_per_batch, max_davidson_cycles):
         # W/o LO use .measure_all()
-        job = self.setupjob()
+        job, coeff = self.setupjob()
         counts = self.getresults(job)
 
         # Convert counts into bitstring and probability arrays
-        return self.postprocess(counts, iterations, n_batches, samples_per_batch, max_davidson_cycles)
+        return self.postprocess(counts, iterations, n_batches, samples_per_batch, max_davidson_cycles), coeff
