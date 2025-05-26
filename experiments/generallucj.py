@@ -35,7 +35,7 @@ from qiskit_addon_cutting import cut_wires, expand_observables, partition_proble
 from qiskit.quantum_info import SparsePauliOp
 
 class LUCJ:
-    def __init__(self,structure, basisset, sym, n_froz = 0, active_space = None, open_shell = False, spin_sq = 0, charge=0, pattern = 'heavyhex', layers = 1, save_molden = False,device = 'statevector', shots = 10_000 , optimization_level = 3, channel='ibm_quantum', instance='ibm-q/open/main', basis_gates = 'real', distributed=False):
+    def __init__(self,structure, basisset, sym, n_froz = 0, n_electrons = None, n_orbitals=None, open_shell = False, spin_sq = 0, charge=0, pattern = 'heavyhex', layers = 1, save_molden = False,device = 'statevector', shots = 10_000 , optimization_level = 3, channel='ibm_quantum', instance='ibm-q/open/main', basis_gates = 'real', distributed=False):
         """
         Initialize PySCF, ffsim, and Qiskit parameters
         
@@ -97,7 +97,8 @@ class LUCJ:
         self.basisset=basisset
         self.sym=sym
         self.n_froz=n_froz
-        self.active_space=active_space
+        self.n_electrons=n_electrons
+        self.num_orbitals=n_orbitals
         self.open_shell=open_shell
         self.spin_sq=spin_sq
         self.charge=charge
@@ -121,6 +122,8 @@ class LUCJ:
             'basisset': self.basisset,
             'sym': self.sym,
             'n_froz': int(self.n_froz),
+            'n_electrons': int(self.n_electrons),
+            'n_orbitals': int(self.num_orbitals),
             'active_space': list(self.active_space),
             'open_shell': bool(self.open_shell),
             'spin_sq': int(self.spin_sq),
@@ -134,8 +137,14 @@ class LUCJ:
             'channel': self.channel,
             'instance': self.instance,
             'distributed': bool(self.distributed),
+            'num_elec_a': int(self.num_elec_a),
+            'num_elec_b': int(self.num_elec_b),
         }
     
+    def quicksetup(self, args):
+        for key, value in args:
+            self[key] = value
+
     def circuitsetup(self):
         """
         Set the HF and LUCJ Qiskit circuits up
@@ -158,19 +167,22 @@ class LUCJ:
         )
         # Define active space
         n_frozen = self.n_froz
-        
-        if self.active_space is None:
-            active_space = range(n_frozen, mol.nao_nr())
+
+        if self.num_orbitals is None:
+            num_orbitals = mol.nao_nr() - n_frozen
         else:
-            active_space = self.active_space
+            num_orbitals = self.num_orbitals
+
+        if self.n_electrons is None:
+            n_electrons = mol.tot_electrons() - 2*n_frozen
+        else:
+            n_electrons = self.n_electrons
             
         # Get molecular integrals
         if self.open_shell:
             scf = pyscf.scf.UHF(mol).run()
-            n_electrons = int(sum(scf.mo_occ[0][active_space])) + int(sum(scf.mo_occ[1][active_space]))
         else:
             scf = pyscf.scf.RHF(mol).run()
-            n_electrons = int(sum(scf.mo_occ[active_space]))
 
         if self.save_molden:
             with open(f"{os.path.basename(self.structure).replace('.xyz','')}.molden", 'w') as f1:
@@ -178,7 +190,6 @@ class LUCJ:
                 molden.orbital_coeff(mol, f1, scf.mo_coeff, ene=scf.mo_energy, occ=scf.mo_occ)
 
         # Get counts
-        num_orbitals = len(active_space)
         num_elec_a = (n_electrons + mol.spin) // 2
         num_elec_b = (n_electrons - mol.spin) // 2
 
@@ -189,7 +200,11 @@ class LUCJ:
         self.num_elec_b = num_elec_b
 
         # Get CAS information
-        cas = pyscf.mcscf.CASCI(scf, num_orbitals, (num_elec_a, num_elec_b))
+        cas = pyscf.mcscf.CASSCF(scf, num_orbitals, n_electrons)
+        active_space = range(cas.ncore, cas.ncore+cas.ncas)
+
+        self.active_space = active_space
+
         mo = cas.sort_mo(active_space, base=0)
         self.hcore, self.nuclear_repulsion_energy = cas.get_h1cas(mo)
         self.eri = pyscf.ao2mo.restore(1, cas.get_h2cas(mo), num_orbitals)        
