@@ -6,40 +6,11 @@ Created on Fri May 23 15:41:53 2025
 @author: Aditya K. Rao
 @github: @adirao-projects
 """
-import os
 import json
-import matplotlib.pyplot as plt
-import numpy as np
-from itertools import combinations
 import pandas as pd
-import networkx as nx
-import sys
-# !{sys.executable} -m pip install networkx
-import pyscf
-import pyscf.cc
-import pyscf.mcscf
-from pyscf.tools import molden
-import ffsim
-
 
 import datetime
-from qiskit import QuantumCircuit, transpile, QuantumRegister
-from qiskit.providers.fake_provider import GenericBackendV2
-from qiskit.primitives import StatevectorSampler
-from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
-from qiskit.transpiler import CouplingMap
-from qiskit.visualization import plot_circuit_layout, plot_coupling_map, plot_histogram
-
-from qiskit_aer import AerSimulator
-
-from qiskit_addon_sqd.counts import counts_to_arrays
-from qiskit_addon_sqd.configuration_recovery import recover_configurations
-from qiskit_addon_sqd.fermion import solve_fermion
-from qiskit_addon_sqd.subsampling import postselect_and_subsample
-
-from qiskit_ibm_runtime.fake_provider import FakeQuebec
 from qiskit_ibm_runtime import QiskitRuntimeService
-from qiskit_ibm_runtime import SamplerV2 as Sampler
 
 from itertools import product
 
@@ -62,7 +33,7 @@ def moleculejob(molecule, basis, path, symmetry, n_froz, active_space, spin_sq, 
             distributed=distributed,
             layers=layer,
             instance='pinq-quebec-hub/univ-toronto/pr-hans-arno-jac')
-        tempjob = {'qc': qc, 'molecule': molecule, 'basis': basis, 'shots': shots, 'layers': layers}
+        tempjob = {'qc': qc, 'molecule': molecule, 'basis': basis, 'shots': shot, 'layers': layer}
         setup = qc.setupjob()
         if type(setup) == dict:
             tempjob['job'] = {key: value.job_id() for key, value in setup.items()}
@@ -72,7 +43,7 @@ def moleculejob(molecule, basis, path, symmetry, n_froz, active_space, spin_sq, 
 
     return job
 
-def sendjobs(read, device='statevector', distributed=False, shots=[10], layers=[1], entries=None):
+def sendjobs(read, writejson=None, device='statevector', distributed=False, shots=[10], layers=[1], entries=None):
     df = pd.read_excel(read, sheet_name='Sheet1')
     
     if entries == None:
@@ -117,64 +88,79 @@ def sendjobs(read, device='statevector', distributed=False, shots=[10], layers=[
         
         print(f'{j} OUT OF {len(entries)}')
         
-        if distributed:
-            jobmetafile = f'./results/LO/{jobmetapath[read]}/{molecule}.xlsx' 
-        else:
-            jobmetafile = f'./results/SingleQPU/{jobmetapath[read]}/{molecule}.xlsx'
-            
-        try:
-            df_meta = pd.read_excel(jobmetafile)
-        except:
-            df_meta = pd.DataFrame(columns=['expid', 'jobid', 'backend', 'basis', 'layers', 'shots'])
-        
-        row = {'expid': [],
-               'jobid': [],
-               'backend': [],
-               'basis': [],
-               'layers': [],
-               'shots': []}
-        
-        expid = datetime.datetime.now().strftime("%Y-%m-%d@%H.%M.%S")
-        
-        for subjob in job:
-            # if device == 'fake' or device == 'statevector':
-            #     backend = device
-                
-            # else:
-            #     backend = subjob['job'][0].backend().name()
-            backend = device
-
+        if writejson == None:
             if distributed:
-                # for l in layers:
-                row['expid'].append(expid)
-                row['jobid'].append(subjob['job'][0])
-                row['backend'].append(backend)
-                row['basis'].append(basis)
-                row['layers'].append(layers[0])
-                row['shots'].append(shots[0])
-            
-            
-                row['expid'].append(expid)
-                row['jobid'].append(subjob['job'][1])
-                row['backend'].append(backend)
-                row['basis'].append(basis)
-                row['layers'].append(layers[0])
-                row['shots'].append(shots[0])
-                
+                jobmetafile = f'./results/LO/{jobmetapath[read]}/{molecule}.xlsx' 
             else:
-                row['expid'].append(expid)
-                row['jobid'].append(subjob['job'])
-                row['backend'].append(backend)
-                row['basis'].append(basis)
-                row['layers'].append(layers[0])
-                row['shots'].append(shots[0])
+                jobmetafile = f'./results/SingleQPU/{jobmetapath[read]}/{molecule}.xlsx'
                 
-        df_meta = pd.concat([df_meta, pd.DataFrame(row)], ignore_index=True)
-        df_meta.to_excel(jobmetafile,  index=False)
+            try:
+                df_meta = pd.read_excel(jobmetafile)
+            except:
+                df_meta = pd.DataFrame(columns=['expid', 'jobid', 'backend', 'basis', 'layers', 'shots'])
+            
+            row = {'expid': [],
+                'jobid': [],
+                'backend': [],
+                'basis': [],
+                'layers': [],
+                'shots': []}
+            
+            expid = datetime.datetime.now().strftime("%Y-%m-%d@%H.%M.%S")
+            
+            for subjob in job:
+                # if device == 'fake' or device == 'statevector':
+                #     backend = device
+                    
+                # else:
+                #     backend = subjob['job'][0].backend().name()
+                backend = device
+
+                if distributed:
+                    # for l in layers:
+                    row['expid'].append(expid)
+                    row['jobid'].append(subjob['job'][0])
+                    row['backend'].append(backend)
+                    row['basis'].append(basis)
+                    row['layers'].append(layers[0])
+                    row['shots'].append(shots[0])
+                
+                
+                    row['expid'].append(expid)
+                    row['jobid'].append(subjob['job'][1])
+                    row['backend'].append(backend)
+                    row['basis'].append(basis)
+                    row['layers'].append(layers[0])
+                    row['shots'].append(shots[0])
+                    
+                else:
+                    row['expid'].append(expid)
+                    row['jobid'].append(subjob['job'])
+                    row['backend'].append(backend)
+                    row['basis'].append(basis)
+                    row['layers'].append(layers[0])
+                    row['shots'].append(shots[0])
+                    
+            df_meta = pd.concat([df_meta, pd.DataFrame(row)], ignore_index=True)
+            df_meta.to_excel(jobmetafile,  index=False)
 
         j += 1
-    
-    return jobs
+
+    try:
+        if writejson != None and writejson[-5:] == '.json':
+            tempjobs = []
+            for item in jobs:
+                temp = item.copy()
+                temp['qc'] = item['qc'].toJSON()
+                tempjobs.append(temp)
+            with open(writejson, 'w') as file:
+                json.dump([job for job in tempjobs], file)
+            file.close()
+    except Exception as e:
+        print(f"Error: {e} Writing to json didn't work")
+        return jobs
+    finally:
+        return jobs
 
 def writeresults(jobs, write,  iterations=[10], n_batches=[5], samples_per_batch=[20000], max_davidson_cycles=[200], append=True):
     results = []
@@ -276,7 +262,43 @@ def writeresults(jobs, write,  iterations=[10], n_batches=[5], samples_per_batch
         return results, skipped
     return len(skipped)
 
-def unpackjobfile(read):
+def unpackjobfile(read, structurefile):
+    data = pd.read_excel(read)
+    jobs = []
+
+    service = QiskitRuntimeService(
+        channel='ibm_quantum',
+        instance='pinq-quebec-hub/univ-toronto/pr-hans-arno-jac'
+    )
+
+    df = pd.read_excel(structurefile)
+
+    for i in data.index:
+        ind = read[::-1].find('/')
+        molecule = read[-1*ind:-5:]
+
+        row = df.loc[df['basis'] == data.at[i, 'basis']]
+        row = row.loc[row['structure'].str[-4-len(molecule):-4] == molecule]
+        j = row.index[0]
+        qc = LUCJ(row.at[j, 'structure'], data.at[i, 'basis'], sym=row.at[j, 'sym'], n_froz=row.at[j, 'n_froz'], active_space=eval(row.at[j, 'active_space']), open_shell=(row.at[j, 'spin_sq'] != 0), spin_sq=row.at[j, 'spin_sq'], charge=row.at[j, 'charge'], layers=data.at[i, 'layers'], shots=data.at[i, 'shots'], device=data.at[i, 'backend'])
+        qc.circuitsetup()
+        
+        try:
+            tempjob = {
+                'qc': qc,
+                'molecule': molecule,
+                'basis': data.at[i, 'basis'], 
+                'shots': data.at[i, 'shots'],
+                'layers': data.at[i, 'layers'],
+                'job': service.job(data.at[i, 'jobid'])
+            }
+            jobs.append(tempjob)
+        except:
+            print("Issue with finding job. Try contacting the owner of the account that ran it.")
+        
+    return jobs
+
+def unpackjobfilejson(read):
     with open(read, 'r') as file:
         data = json.load(file)
     file.close()
@@ -298,20 +320,3 @@ def unpackjobfile(read):
             item['job'] = service.job(temp)
         
     return data
-
-
-if __name__ == '__main__':
-    for l in range(1,11):
-        # H2 Chains
-        # sendjobs('h2n_parameters.xlsx', device='real', entries=[0,], distributed=False, shots=[10000], layers=[l])
-        
-        # H2 Chains
-        # sendjobs('h2n_parameters.xlsx', device='real', entries=[0,], distributed=False, shots=[10000], layers=[l])
-        
-        # H2 Chains
-        # sendjobs('h2n_parameters.xlsx', device='real', entries=[0,], distributed=False, shots=[10000], layers=[l])
-        
-        # Misc
-        sendjobs('misc_parameters.xlsx', device='real', entries=[0,], distributed=False, shots=[10000], layers=[l])
-        
-        
