@@ -315,7 +315,7 @@ class LUCJ:
         spin_a_layout, spin_b_layout = alpha_path_set[:norbs], beta_path_set[:norbs]
         return spin_a_layout, spin_b_layout
     
-    def cutcircuit(self,circuit):
+    def cutcircuit(self, circuit, verbose=False):
         # Specify settings for the cut-finding optimizer
         optimization_settings = OptimizationParameters(seed=111)
 
@@ -339,8 +339,16 @@ class LUCJ:
         subexperiments, coefficients = generate_cutting_experiments(
             circuits=subcircuits, observables=subobservables, num_samples=1_000
         )
-
+        
+        if verbose:
+            print(f"Sampling overhead: {np.prod([subobservables.overhead for basis in subobservables])}")
+            
+            for c in subobservables.keys():
+                print(f"Subobservables: {subobservables[c]}")
+                subcircuits[c].draw('mpl')
+            
         return subexperiments
+
 
     def transpile(self,circuit):
         '''
