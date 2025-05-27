@@ -328,8 +328,10 @@ def plot_results(read, res=False):
     df_si = pd.read_excel('results/SingleQPU/other/benzene_results.xlsx')
     df_lo = pd.read_excel('results/LO/other/benzene_results.xlsx')
     
-    fci = -230.2318
-    qUCCSD = -230.23
+    # basis1 = -230.668330415199
+    basis2 = -230.74673
+    casscf = basis2
+    # qUCCSD = -230.23
     
     # Plot energies
     # fig, axs = plt.subplots(1, 2, figsize=(12, 6))
@@ -340,15 +342,17 @@ def plot_results(read, res=False):
     layers_lo = []
     energy_lo = []
     
-    w, h = 10, 7
+    w, h = 12, 9
     
     fig = plt.figure(figsize=(w,h))
     gs = gridspec.GridSpec(ncols=w, nrows=h, figure=fig, hspace=1)
     
     if res:
         main_fig = fig.add_subplot(gs[:5,:])
-        res_fig = fig.add_subplot(gs[5:,:])
+        res_fig = fig.add_subplot(gs[5:7,:])
+        dif_fig = fig.add_subplot(gs[7:,:])
         res_fig.grid('on')
+        dif_fig.grid('on')
     else:
         main_fig = fig.add_subplot(gs[:,:])
     
@@ -356,11 +360,11 @@ def plot_results(read, res=False):
     
     for i in df_si.index:
         layers_si.append(int(df_si.at[i, 'depth']))
-        energy_si.append(np.average(eval(df_si.at[i, 'e_hist'])[-1]))
+        energy_si.append(np.average(eval(df_si.at[i, 'e_hist'])[0]))
         
     for i in df_lo.index:
         layers_lo.append(int(df_lo.at[i, 'depth']))
-        energy_lo.append(np.average(eval(df_si.at[i, 'e_hist'])[-1]))
+        energy_lo.append(np.average(eval(df_si.at[i, 'e_hist'])[0]))
         
     
     main_fig.plot(layers_si, energy_si, '-o', label='Single QPU', 
@@ -377,24 +381,40 @@ def plot_results(read, res=False):
                        fontsize=18)
     #main_fig.set_xlabel("L")
     main_fig.set_ylabel(r"$E$ [$E_h$]", fontsize=14)
-    main_fig.axhline(fci, ls='--', color='xkcd:black', label='FCI')
-    main_fig.axhline(qUCCSD, ls='-.', color='xkcd:periwinkle', label='qUCCSD')
-    
+    main_fig.axhline(casscf, ls='--', color='xkcd:black', label='CASSCF')
+    #main_fig.axhline(qUCCSD, ls='-.', color='xkcd:periwinkle', label='qUCCSD')
+    main_fig.ticklabel_format(useOffset=False)
     main_fig.legend(loc='upper right')
     
-    res_si = np.array([e-fci for e in energy_si])
-    res_lo = np.array([e-fci for e in energy_lo])
+    #res_si = np.array([e-casscf for e in energy_si])
+    #res_lo = np.array([e-casscf for e in energy_lo])
+    
+    res_si = []
+    for e in energy_si:
+        res_si.append(e - casscf)
+        
+    res_lo = []
+    for e in energy_lo:
+        res_lo.append(e - casscf)
+    
+    res_del = np.array([s-l for s,l in zip(energy_si, energy_lo)])
+    
     
     res_fig.plot(layers_si, res_si, '-o', ls='--', label='Single QPU', 
                  color='xkcd:scarlet')
+    res_fig.ticklabel_format(useOffset=False)
     res_fig.plot(layers_lo, res_lo, '-o', ls='--', label='Local Operations',
                  color='xkcd:reddish orange')
     
-    res_fig.set_xlabel("L", fontsize=14)
-    res_fig.set_ylabel(r"$E-E_{\text{FCI}}$ [$mE_h$]", fontsize=14)
-    res_fig.ticklabel_format(axis='y', style='sci')
+    dif_fig.plot(layers_lo, res_del, '-o', ls='-.', label='Difference',
+                 color='xkcd:lavender')
+    
+    dif_fig.set_xlabel("L", fontsize=14)
+    res_fig.set_ylabel(r"$E-E_{\text{CASSCF}}$ [$E_h$]", fontsize=14)
     res_fig.legend(loc='upper right')
     
+    dif_fig.set_ylabel(r"$E_{\text{Single}}-E_{\text{LO}}$ [$E_h$]", fontsize=14)
+    dif_fig.ticklabel_format(useOffset=False)
     plt.show()
 
 if __name__ == '__main__':
