@@ -324,14 +324,16 @@ def unpackjobfilejson(read):
         
     return data
 
-def plot_results(read, res=False):
+def plot_results(read, res=False,classical=None):
     df_si = pd.read_excel('results/SingleQPU/other/benzene_results.xlsx')
     df_lo = pd.read_excel('results/LO/other/benzene_results.xlsx')
     
     # basis1 = -230.668330415199
-    basis2 = -230.74673
-    casscf = basis2
-    # qUCCSD = -230.23
+    if classical is not None:
+        basis2 = -230.74673
+        casscf = basis2
+        # qUCCSD = -230.23
+    
     
     # Plot energies
     # fig, axs = plt.subplots(1, 2, figsize=(12, 6))
