@@ -35,7 +35,7 @@ from qiskit_addon_cutting import cut_wires, expand_observables, partition_proble
 from qiskit.quantum_info import SparsePauliOp
 
 class LUCJ:
-    def __init__(self,structure, basisset, sym, n_froz = 0, n_electrons = None, n_orbitals=None, open_shell = False, spin_sq = 0, charge=0, pattern = 'heavyhex', layers = 1, save_molden = False,device = 'statevector', shots = 10_000 , optimization_level = 3, channel='ibm_quantum', instance='ibm-q/open/main', basis_gates = 'real', distributed=False):
+    def __init__(self,structure, basisset, sym, n_froz = 0, n_electrons = None, n_orbitals=None, active_space=None, open_shell = False, spin_sq = 0, charge=0, pattern = 'heavyhex', layers = 1, save_molden = False,device = 'statevector', shots = 10_000 , optimization_level = 3, channel='ibm_quantum', instance='ibm-q/open/main', basis_gates = 'real', distributed=False):
         """
         Initialize PySCF, ffsim, and Qiskit parameters
         
@@ -52,6 +52,12 @@ class LUCJ:
     
         n_froz: int
             Number of frozen orbitals
+
+        n_electrons: int
+        # TODO: 
+        
+        n_orbitals: int
+
     
         active_space: list (default = None)
             Index of MOs in the active space. Default is the number of frozen orbitals to the total number of MOs
@@ -97,6 +103,7 @@ class LUCJ:
         self.basisset=basisset
         self.sym=sym
         self.n_froz=n_froz
+        self.active_space=active_space
         self.n_electrons=n_electrons
         self.num_orbitals=n_orbitals
         self.open_shell=open_shell
@@ -355,7 +362,8 @@ class LUCJ:
             circuits=subcircuits, observables=subobservables, num_samples=1_000
         )
         
-        overhead = np.prod([subobservables.overhead for basis in subobservables])
+        # overhead = np.prod([basis.overhead for basis in subobservables.values()])
+        overhead = metadata['sampling_overhead']
         if verbose:
             print(f"Sampling overhead: {overhead}")
             
