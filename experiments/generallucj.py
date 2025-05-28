@@ -1,0 +1,583 @@
+import os
+import numpy as np
+import networkx as nx
+import pyscf
+import pyscf.cc
+import pyscf.mcscf
+from pyscf.tools import molden
+import ffsim
+import jax
+import matplotlib.pyplot as plt
+import json
+
+from qiskit import QuantumCircuit, QuantumRegister
+from qiskit.primitives import StatevectorSampler
+from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
+
+from qiskit_aer import AerSimulator
+
+from qiskit_addon_sqd.counts import counts_to_arrays
+from qiskit_addon_sqd.configuration_recovery import recover_configurations
+from qiskit_addon_sqd.fermion import solve_fermion
+from qiskit_addon_sqd.subsampling import postselect_and_subsample
+
+from qiskit_ibm_runtime.fake_provider import FakeQuebec
+from qiskit_ibm_runtime import QiskitRuntimeService, Batch
+from qiskit_ibm_runtime import SamplerV2 as Sampler
+
+from qiskit_addon_cutting.automated_cut_finding import (
+    find_cuts,
+    OptimizationParameters,
+    DeviceConstraints,
+)
+from qiskit_addon_cutting import cut_wires, expand_observables, partition_problem, generate_cutting_experiments
+
+from qiskit.quantum_info import SparsePauliOp
+
+class LUCJ:
+    def __init__(self,structure, basisset, sym, n_froz = 0, n_electrons = None, n_orbitals=None, open_shell = False, spin_sq = 0, charge=0, pattern = 'heavyhex', layers = 1, save_molden = False,device = 'statevector', shots = 10_000 , optimization_level = 3, channel='ibm_quantum', instance='ibm-q/open/main', basis_gates = 'real', distributed=False):
+        """
+        Initialize PySCF, ffsim, and Qiskit parameters
+        
+        Parameters
+        ----------
+        structure: str/list/array
+            If type(structure)==str, this should be a path, but if it is a list or an array make it the xyz coords.
+            
+        basisset: str
+            Basis set
+            
+        sym: str
+            Point group
+    
+        n_froz: int
+            Number of frozen orbitals
+    
+        active_space: list (default = None)
+            Index of MOs in the active space. Default is the number of frozen orbitals to the total number of MOs
+            
+        open_shell: bool (default = False)
+            Open-shell or closed-shell. Default is closed-shell.
+            
+        spin_sq: int (default = 0)
+            Number of unpaired electrons 2S, default 2S=0, i.e. S=0
+    
+        charge: int (default = 0)
+            Charge of the molecular system
+            
+        pattern: str/int (default = 'heavyhex')
+            Pattern of the qubit layout. Options: 'heavyhex', 'alltoall', custom integer referring to the number of interaction terms
+    
+        layers: int (default = 1)
+            Number of repeats of the LUCJ ansatz on the circuit
+    
+        save_molden: bool
+            Save Molden file
+
+        device: str (default = statevector)
+            Choose statevector, fake, otherwise it's the real device
+
+        shots: int (default = 10_000)
+            Number of shots on the real or fake device
+
+        optimization_level: int (default = 3)
+            Optimization level passed to transpiler
+
+        channel: str (default = 'ibm_quantum')
+            Channel for qiskit-runtime
+
+        instance: str (default = 'ibm-q/open/main')
+
+        distributed: bool (default = False)
+            Use distributed LUCJ
+        """
+
+        # PySCF arguments
+        self.structure=structure
+        self.basisset=basisset
+        self.sym=sym
+        self.n_froz=n_froz
+        self.n_electrons=n_electrons
+        self.num_orbitals=n_orbitals
+        self.open_shell=open_shell
+        self.spin_sq=spin_sq
+        self.charge=charge
+        self.save_molden=save_molden
+
+        # ffsim arguments
+        self.pattern=pattern
+        self.layers=layers
+
+        # qiskit arguments
+        self.device=device
+        self.shots=shots
+        self.optimization_level=optimization_level
+        self.channel=channel
+        self.instance=instance
+        self.distributed=distributed
+
+    def toJSON(self): 
+        return {
+            'structure': self.structure,
+            'basisset': self.basisset,
+            'sym': self.sym,
+            'n_froz': int(self.n_froz),
+            'n_electrons': int(self.n_electrons),
+            'n_orbitals': int(self.num_orbitals),
+            'active_space': list(self.active_space),
+            'open_shell': bool(self.open_shell),
+            'spin_sq': int(self.spin_sq),
+            'charge': int(self.charge),
+            'save_molden': bool(self.save_molden),
+            'pattern': self.pattern,
+            'layers': int(self.layers),
+            'device': self.device,
+            'shots': int(self.shots),
+            'optimization_level': int(self.optimization_level),
+            'channel': self.channel,
+            'instance': self.instance,
+            'distributed': bool(self.distributed),
+            'num_elec_a': int(self.num_elec_a),
+            'num_elec_b': int(self.num_elec_b),
+        }
+    
+    def quicksetup(self, args):
+        for key, value in args:
+            self[key] = value
+
+    def circuitsetup(self):
+        """
+        Set the HF and LUCJ Qiskit circuits up
+        
+        returns
+        -------
+        circuit: QuantumCircuit
+            Returns the HF+LUCJ Qiskit circuit 
+            
+        """
+    
+        # Build molecule
+        mol = pyscf.gto.Mole()
+        mol.build(
+            atom=self.structure,
+            basis=self.basisset,
+            symmetry=self.sym,
+            spin=self.spin_sq,
+            charge=self.charge
+        )
+        # Define active space
+        n_frozen = self.n_froz
+
+        if self.num_orbitals is None:
+            num_orbitals = mol.nao_nr() - n_frozen
+        else:
+            num_orbitals = self.num_orbitals
+
+        if self.n_electrons is None:
+            n_electrons = mol.tot_electrons() - 2*n_frozen
+        else:
+            n_electrons = self.n_electrons
+            
+        # Get molecular integrals
+        if self.open_shell:
+            scf = pyscf.scf.UHF(mol).run()
+        else:
+            scf = pyscf.scf.RHF(mol).run()
+
+        if self.save_molden:
+            with open(f"{os.path.basename(self.structure).replace('.xyz','')}.molden", 'w') as f1:
+                molden.header(mol, f1)
+                molden.orbital_coeff(mol, f1, scf.mo_coeff, ene=scf.mo_energy, occ=scf.mo_occ)
+
+        # Get counts
+        num_elec_a = (n_electrons + mol.spin) // 2
+        num_elec_b = (n_electrons - mol.spin) // 2
+
+        
+        self.num_orbitals = num_orbitals
+        self.n_electrons = n_electrons
+        self.num_elec_a = num_elec_a
+        self.num_elec_b = num_elec_b
+
+        # Get CAS information
+        cas = pyscf.mcscf.CASCI(scf, num_orbitals, n_electrons)
+        # active_space = range(cas.ncore, cas.ncore+cas.ncas)
+        
+        
+        arr = np.mean(scf.mo_energy,axis=0)
+        # print(cas.ncore,cas.ncore+cas.ncas)
+        
+        
+        active_space = list(range(cas.ncore,cas.ncore+cas.ncas))
+
+        self.active_space = active_space
+
+        mo = cas.sort_mo(active_space, base=0)
+        self.hcore, self.nuclear_repulsion_energy = cas.get_h1cas(mo)
+        self.eri = pyscf.ao2mo.restore(1, cas.get_h2cas(mo), num_orbitals)        
+        
+        # print(f"CAS({num_elec_a+num_elec_b},{num_orbitals})\nalpha={num_elec_a}\nbeta={num_elec_b}")
+    
+    
+        # Get CCSD t2 amplitudes for initializing the ansatz
+        if self.open_shell:
+            ccsd = pyscf.cc.UCCSD(
+                scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]
+            ).run()            
+        else:
+            ccsd = pyscf.cc.CCSD(
+                scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]
+            ).run()
+        
+        t1 = ccsd.t1
+        t2 = ccsd.t2
+
+        # Set ffsim parameters
+        n_reps = self.layers 
+        alpha_alpha_indices = [(p, p + 1) for p in range(num_orbitals - 1)]
+    
+        if self.pattern=='heavyhex':
+            # Heavy-hex interaction
+            alpha_beta_indices = [(p, p) for p in range(0, num_orbitals, 4)]
+        elif self.pattern=='alltoall':
+            # Local operations interation
+            alpha_beta_indices = [(p, p) for p in range(0, num_orbitals)]
+        else:
+            # Custom
+            alpha_beta_indices = [(p, p) for p in range(0, num_orbitals, self.pattern)]
+        
+        if self.open_shell:
+            beta_beta_indices = [(p, p + 1) for p in range(num_orbitals - 2)]
+            ucj_op = ffsim.UCJOpSpinUnbalanced.from_t_amplitudes(
+                t2=t2,
+                t1=t1,
+                n_reps=n_reps,
+                interaction_pairs=(alpha_alpha_indices, alpha_beta_indices, beta_beta_indices),
+            )
+        else:
+            ucj_op = ffsim.UCJOpSpinBalanced.from_t_amplitudes(
+                t2=t2,
+                t1=t1,
+                n_reps=n_reps,
+                interaction_pairs=(alpha_alpha_indices, alpha_beta_indices),
+            )
+
+        nelec = (num_elec_a, num_elec_b)
+    
+        # create an empty quantum circuit
+        qubits = QuantumRegister(2 * num_orbitals, name="q")
+        circuit = QuantumCircuit(qubits)
+        
+        # prepare Hartree-Fock state as the reference state and append it to the quantum circuit
+        circuit.append(ffsim.qiskit.PrepareHartreeFockJW(num_orbitals, nelec), qubits)
+        
+        # apply the UCJ operator to the reference state
+        if self.open_shell:
+            circuit.append(ffsim.qiskit.UCJOpSpinUnbalancedJW(ucj_op), qubits)
+        else:
+            circuit.append(ffsim.qiskit.UCJOpSpinBalancedJW(ucj_op), qubits)
+        if self.distributed:
+            # Cut circuit
+            subexperiments, coefficients = self.cutcircuit(circuit)
+            return subexperiments, coefficients
+        return circuit, None
+
+    def heavy_hex_layout(self,cm,norbs):
+        '''
+        Maps to 127 heavy-hex device automatically given the number of orbitals
+    
+        parameters
+        ----------
+        cm: qiskit.transpiler.coupling.CouplingMap
+            CouplingMap of the device
+        norbs: int
+            Number of spatial orbitals
+            
+        returns
+        -------
+        spin_a_layout: list
+            Qubits for the alpha orbitals
+    
+        spin_b_layout: list
+            Qubits for the beta orbitals
+            
+        '''
+        G=nx.Graph(list(cm.get_edges()))
+        alpha_path = []
+        beta_path = []
+        connectors = []
+        # c: connector (coupling term)
+        # a: alpha
+        # b: beta
+        
+        for c in np.arange(0, 127, 21):
+            if c == 0:
+                c = 1
+            edges = np.array(list(G.edges(c)))
+            if len(edges) >= 2:
+                a = edges[0][1]
+                b = edges[1][1]
+                alpha_path.append(a)
+                beta_path.append(b)
+                connectors.append(c)
+            else:
+                print(f"Node {c} has fewer than 2 edges.")
+        
+        # (starting linker, ending linker)
+        alpha_pairs = [(alpha_path[i], alpha_path[i+1]) for i in range(len(alpha_path)-1)]
+        beta_pairs = [(beta_path[i], beta_path[i+1]) for i in range(len(beta_path)-1)]
+        
+        alpha_edge =[nx.shortest_path(G,u,v) for u,v in alpha_pairs]
+        beta_edge =[nx.shortest_path(G,u,v) for u,v in beta_pairs]
+        
+        alpha_path_set = list(set(sum(alpha_edge,[])))
+        beta_path_set = list(set(sum(beta_edge,[])))   
+        
+        # Need to include the number of spatial orbitals
+        spin_a_layout, spin_b_layout = alpha_path_set[:norbs], beta_path_set[:norbs]
+        return spin_a_layout, spin_b_layout
+    
+    def cutcircuit(self, circuit, verbose=False):
+        # Specify settings for the cut-finding optimizer
+        optimization_settings = OptimizationParameters(seed=111)
+
+        # Specify the size of the QPUs available
+        device_constraints = DeviceConstraints(qubits_per_subcircuit=self.num_orbitals)
+
+        cut_circuit, metadata = find_cuts(circuit.decompose(reps=2), optimization_settings, device_constraints)
+
+        # observable.paulis needs to be measure_all() aka classical bits, not Paulis... 
+        qc_w_ancilla = cut_wires(cut_circuit)
+        observable = SparsePauliOp(['Z'*2*self.num_orbitals])
+
+        observables_expanded = expand_observables(observable.paulis, cut_circuit, qc_w_ancilla)
+
+        partitioned_problem = partition_problem(
+            circuit=qc_w_ancilla, observables=observables_expanded
+        )
+        subcircuits = partitioned_problem.subcircuits
+        subobservables = partitioned_problem.subobservables
+
+        subexperiments, coefficients = generate_cutting_experiments(
+            circuits=subcircuits, observables=subobservables, num_samples=1_000
+        )
+        
+        overhead = np.prod([subobservables.overhead for basis in subobservables])
+        if verbose:
+            print(f"Sampling overhead: {overhead}")
+            
+            for c in subobservables.keys():
+                print(f"Subobservables: {subobservables[c]}")
+                subcircuits[c].draw('mpl')
+            
+        return subexperiments, (coefficients, overhead)
+
+
+    def transpile(self,circuit):
+        '''
+        Transpile circuit to backend
+
+        parameters
+        ----------
+        circuit: qiskit.circuit.quantumcircuit.QuantumCircuit
+            Qiskit quantum circuit
+
+        returns
+        -------
+        isa_circuit: qiskit.circuit.quantumcircuit.QuantumCircuit
+            Qiskit quantum circuit transpiled to backend
+        '''
+        # Set the device backend
+        if self.device == 'statevector':
+            return circuit    
+        elif self.device == 'fake':
+            backend = FakeQuebec()
+            backend = AerSimulator.from_backend(backend)
+        else:
+            service = QiskitRuntimeService(channel=self.channel,instance=self.instance)
+            backend = service.least_busy(operational=True, simulator=False, min_num_qubits=127)
+
+        self.backend = backend
+        
+        # FIX GMJ 4/18/25: Fix this later so that self.num_orbitals < x is this and > x doesn't allow heavy-hex topology
+        spin_a_layout, spin_b_layout = self.heavy_hex_layout(self.backend.coupling_map,self.num_orbitals)
+        initial_layout = spin_a_layout + spin_b_layout
+
+        if self.distributed:
+            # Transpile
+            if self.pattern == 'alltoall':
+                a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=3, initial_layout=spin_a_layout)
+                b_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=3, initial_layout=spin_b_layout)
+            else:
+                a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=3, initial_layout=spin_a_layout)
+                b_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=3, initial_layout=spin_b_layout)
+
+            a_pass_manager.pre_init = ffsim.qiskit.PRE_INIT
+            b_pass_manager.pre_init = ffsim.qiskit.PRE_INIT
+
+            pass_managers = {0:a_pass_manager,1:b_pass_manager}
+
+            isa_subexperiments = {label: pass_managers[label].run(partition_subexpts)
+                for label, partition_subexpts in circuit.items()
+            }
+            # print(f"Gate counts (w/ pre-init passes): {[isa_circuit.count_ops() for isa_circuit in isa_subexperiments.values()]}")
+            return isa_subexperiments
+        else:
+            # Transpile
+            pass_manager = generate_preset_pass_manager(backend=self.backend,optimization_level=self.optimization_level,initial_layout=initial_layout)
+            # with PRE_INIT passes
+            # We will use the circuit generated by this pass manager for hardware execution
+            pass_manager.pre_init = ffsim.qiskit.PRE_INIT
+            isa_circuit = pass_manager.run(circuit)
+            # print(f"Gate counts (w/ pre-init passes): {isa_circuit.count_ops()}")
+            return isa_circuit     
+
+    def run_device(self,circuit):
+        if self.distributed:
+            if self.device == 'statevector':
+                sampler = StatevectorSampler(default_shots=self.shots, seed=42)
+                jobs = {
+                    label: sampler.run(subsystem_subexpts, shots=self.shots)
+                    for label, subsystem_subexpts in circuit.items()
+                }
+
+            else:
+                with Batch(backend=self.backend) as batch:
+                    sampler = Sampler(mode=batch)
+                    jobs = {
+                        label: sampler.run(subsystem_subexpts, shots=self.shots)
+                        for label, subsystem_subexpts in circuit.items()
+                    }
+            return jobs
+        else:
+            if self.device == 'statevector':
+                # Initialize ffsim Sampler
+                # Statevector
+                sampler = ffsim.qiskit.FfsimSampler(default_shots=self.shots, seed=42)
+                # Form PUB, submit job, retrieve job result, and extract first (and only) PUB result
+                job = sampler.run([circuit])
+                
+            else:
+                sampler = Sampler(mode=self.backend)
+                job = sampler.run([circuit],shots=self.shots)#,shots=200_000)
+            return job
+
+    def getresults(self, jobs):
+        if self.distributed:
+            # Retrieve results
+            results = {label: job.result() for label, job in jobs.items()}
+
+            a_res = results[0]
+            b_res = results[1]
+        
+            counts = []
+            for a,b in zip(a_res,b_res):
+                a_count = a.data['observable_measurements'].get_counts()
+                b_count = b.data['observable_measurements'].get_counts()
+
+                ab_count = {bk+ak:(av+bv)//2 for (ak,av),(bk,bv) in zip(a_count.items(),b_count.items())}
+                counts.append(ab_count)
+        else:
+            primitive_result = jobs.result()
+            pub_result = primitive_result[0]
+            counts = pub_result.data.meas.get_counts()
+        return counts
+
+    def postprocess(self, counts, iterations, n_batches, samples_per_batch, max_davidson_cycles):
+        if self.distributed:
+            bit_prob_full = []
+            for i in counts:
+                bit_prob_full.append(counts_to_arrays(i))
+            bitstring_matrix_full,probs_arr_full = bit_prob_full[0]
+        else:
+            bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)
+        
+        rng = np.random.default_rng(12345)
+        jax.config.update("jax_enable_x64", True)
+        
+        # tell JAX we are using CPU
+        jax.config.update('jax_platform_name', 'gpu')
+        # configure jax to use 64 bit mode        
+        # Self-consistent configuration recovery loop
+        e_hist = np.zeros((iterations, n_batches))  # energy history
+        s_hist = np.zeros((iterations, n_batches))  # spin history
+        occupancy_hist = []
+        avg_occupancy = None
+        for i in range(iterations):
+            # print(f"Starting configuration recovery iteration {i}")
+            # On the first iteration, we have no orbital occupancy information from the
+            # solver, so we just post-select from the full bitstring set based on hamming weight.
+            if avg_occupancy is None:
+                bs_mat_tmp = bitstring_matrix_full
+                probs_arr_tmp = probs_arr_full
+        
+            # If we have average orbital occupancy information, we use it to refine the full set of noisy configurations
+            else:
+                bs_mat_tmp, probs_arr_tmp = recover_configurations(
+                    bitstring_matrix_full,
+                    probs_arr_full,
+                    avg_occupancy,
+                    self.num_elec_a,
+                    self.num_elec_b,
+                    rand_seed=rng,
+                )
+        
+            # Throw out configurations with incorrect particle number in either the spin-up or spin-down systems
+            batches = postselect_and_subsample(
+                bs_mat_tmp,
+                probs_arr_tmp,
+                hamming_right=self.num_elec_a,
+                hamming_left=self.num_elec_b,
+                samples_per_batch=samples_per_batch,
+                num_batches=n_batches,
+                rand_seed=rng,
+            )
+
+            # Run eiegnstate solvers in a loop. This loop should be parallelized for larger problems.
+            e_tmp = np.zeros(n_batches)
+            s_tmp = np.zeros(n_batches)
+            occs_tmp = []
+            coeffs = []
+            try:
+                for j in range(n_batches):
+                    energy_sci, coeffs_sci, avg_occs, spin = solve_fermion(
+                        batches[j],
+                        self.hcore,
+                        self.eri,
+                        open_shell=self.open_shell,
+                        spin_sq=self.spin_sq,
+                        max_davidson=max_davidson_cycles,
+                    )
+                    energy_sci += self.nuclear_repulsion_energy
+                    e_tmp[j] = energy_sci
+                    s_tmp[j] = spin
+                    occs_tmp.append(avg_occs)
+                    coeffs.append(coeffs_sci)
+                # Combine batch results
+                avg_occupancy = np.mean(occs_tmp, axis=0)
+            
+                # Track optimization history
+                e_hist[i, :] = e_tmp
+                s_hist[i, :] = s_tmp
+                occupancy_hist.append(avg_occupancy)
+            except Exception as e:
+                raise Exception("Invalid results from noisy data. Try using more shots")
+            finally:
+                pass
+        return counts, e_hist, s_hist, occupancy_hist
+
+    def setupjob(self):
+        circuit, coeff = self.circuitsetup()
+        if not self.distributed:
+            circuit.measure_all()
+        isa_circuit = self.transpile(circuit)
+        job = self.run_device(isa_circuit)
+        return job, coeff
+
+    def __call__(self, iterations, n_batches, samples_per_batch, max_davidson_cycles):
+        # W/o LO use .measure_all()
+        job, coeff = self.setupjob()
+        counts = self.getresults(job)
+
+        # Convert counts into bitstring and probability arrays
+        return self.postprocess(counts, iterations, n_batches, samples_per_batch, max_davidson_cycles), coeff
