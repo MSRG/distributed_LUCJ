@@ -362,7 +362,7 @@ class LUCJ:
             circuits=subcircuits, observables=subobservables, num_samples=1_000
         )
         
-        overhead = np.prod([subobservables.overhead for basis in subobservables])
+        overhead = metadata['sampling_overhead']
         if verbose:
             print(f"Sampling overhead: {overhead}")
             
@@ -371,7 +371,6 @@ class LUCJ:
                 subcircuits[c].draw('mpl')
             
         return subexperiments, (coefficients, overhead)
-
 
     def transpile(self,circuit):
         '''
