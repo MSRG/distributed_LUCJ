@@ -175,21 +175,30 @@ class LUCJ:
         # Define active space
         n_frozen = self.n_froz
 
-        if self.num_orbitals is None:
+        if self.num_orbitals is None and self.active_space is None:
             num_orbitals = mol.nao_nr() - n_frozen
-        else:
+        elif self.active_space is None:
             num_orbitals = self.num_orbitals
-
-        if self.n_electrons is None:
-            n_electrons = mol.tot_electrons() - 2*n_frozen
-        else:
-            n_electrons = self.n_electrons
+        else: 
+            active_space = self.active_space
+            num_orbitals = len(active_space)
             
         # Get molecular integrals
         if self.open_shell:
             scf = pyscf.scf.UHF(mol).run()
         else:
             scf = pyscf.scf.RHF(mol).run()
+
+
+        if self.n_electrons is None and self.active_space is None:
+            n_electrons = mol.tot_electrons() - 2*n_frozen
+        elif self.active_space is None:
+            n_electrons = self.n_electrons
+        else:         
+            if self.open_shell:
+                n_electrons = int(sum(scf.mo_occ[0][active_space])) + int(sum(scf.mo_occ[1][active_space]))
+            else:
+                n_electrons = int(sum(scf.mo_occ[active_space]))
 
         if self.save_molden:
             with open(f"{os.path.basename(self.structure).replace('.xyz','')}.molden", 'w') as f1:
@@ -207,10 +216,14 @@ class LUCJ:
         self.num_elec_b = num_elec_b
 
         # Get CAS information
-        cas = pyscf.mcscf.CASSCF(scf, num_orbitals, n_electrons)
-        active_space = range(cas.ncore, cas.ncore+cas.ncas)
+        if self.active_space is None:
+            cas = pyscf.mcscf.CASSCF(scf, num_orbitals, n_electrons)
+            active_space = range(cas.ncore, cas.ncore+cas.ncas)
+            self.active_space = active_space
+        else:
+            cas = pyscf.mcscf.CASCI(scf, num_orbitals, (num_elec_a, num_elec_b))
+            active_space = self.active_space
 
-        self.active_space = active_space
 
         mo = cas.sort_mo(active_space, base=0)
         self.hcore, self.nuclear_repulsion_energy = cas.get_h1cas(mo)
