@@ -85,11 +85,7 @@ def sendjobs(read, writejson=None, device='statevector', distributed=False, shot
         indeces = active_space_string[start+1:end].split(',')
         active_space = range(int(indeces[0].strip()), int(indeces[1].strip()))
         
-        try:
-            job = moleculejob(molecule, basis, path, symmetry, n_froz, active_space, spin_sq, charge, device, distributed, shots, layers)
-        except:
-            print(f"Skipping {molecule} in {basis} basis\n")
-            break
+        job = moleculejob(molecule, basis, path, symmetry, n_froz, active_space, spin_sq, charge, device, distributed, shots, layers)
         jobs.extend(job)
         
         print(f'{j} OUT OF {len(entries)}')
