@@ -35,7 +35,7 @@ from qiskit_addon_cutting import cut_wires, expand_observables, partition_proble
 from qiskit.quantum_info import SparsePauliOp
 
 class LUCJ:
-    def __init__(self,structure, basisset, sym, n_froz = 0, n_electrons = None, n_orbitals=None, open_shell = False, spin_sq = 0, charge=0, pattern = 'heavyhex', layers = 1, save_molden = False,device = 'statevector', shots = 10_000 , optimization_level = 3, channel='ibm_quantum', instance='ibm-q/open/main', basis_gates = 'real', distributed=False):
+    def __init__(self,structure, basisset, sym, n_froz = 0, active_space=None, n_electrons = None, n_orbitals=None, open_shell = False, spin_sq = 0, charge=0, pattern = 'heavyhex', layers = 1, save_molden = False,device = 'statevector', shots = 10_000 , optimization_level = 3, channel='ibm_quantum', instance='ibm-q/open/main', basis_gates = 'real', distributed=False):
         """
         Initialize PySCF, ffsim, and Qiskit parameters
         
@@ -97,6 +97,7 @@ class LUCJ:
         self.basisset=basisset
         self.sym=sym
         self.n_froz=n_froz
+        self.active_space = active_space
         self.n_electrons=n_electrons
         self.num_orbitals=n_orbitals
         self.open_shell=open_shell
@@ -145,6 +146,15 @@ class LUCJ:
         for key, value in args:
             self[key] = value
 
+    def getoverhead(self):
+        try:
+            return {'overhead': self.overhead, 'cut_coefficients': self.coefficients}
+        except:
+            if self.distributed:
+                print("No overhead found. Please call .circuitsetup().")
+            else:
+                print("No overhead found. Only available for distributed circuits.")
+
     def circuitsetup(self):
         """
         Set the HF and LUCJ Qiskit circuits up
@@ -167,22 +177,32 @@ class LUCJ:
         )
         # Define active space
         n_frozen = self.n_froz
-
-        if self.num_orbitals is None:
-            num_orbitals = mol.nao_nr() - n_frozen
-        else:
-            num_orbitals = self.num_orbitals
-
-        if self.n_electrons is None:
-            n_electrons = mol.tot_electrons() - 2*n_frozen
-        else:
-            n_electrons = self.n_electrons
             
         # Get molecular integrals
         if self.open_shell:
             scf = pyscf.scf.UHF(mol).run()
         else:
             scf = pyscf.scf.RHF(mol).run()
+
+        if self.num_orbitals is None:
+            if self.active_space is None:
+                num_orbitals = mol.nao_nr() - n_frozen
+            else:
+                num_orbitals = len(self.active_space)
+        else:
+            num_orbitals = self.num_orbitals
+
+        if self.n_electrons is None:
+            if self.active_space is None:
+                n_electrons = mol.tot_electrons() - 2*n_frozen
+            else: 
+                active_space = self.active_space
+                if self.open_shell:
+                    n_electrons = int(sum(scf.mo_occ[0][active_space])) + int(sum(scf.mo_occ[1][active_space]))
+                else:
+                    n_electrons = int(sum(scf.mo_occ[active_space]))
+        else:
+            n_electrons = self.n_electrons
 
         if self.save_molden:
             with open(f"{os.path.basename(self.structure).replace('.xyz','')}.molden", 'w') as f1:
@@ -207,10 +227,9 @@ class LUCJ:
         arr = np.mean(scf.mo_energy,axis=0)
         # print(cas.ncore,cas.ncore+cas.ncas)
         
-        
-        active_space = list(range(cas.ncore,cas.ncore+cas.ncas))
-
-        self.active_space = active_space
+        if active_space is None:
+            active_space = list(range(cas.ncore,cas.ncore+cas.ncas))
+            self.active_space = active_space
 
         mo = cas.sort_mo(active_space, base=0)
         self.hcore, self.nuclear_repulsion_energy = cas.get_h1cas(mo)
@@ -278,9 +297,9 @@ class LUCJ:
             circuit.append(ffsim.qiskit.UCJOpSpinBalancedJW(ucj_op), qubits)
         if self.distributed:
             # Cut circuit
-            subexperiments, coefficients = self.cutcircuit(circuit)
-            return subexperiments, coefficients
-        return circuit, None
+            subexperiments = self.cutcircuit(circuit)
+            return subexperiments
+        return circuit
 
     def heavy_hex_layout(self,cm,norbs):
         '''
@@ -370,7 +389,9 @@ class LUCJ:
                 print(f"Subobservables: {subobservables[c]}")
                 subcircuits[c].draw('mpl')
             
-        return subexperiments, (coefficients, overhead)
+        self.coefficients = coefficients
+        self.overhead = overhead
+        return subexperiments
 
     def transpile(self,circuit):
         '''
@@ -429,7 +450,7 @@ class LUCJ:
             pass_manager.pre_init = ffsim.qiskit.PRE_INIT
             isa_circuit = pass_manager.run(circuit)
             # print(f"Gate counts (w/ pre-init passes): {isa_circuit.count_ops()}")
-            return isa_circuit     
+            return isa_circuit
 
     def run_device(self,circuit):
         if self.distributed:
@@ -566,17 +587,17 @@ class LUCJ:
         return counts, e_hist, s_hist, occupancy_hist
 
     def setupjob(self):
-        circuit, coeff = self.circuitsetup()
+        circuit = self.circuitsetup()
         if not self.distributed:
             circuit.measure_all()
         isa_circuit = self.transpile(circuit)
         job = self.run_device(isa_circuit)
-        return job, coeff
+        return job
 
     def __call__(self, iterations, n_batches, samples_per_batch, max_davidson_cycles):
         # W/o LO use .measure_all()
-        job, coeff = self.setupjob()
+        job = self.setupjob()
         counts = self.getresults(job)
 
         # Convert counts into bitstring and probability arrays
-        return self.postprocess(counts, iterations, n_batches, samples_per_batch, max_davidson_cycles), coeff
+        return self.postprocess(counts, iterations, n_batches, samples_per_batch, max_davidson_cycles)

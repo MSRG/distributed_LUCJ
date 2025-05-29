@@ -37,12 +37,12 @@ def moleculejob(molecule, basis, path, symmetry, n_froz, active_space, spin_sq, 
             layers=layer,
             instance='pinq-quebec-hub/univ-toronto/pr-hans-arno-jac')
         tempjob = {'qc': qc, 'molecule': molecule, 'basis': basis, 'shots': shot, 'layers': layer}
-        setup, coeff = qc.setupjob()
         setup = qc.setupjob()
+        coeff = qc.getoverhead()
         if type(setup) == dict:
             tempjob['job'] = {key: value.job_id() for key, value in setup.items()}
-            tempjob['coeff'] = coeff[0]
-            tempjob['overhead'] = coeff[1]
+            tempjob['coeff'] = coeff['cut_coefficients']
+            tempjob['overhead'] = coeff['overhead']
         else:
             tempjob['job'] = setup.job_id()
         job.append(tempjob)
