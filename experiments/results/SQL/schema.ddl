@@ -43,7 +43,7 @@ CREATE TABLE Job (
 -- If the circuit is not distributed, <entry> should be 0.
 -- Otherwise, <entry> specifies this circuit count's position in the list returned by the 
 CREATE TABLE GateCounts (
-    job VARCHAR(30) NOT NULL,
+    job VARCHAR(30) NOT NULL REFERENCES Job(job),
     entry INT DEFAULT 0,
     rz INT DEFAULT 0,
     sx INT DEFAULT 0,
@@ -58,7 +58,7 @@ CREATE TABLE GateCounts (
 -- the job associated with index 1 <job1>, the overhead <overhead>, and the path to the file 
 -- containing the probability coefficients for each circuit cut <coefficients>.
 CREATE TABLE DistributedJob (
-    job0 INT PRIMARY KEY REFERENCES Job(eid),
+    job0 VARCHAR(30) PRIMARY KEY REFERENCES Job(eid),
     job1 VARCHAR(30) NOT NULL UNIQUE,
     overhead FLOAT,
     coefficients VARCHAR(200),
