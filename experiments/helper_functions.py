@@ -102,7 +102,7 @@ def send_job(molecule, basis, layers=1, shots=1000, distributed=False,
     db.disconnect()
     print(job.job_id())
     
-    return job
+    return jobid
 
 
 def get_job(jobid):
@@ -110,12 +110,12 @@ def get_job(jobid):
     return NotImplementedError
 
 
-def post_process():
+def post_process(jobid, parameters):
     # save meta to sql database
     return NotImplementedError
 
 
-def get_post_process():
+def get_post_process(expid):
     # read meta and data 
     return NotImplementedError
 
