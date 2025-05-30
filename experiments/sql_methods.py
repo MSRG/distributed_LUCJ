@@ -159,7 +159,7 @@ class Write_SQL:
         return True
 
 
-    def writejob(self, molecule: str, basis: str, shots: int, layers: int, job: str | dict, distributed: bool, active_space: list[int], device:str='real', overhead:float=None, 
+    def writejob(self, molecule: str, basis: str, shots: int, layers: int, job: str | dict, active_space: list[int], device:str='real', overhead:float=None, 
                  depth:int=None, qubit_count:int=None, two_qubit_depth:int=None, optimization_level:int=None, resilliance_level:int=None, layout:str=None, cuts:int=None):
         try:
             cursor = self.connection.cursor()
@@ -177,20 +177,14 @@ class Write_SQL:
                     return False
                 cursor.execute("""SELECT mid FROM MoleculeBasis WHERE name = ? and basis = ?;""", [molecule, basis])
                 mid = cursor.fetchone()
-
+            distributed = (type(job) == dict)
             if distributed:
-                if type(job) != dict:
-                    print("Invalid job format for distributed: Requires dictionary with keys 0 and 1.")
-                    return False
                 job0 = job[0]
                 job1 = job[1]
                 cursor.execute("INSERT INTO Job VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", 
                                [job0, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, resilliance_level, layout])
                 cursor.execute("INSERT INTO DistributedJob VALUES (?, ?, ?, ?);", [job0, job1, overhead, cuts])
             else:
-                if type(job) != str:
-                    print(f"Invalid type for job. Distributed: {distributed} Job: {type(job)}")
-                    return False
                 cursor.execute("INSERT INTO Job VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", 
                                [job, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, resilliance_level, layout])
             
@@ -216,7 +210,6 @@ class Write_SQL:
             if type(job) == dict:
                 tempjob = job[0]
 
-            # TODO: Hash the time instead of using autoincrement
             cursor.execute("INSERT INTO ProcessedResult VALUES (?, ?, ?, ?, ?, ?);",
                             [time.time(), tempjob, iterations, batches, samples_per_batch, max_davidson_cycles])
             return True
@@ -240,8 +233,131 @@ class Write_SQL:
         except Exception as e:
             print(e)
             return False
+        
+    def getmoleculeinfo(self, molecule: str):
+        try:
+            cursor = self.connection.cursor()
+            
+            cursor.execute("""SELECT job, distributed FROM Job WHERE molecule = ?;""", [molecule])
+            jobs = cursor.fetchall()
+            if len(jobs) == 0:
+                print("No jobs found for this molecule.")
+                return
+            
+            results = []
+
+            for job, distributed in jobs:
+                if bool(distributed) == True:
+                    cursor.execute("""SELECT job1 FROM DistributedJob WHERE job0 = job;""", [job])
+                    results.append(self.getjobinfo({0: job, 1: cursor.fetchone()[0]}))
+                else:
+                    results.append(self.getjobinfo(job))
+            return results
+        except Exception as e:
+            print(e)
+            return False
+        finally:
+            cursor.close()
+
+    def getjobinfo(self, job: str | dict):
+        try:
+            cursor = self.connection.cursor()
+            info = {}
+            if type(job) == dict:
+                # Distributed
+                job0 = job[0]
+                job1 = job[1]
+
+                cursor.execute("""SELECT molecule, shots, layers, device, active_space_lower, active_space_upper, depth, 
+                               qubit_count, two_qubit_depth, optimization_level, resillience_level, layout, overhead, cuts
+                               FROM Job, DistributedJob WHERE job = ? and job0 = ? and job1 = ?;""", [job0, job1])
+                
+                result = cursor.fetchone()
+                if result is None:
+                    print("Jobs not found in database.")
+                    return False
+
+                info['jobinfo'] = {
+                    'molecule': result[0],
+                    'shots': result[1],
+                    'layers': result[2],
+                    'device': result[3],
+                    'active_space_lower': result[4],
+                    'active_space_upper': result[5],
+                    'depth': result[6],
+                    'qubit_count': result[7],
+                    'two_qubit_depth': result[8],
+                    'optimization_level': result[9],
+                    'resillience_level': result[10],
+                    'layout': result[11],
+                    'overhead': result[12],
+                    'cuts': result[13]
+                }
+
+                cursor.execute("""SELECT pid, iterations, batches, samples_per_cycle, max_davidson_cycles
+                FROM ProcessedResult WHERE job = ?;""", [job0])
+
+                result = cursor.fetchall()
+                if len(result) > 0:
+                    results = []
+                    for item in result:
+                        results.append({
+                            'pid': result[0],
+                            'iterations': result[1],
+                            'batches': result[2],
+                            'samples_per_cycle': result[3],
+                            'max_davidson_cycles': result[4]
+                        })
+                    info['results'] = results
+            else:
+                cursor.execute("""SELECT molecule, shots, layers, device, active_space_lower, active_space_upper, depth, 
+                               qubit_count, two_qubit_depth, optimization_level, resillience_level, layout
+                               FROM Job WHERE job = ?;""", [job])
+                
+                result = cursor.fetchone()
+                if result is None:
+                    print("Job not found in database.")
+                    return False
+
+                info['jobinfo'] = {
+                    'molecule': result[0],
+                    'shots': result[1],
+                    'layers': result[2],
+                    'device': result[3],
+                    'active_space_lower': result[4],
+                    'active_space_upper': result[5],
+                    'depth': result[6],
+                    'qubit_count': result[7],
+                    'two_qubit_depth': result[8],
+                    'optimization_level': result[9],
+                    'resillience_level': result[10],
+                    'layout': result[11]
+                }
+
+                cursor.execute("""SELECT pid, iterations, batches, samples_per_cycle, max_davidson_cycles
+                FROM ProcessedResult WHERE job = ?;""", [job])
+
+                result = cursor.fetchall()
+                if len(result) > 0:
+                    results = []
+                    for item in result:
+                        results.append({
+                            'pid': result[0],
+                            'iterations': result[1],
+                            'batches': result[2],
+                            'samples_per_cycle': result[3],
+                            'max_davidson_cycles': result[4]
+                        })
+                    info['results'] = results
+            return info
+        except Exception as e:
+            print(e)
+            return False
+        finally:
+            cursor.close()
+
     
-    def initialize(self, dbname):
+    def initialize(self, dbname: str):
         try:
             # Open connection
             self.connect(dbname)
