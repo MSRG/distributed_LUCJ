@@ -35,7 +35,7 @@ from qiskit_addon_cutting import cut_wires, expand_observables, partition_proble
 from qiskit.quantum_info import SparsePauliOp
 
 class LUCJ:
-    def __init__(self,structure, basisset, sym, n_froz = 0, active_space=None, n_electrons = None, n_orbitals=None, open_shell = False, spin_sq = 0, charge=0, pattern = 'heavyhex', layers = 1, save_molden = False,device = 'statevector', shots = 10_000 , optimization_level = 3, channel='ibm_quantum', instance='ibm-q/open/main', basis_gates = 'real', distributed=False):
+    def __init__(self,structure, basisset, sym, n_froz = 0, active_space=None, n_electrons = None, n_orbitals=None, open_shell = False, spin_sq = 0, charge=0, pattern = 'heavyhex', layers = 1, save_molden = False, device = 'statevector', shots = 10_000 , optimization_level = 3, channel='ibm_quantum', instance='ibm-q/open/main', basis_gates = 'real', distributed=False):
         """
         Initialize PySCF, ffsim, and Qiskit parameters
         
@@ -586,8 +586,9 @@ class LUCJ:
                 pass
         return counts, e_hist, s_hist, occupancy_hist
 
-    def setupjob(self):
-        circuit = self.circuitsetup()
+    def setupjob(self, circuit=None):
+        if circuit is None:
+            circuit = self.circuitsetup()
         if not self.distributed:
             circuit.measure_all()
         isa_circuit = self.transpile(circuit)

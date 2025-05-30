@@ -75,19 +75,19 @@ class Write_SQL:
             return False
         finally: cursor.close()
     
-    def readmolecule(self):
+    def readmolecule(self, name):
         try:
             cursor = self.connection.cursor()
-            cursor.execute("SELECT * FROM Molecule;")
+            cursor.execute(f"SELECT * FROM Molecule WHERE name='{name}';")
             return cursor.fetchall()
         except Exception as e: 
             print(e)
             return
         
-    def readbasis(self):
+    def readbasis(self, name, basis):
         try:
             cursor = self.connection.cursor()
-            cursor.execute("SELECT * FROM MoleculeBasis;")
+            cursor.execute(f"SELECT * FROM MoleculeBasis WHERE name='{name}' and basis='{basis}';")
             return cursor.fetchall()
         except Exception as e: 
             print(e)
