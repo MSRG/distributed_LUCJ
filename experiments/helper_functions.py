@@ -65,6 +65,8 @@ def send_job(molecule, basis, dbname, layers=1, shots=1000, distributed=False,
     active_space = [int(x) for x in re.findall(r'\d+',params['active_space'])]
     active_space_rng = range(active_space[0], active_space[1])
 
+    spin_sq = params['spin_sq']
+    open_shell = (spin_sq != 0)
     
     qc = LUCJ(structure = params['structure'],
               basisset = params['basis'],
@@ -77,13 +79,24 @@ def send_job(molecule, basis, dbname, layers=1, shots=1000, distributed=False,
               optimization_level= optimization_level,
               pattern = pattern,
               instance = instance,
-              distributed = distributed)
+              distributed = distributed,
+              open_shell=open_shell)
     
     # Get raw circuit to extract meta data
     circuit = qc.circuitsetup()
 
     # pass this circuit though to transpile and send the job
     job = qc.setupjob(circuit)
+
+    postprocessing_params = {
+        'n_elec_a': qc.n_elec_a,
+        'n_elec_b': qc.n_elec_b,
+        'hcore': qc.hcore,
+        'eri': qc.eri,
+        'open_shell': open_shell,
+        'spin_sq': spin_sq,
+        'nuclear_repulsion_energy': qc.nuclear_repulsion_energy
+    }
 
     if distributed:
         coefficients = list[tuple[float]](qc.coefficients)
@@ -107,8 +120,8 @@ def send_job(molecule, basis, dbname, layers=1, shots=1000, distributed=False,
         two_qubit_depth_beta = circuit[1][0].depth(lambda instr: len(instr.qubits)==2)
         two_qubit_depth = max(two_qubit_depth_alpha, two_qubit_depth_beta)
 
-        with open(f'results/LO/metadata/{jobid[0]}.json', 'w') as file:
-            json.dump({'jobid': jobid,
+        with open(f'results/LO/metadata/{jobid[0]}_meta.json', 'w') as file:
+            json.dump({'circuit_params': {'jobid': jobid,
                 'coefficients': coefficients,
                 'gatecounts': gatecounts,
                 'gatecounts_alpha': gatecounts_alpha,
@@ -118,7 +131,9 @@ def send_job(molecule, basis, dbname, layers=1, shots=1000, distributed=False,
                 'n_qubits': n_qubits,
                 'depth': depth,
                 'two_qubit_depth': two_qubit_depth,
-                'lowest_cost': lowest_cost}, file)
+                'lowest_cost': lowest_cost},
+                'postprocessing_params': postprocessing_params
+                }, file)
         file.close()
         if db.writejob(molecule = name, 
                 basis = basis, 
@@ -152,12 +167,13 @@ def send_job(molecule, basis, dbname, layers=1, shots=1000, distributed=False,
         depth = circuit.depth()
         n_qubits = circuit.num_qubits
         two_qubit_depth = circuit.depth(lambda instr: len(instr.qubits)==2)
-        with open(f'results/SingleQPU/metadata/{jobid}.json', 'w') as file:
-            json.dump({'jobid': jobid,
+        with open(f'results/SingleQPU/metadata/{jobid}_meta.json', 'w') as file:
+            json.dump({'circuit_params': {'jobid': jobid,
                 'gatecounts': gatecounts,
                 'n_qubits': n_qubits,
                 'depth': depth,
-                'two_qubit_depth': two_qubit_depth}, file)
+                'two_qubit_depth': two_qubit_depth}, 
+                'postprocessing_params': postprocessing_params}, file)
         file.close()
 
         if db.writejob(molecule = name, 
