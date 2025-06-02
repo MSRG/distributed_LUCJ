@@ -384,6 +384,8 @@ class ExperimentManager:
         jobid = db.raw_sql_query(f'SELECT jobid FROM ProcessedResult WHERE pid={pid}')[0]
         distributed = db.raw_sql_query(f'SELECT distributed FROM Job WHERE jobid={jobid}')[0]
         
+        db.disconnect()
+        
         if distributed:
             path = './LO'
         else:
