@@ -249,7 +249,7 @@ class ExperimentManager:
             
             result = db.raw_sql_query(f'''SELECT * FROM job0, job1 
                                           FROM DistributedJob 
-                                          WHERE job0 = {jobid}''')
+                                          WHERE job0 = {jobid};''')
                                           
             jobid = {0 : result[0],
                      1 : result[1]}
