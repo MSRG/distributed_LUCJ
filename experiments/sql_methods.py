@@ -11,6 +11,19 @@ class Write_SQL:
         """
         self.connection = None
 
+    def raw_sql_query(self, sql):
+        try:
+            cursor = self.connection.cursor()
+            cursor.execute(sql)
+            result = cursor.fetchone()
+        
+            return result
+            
+        except Exception as e:
+            print(e)
+            return False
+        finally: cursor.close()
+
     def connect(self, dbname: str) -> bool:
         """Establish a connection to the database <dbname>, and assign it to the
         instance attribute <connection>. In addition, set the search path
@@ -217,10 +230,12 @@ class Write_SQL:
             tempjob = job
             if type(job) == dict:
                 tempjob = job[0]
-
+            
+            pid = time.time()
             cursor.execute("INSERT INTO ProcessedResult VALUES (?, ?, ?, ?, ?, ?);",
-                            [time.time(), tempjob, iterations, batches, samples_per_batch, max_davidson_cycles])
-            return True
+                            [pid, tempjob, iterations, batches, samples_per_batch, max_davidson_cycles])
+            return pid
+        
         except Exception as e: 
             print(e)
             return False
@@ -299,7 +314,8 @@ class Write_SQL:
                     'resillience_level': result[10],
                     'layout': result[11],
                     'overhead': result[12],
-                    'cuts': result[13]
+                    'cuts': result[13],
+                    'distributed' : True,
                 }
 
                 cursor.execute("""SELECT pid, iterations, batches, samples_per_cycle, max_davidson_cycles
@@ -319,7 +335,7 @@ class Write_SQL:
                     info['results'] = results
             else:
                 cursor.execute("""SELECT molecule, shots, layers, device, active_space_lower, active_space_upper, depth, 
-                               qubit_count, two_qubit_depth, optimization_level, resillience_level, layout
+                               qubit_count, two_qubit_depth, optimization_level, resillience_level, layout, distributed
                                FROM Job WHERE job = ?;""", [job])
                 
                 result = cursor.fetchone()
@@ -339,7 +355,8 @@ class Write_SQL:
                     'two_qubit_depth': result[8],
                     'optimization_level': result[9],
                     'resillience_level': result[10],
-                    'layout': result[11]
+                    'layout': result[11],
+                    'distributed' : result[12],
                 }
 
                 cursor.execute("""SELECT pid, iterations, batches, samples_per_cycle, max_davidson_cycles

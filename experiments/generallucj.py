@@ -35,7 +35,8 @@ from qiskit_addon_cutting import cut_wires, expand_observables, partition_proble
 from qiskit.quantum_info import SparsePauliOp
 
 class LUCJ:
-    def __init__(self,structure, basisset, sym, n_froz = 0, active_space=None, n_electrons = None, n_orbitals=None, open_shell = False, spin_sq = 0, charge=0, pattern = 'heavyhex', layers = 1, save_molden = False, device = 'statevector', shots = 10_000 , optimization_level = 3, channel='ibm_quantum', instance='ibm-q/open/main', basis_gates = 'real', distributed=False):
+    def __init__(self,structure, basisset, sym, n_froz = 0, active_space=None, n_electrons = None, n_orbitals=None, open_shell = False, spin_sq = 0, charge=0, pattern = 'heavyhex', layers = 1, save_molden = False, device = 'statevector', shots = 10_000 , optimization_level = 3, channel='ibm_quantum', instance='ibm-q/open/main', basis_gates = 'real', distributed=False,
+                 backend='default'):
         """
         Initialize PySCF, ffsim, and Qiskit parameters
         
@@ -116,6 +117,7 @@ class LUCJ:
         self.channel=channel
         self.instance=instance
         self.distributed=distributed
+        self.backend_name = backend
 
     def toJSON(self): 
         return {
@@ -401,7 +403,7 @@ class LUCJ:
         self.overhead = overhead
         return subexperiments
 
-    def transpile(self,circuit):
+    def transpile(self, circuit):
         '''
         Transpile circuit to backend
 
@@ -417,15 +419,25 @@ class LUCJ:
         '''
         # Set the device backend
         if self.device == 'statevector':
+            self.backend_name='statevector'
             return circuit    
         elif self.device == 'fake':
             backend = FakeQuebec()
             backend = AerSimulator.from_backend(backend)
+            self.backend_name='fake'
+            self.backend = backend
         else:
-            service = QiskitRuntimeService(channel=self.channel,instance=self.instance)
-            backend = service.least_busy(operational=True, simulator=False, min_num_qubits=127)
-
-        self.backend = backend
+            if self.backend_name == 'default':
+                service = QiskitRuntimeService(channel=self.channel,instance=self.instance)
+                backend = service.least_busy(operational=True, simulator=False, min_num_qubits=127)
+                self.backend = backend
+                self.backend_name = backend.name
+            else:
+                try:
+                    backend = service.backend(self.backend_name)
+                except Exception as e:
+                   print('Invalid backend')
+                   return False
         
         # FIX GMJ 4/18/25: Fix this later so that self.num_orbitals < x is this and > x doesn't allow heavy-hex topology
         spin_a_layout, spin_b_layout = self.heavy_hex_layout(self.backend.coupling_map,self.num_orbitals)
@@ -460,7 +472,7 @@ class LUCJ:
             # print(f"Gate counts (w/ pre-init passes): {isa_circuit.count_ops()}")
             return isa_circuit
 
-    def run_device(self,circuit):
+    def run_device(self, circuit):
         if self.distributed:
             if self.device == 'statevector':
                 sampler = StatevectorSampler(default_shots=self.shots, seed=42)
