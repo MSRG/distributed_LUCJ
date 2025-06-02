@@ -381,7 +381,9 @@ class ExperimentManager:
         db = Write_SQL()
         db.connect(self.db_path)
         
-        jobid = db.raw_sql_query(f'SELECT jobid FROM ProcessedResult WHERE pid={pid}')[0]
+        pid_data = db.raw_sql_query(f'SELECT * FROM ProcessedResult WHERE pid={pid}')[0]
+        jobid = pid_data[1]
+        
         distributed = db.raw_sql_query(f'SELECT distributed FROM Job WHERE jobid={jobid}')[0]
         
         db.disconnect()
@@ -394,7 +396,8 @@ class ExperimentManager:
         with open(f'{path}/results/{pid}_result.json' "r") as file:
             results = json.load(file)
             
-        return results
+        return pid_data, results
+    
 
 
 if __name__ == '__main__':
