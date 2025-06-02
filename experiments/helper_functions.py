@@ -27,7 +27,7 @@ from sql_methods import Write_SQL
 
 
 
-class ExperimentManger:
+class ExperimentManager:
     def __init__(self, db_path,
                  channel='ibm_quantum',
                  instance='pinq-quebec-hub/univ-toronto/pr-hans-arno-jac'):
@@ -212,6 +212,7 @@ class ExperimentManger:
     def get_post_process(self, pid):
         # read meta and data 
         return NotImplementedError
+
 
 # def populate_db(filename):
 #     db = Write_SQL()  
