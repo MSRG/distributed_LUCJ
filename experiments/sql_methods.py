@@ -292,7 +292,7 @@ class Write_SQL:
                 job1 = job[1]
 
                 cursor.execute("""SELECT molecule, shots, layers, device, active_space_lower, active_space_upper, depth, 
-                               qubit_count, two_qubit_depth, optimization_level, resillience_level, layout, overhead, cuts
+                               qubit_count, two_qubit_depth, optimization_level, layout, overhead, cuts
                                FROM Job, DistributedJob WHERE job = ? and job0 = ? and job1 = ?;""", [job0, job1])
                 
                 result = cursor.fetchone()
@@ -311,14 +311,13 @@ class Write_SQL:
                     'qubit_count': result[7],
                     'two_qubit_depth': result[8],
                     'optimization_level': result[9],
-                    'resillience_level': result[10],
-                    'layout': result[11],
-                    'overhead': result[12],
-                    'cuts': result[13],
-                    'distributed' : True,
+                    'layout': result[10],
+                    'overhead': result[11],
+                    'cuts': result[12],
+                    'distributed' : True
                 }
 
-                cursor.execute("""SELECT pid, iterations, batches, samples_per_cycle, max_davidson_cycles
+                cursor.execute("""SELECT pid, iterations, batches, samples_per_batch, max_davidson_cycles
                 FROM ProcessedResult WHERE job = ?;""", [job0])
 
                 result = cursor.fetchall()
@@ -329,13 +328,13 @@ class Write_SQL:
                             'pid': result[0],
                             'iterations': result[1],
                             'batches': result[2],
-                            'samples_per_cycle': result[3],
+                            'samples_per_batch': result[3],
                             'max_davidson_cycles': result[4]
                         })
                     info['results'] = results
             else:
                 cursor.execute("""SELECT molecule, shots, layers, device, active_space_lower, active_space_upper, depth, 
-                               qubit_count, two_qubit_depth, optimization_level, resillience_level, layout, distributed
+                               qubit_count, two_qubit_depth, optimization_level, layout, distributed
                                FROM Job WHERE job = ?;""", [job])
                 
                 result = cursor.fetchone()
@@ -354,12 +353,11 @@ class Write_SQL:
                     'qubit_count': result[7],
                     'two_qubit_depth': result[8],
                     'optimization_level': result[9],
-                    'resillience_level': result[10],
-                    'layout': result[11],
-                    'distributed' : result[12],
+                    'layout': result[10],
+                    'distributed' : result[11]
                 }
 
-                cursor.execute("""SELECT pid, iterations, batches, samples_per_cycle, max_davidson_cycles
+                cursor.execute("""SELECT pid, iterations, batches, samples_per_batch, max_davidson_cycles
                 FROM ProcessedResult WHERE job = ?;""", [job])
 
                 result = cursor.fetchall()
@@ -370,7 +368,7 @@ class Write_SQL:
                             'pid': result[0],
                             'iterations': result[1],
                             'batches': result[2],
-                            'samples_per_cycle': result[3],
+                            'samples_per_batch': result[3],
                             'max_davidson_cycles': result[4]
                         })
                     info['results'] = results

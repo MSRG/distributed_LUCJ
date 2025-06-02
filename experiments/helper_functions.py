@@ -68,8 +68,7 @@ class ExperimentManager:
 
         return result
 
-    def send_job(self, molecule, basis, layers=1, shots=1000, distributed=False,
-                  device='fake', optimization_level=3, pattern='heavyhex'):
+    def send_job(self, molecule, basis, layers=1, shots=1000, distributed=False, optimization_level=3, pattern='heavyhex'):
         db = Write_SQL()
         db.connect(self.db_path)
 
@@ -240,8 +239,10 @@ class ExperimentManager:
         
             return False
         
+        print(job_data)
+        
         # Check if distributed job and find relevant path
-        distributed = job_data['distributed']
+        distributed = job_data['jobinfo']['distributed']
         
         if distributed:
             path = f'{path}/LO/raw/'
@@ -333,11 +334,11 @@ class ExperimentManager:
         
         # Get Post Processing Parameters from intial circuit compiliation
         if distributed:
-            path = './LO/'
+            path = 'LO'
         else:
-            path = './SingleQPU/'
+            path = 'SingleQPU'
             
-        meta = json.load(f'{path}/meta/{jobid}_meta.json')
+        meta = json.load(f'results/{path}/metadata/{jobid}_meta.json')
         
         num_elec_a = meta['postprocessing_params']['num_elec_a']
         num_elec_b = meta['postprocessing_params']['num_elec_b']
