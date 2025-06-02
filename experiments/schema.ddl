@@ -47,7 +47,8 @@ CREATE TABLE DistributedJob (
     job0 VARCHAR(30) PRIMARY KEY REFERENCES Job(eid),
     job1 VARCHAR(30) NOT NULL UNIQUE,
     overhead FLOAT,
-    cuts INT
+    cuts INT,
+    lowest_cost BOOLEAN
 );
 
 -- The paths to the files containing the results <e_hist>, <s_hist>, and <occupancy_hist>

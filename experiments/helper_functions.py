@@ -32,13 +32,14 @@ def populate_db(filename):
         db.disconnect()
     else:
         print('Failure.')
+    return db
     
 
-def send_job(molecule, basis, layers=1, shots=1000, distributed=False,
+def send_job(molecule, basis, dbname, layers=1, shots=1000, distributed=False,
               device='fake', optimization_level=3, pattern='heavyhex',
               instance='pinq-quebec-hub/univ-toronto/pr-hans-arno-jac'):
     db = Write_SQL()
-    db.connect('akr.db')
+    db.connect(dbname)
     
     key, name, basis, entry = db.readbasis(molecule, basis)[0]
     name, file = db.readmolecule(name)[0]
@@ -70,21 +71,50 @@ def send_job(molecule, basis, layers=1, shots=1000, distributed=False,
     job = qc.setupjob(circuit)
 
     if distributed:
-        cuts = qc.coefficients
-        overhead = qc.getoverhead()
+        coefficients = list[tuple[float]](qc.coefficients)
+        for i in range(len(coefficients)):
+            coefficients[i] = float(coefficients[i][0])
+        gatecounts = dict(circuit[0][0].count_ops())
+        cuts = qc.cuts
+        lowest_cost = qc.lowest_cost
+        overhead = float(qc.overhead)
         jobid = {0:job[0].job_id(),
                  1:job[1].job_id()}
-        depth = circuit[0].depth()
-        n_qubits = circuit[0].num_qubits 
+        depth = circuit[0][0].depth()
+        n_qubits = qc.num_qubits
+        two_qubit_depth = circuit[0][0].depth(lambda instr: len(instr.qubits)==2)    
+        
+        with open(f'results/LO/metadata/{jobid[0]}.json', 'w') as file:
+            json.dump({'jobid': jobid,
+                'coefficients': coefficients,
+                'gatecounts': gatecounts,
+                'overhead': overhead,
+                'cuts': cuts,
+                'n_qubits': n_qubits,
+                'depth': depth,
+                'two_qubit_depth': two_qubit_depth,
+                'lowest_cost': lowest_cost}, file)
+        file.close()
         
     else:
-        cuts = 0
+        gatecounts = dict(circuit.count_ops())
+        cuts = []
         overhead = 0
+        lowest_cost = True
         jobid = job.job_id()
         depth = circuit.depth()
         n_qubits = circuit.num_qubits
-    
-    db.writejob(molecule = name, 
+        two_qubit_depth = circuit.depth(lambda instr: len(instr.qubits)==2)
+        with open(f'results/SingleQPU/metadata/{jobid}.json', 'w') as file:
+            json.dump({'jobid': jobid,
+                'gatecounts': gatecounts,
+                'n_qubits': n_qubits,
+                'depth': depth,
+                'two_qubit_depth': two_qubit_depth}, file)
+        file.close()
+
+    # TODO: resilliance_level:int=None, 
+    if db.writejob(molecule = name, 
                 basis = basis, 
                 shots = shots, 
                 layers = layers, 
@@ -92,14 +122,18 @@ def send_job(molecule, basis, layers=1, shots=1000, distributed=False,
                 active_space = active_space,
                 overhead = overhead,
                 depth = depth,
+                two_qubit_depth=two_qubit_depth,
                 qubit_count = n_qubits,
                 optimization_level = optimization_level,
                 layout = pattern,
                 device = device,
-                cuts = cuts)
-    db.commit()
+                cuts = len(cuts),
+                lowest_cost = lowest_cost):
+        db.commit()
+    else:
+        print("Something went wrong. Aborting; changes not commited.")
     db.disconnect()
-    print(job.job_id())
+    # print(job.job_id())
     
     return jobid
 
