@@ -165,7 +165,7 @@ class ExperimentManager:
                     optimization_level = optimization_level,
                     layout = pattern,
                     device = device,
-                    cuts = len(cuts),
+                    cuts = sum([cut[1] for cut in cuts]),
                     lowest_cost = lowest_cost, 
                     alpha_depth = depth_alpha,
                     beta_depth = depth_beta, 
