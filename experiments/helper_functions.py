@@ -68,17 +68,17 @@ class ExperimentManager:
 
         return result
 
-    def send_job(self, molecule, basis, dbname, layers=1, shots=1000, distributed=False,
-                  device='fake', optimization_level=3, pattern='heavyhex',
-                  instance='pinq-quebec-hub/univ-toronto/pr-hans-arno-jac'):
+    def send_job(self, molecule, basis, layers=1, shots=1000, distributed=False,
+                  device='fake', optimization_level=3, pattern='heavyhex'):
         db = Write_SQL()
-        db.connect(dbname)
+        db.connect(self.db_path)
 
         key, name, basis, entry = db.readbasis(molecule, basis)[0]
         name, file = db.readmolecule(name)[0]
 
         df = pd.read_excel(file)
         params = df.iloc[entry].to_dict()
+        
         spin_sq = params['spin_sq']
         open_shell = (spin_sq != 0)
         active_space = [int(x) for x in 
@@ -95,7 +95,7 @@ class ExperimentManager:
                 active_space = active_space_rng,
                 optimization_level= optimization_level,
                 pattern = pattern,
-                instance = instance,
+                instance = self.instance,
                 distributed = distributed,
                 open_shell=open_shell)
         
@@ -151,7 +151,8 @@ class ExperimentManager:
                     'lowest_cost': lowest_cost},
                     'postprocessing_params': postprocessing_params
                     }, file)
-            file.close()
+            # file.close()
+            
             if db.writejob(molecule = name, 
                     basis = basis, 
                     shots = shots, 
@@ -190,7 +191,7 @@ class ExperimentManager:
                     'depth': depth,
                     'two_qubit_depth': two_qubit_depth}, 
                     'postprocessing_params': postprocessing_params}, file)
-            file.close()
+            # file.close()
 
             if db.writejob(molecule = name, 
                         basis = basis, 
@@ -319,10 +320,6 @@ class ExperimentManager:
     
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
-        
-        # Load num_elec_a, num_elec_b
-        # num_elec_a = job_data['num_elec_a']
-        # num_elec_b = job_data['num_elec_b']
         
         # Get Post Processing Parameters from intial circuit compiliation
         if distributed:
@@ -471,7 +468,6 @@ class ExperimentManager:
             
         return pid_data, results
     
-
 
 if __name__ == '__main__':
     pass
