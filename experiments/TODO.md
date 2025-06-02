@@ -41,7 +41,6 @@
     - [ ] Spin
     - [ ] Shots
     - [ ] Optimization level
-    - [ ] Resilience level
     - [ ] Device
     - [ ] Symmetry
     - [ ] Structure name
@@ -54,6 +53,7 @@
     - [ ] Spin history (s_hist)
     - [ ] Occupation history (occupancy_hist)
     - [ ] Distributed
+        - [ ]  Statistics about circuit alpha-circuit, beta-circuit, and total
     - [ ] Layout
 - [ ] Keep labels as CASSCF, CASCI, SCF, or FCI. No "exact energy"
 - [ ] Examples:
