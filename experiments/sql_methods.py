@@ -75,19 +75,21 @@ class Write_SQL:
             return False
         finally: cursor.close()
     
-    def readmolecule(self):
+    def readmolecule(self, name):
         try:
             cursor = self.connection.cursor()
-            cursor.execute("SELECT * FROM Molecule;")
+            cursor.execute(f"SELECT * FROM Molecule WHERE name=?;", [name])
+
             return cursor.fetchall()
         except Exception as e: 
             print(e)
             return
         
-    def readbasis(self):
+    def readbasis(self, name, basis):
         try:
             cursor = self.connection.cursor()
-            cursor.execute("SELECT * FROM MoleculeBasis;")
+            cursor.execute(f"SELECT * FROM MoleculeBasis WHERE name=? and basis=?;", [name, basis])
+
             return cursor.fetchall()
         except Exception as e: 
             print(e)
@@ -159,6 +161,7 @@ class Write_SQL:
         return True
 
 
+
     def writejob(self, molecule: str, basis: str, shots: int, layers: int, job: str | dict, active_space: list[int], device:str='real', overhead:float=None, 
                  depth:int=None, qubit_count:int=None, two_qubit_depth:int=None, optimization_level:int=None, resilliance_level:int=None, layout:str=None, cuts:int=None):
         try:
@@ -177,6 +180,7 @@ class Write_SQL:
                     return False
                 cursor.execute("""SELECT mid FROM MoleculeBasis WHERE name = ? and basis = ?;""", [molecule, basis])
                 mid = cursor.fetchone()
+
             distributed = (type(job) == dict)
             if distributed:
                 job0 = job[0]
@@ -185,6 +189,7 @@ class Write_SQL:
                                [job0, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, resilliance_level, layout])
                 cursor.execute("INSERT INTO DistributedJob VALUES (?, ?, ?, ?);", [job0, job1, overhead, cuts])
             else:
+
                 cursor.execute("INSERT INTO Job VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", 
                                [job, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, resilliance_level, layout])
             
@@ -233,7 +238,7 @@ class Write_SQL:
         except Exception as e:
             print(e)
             return False
-        
+
     def getmoleculeinfo(self, molecule: str):
         try:
             cursor = self.connection.cursor()
