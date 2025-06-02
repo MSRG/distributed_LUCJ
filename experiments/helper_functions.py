@@ -129,11 +129,13 @@ class ExperimentManger:
             channel=self.channel,
             instance=self.instance)
         
+        # Check if query was executed successfully
         if isinstance(job_data, bool):
             print('Job does not exist')
         
             return False
         
+        # Check if distributed job and find relevant path
         distributed = job_data['distributed']
         
         if distributed:
@@ -148,7 +150,10 @@ class ExperimentManger:
 
         else:
             path = f'{path}/SingleQPU/Raw/'
-            
+        
+        # Check if the raw results of the job have been saved. If not, save
+        # them, otherwise, load them. Perform SQL query to get job meta data
+        # and any existing post processed results.
         if not os.path.isfile(f'{path}/{jobid}-result.json'):
             try:
                 if distributed:
@@ -177,24 +182,26 @@ class ExperimentManger:
             except Exception as e:
                print(e)
                return False
-        
-        if distributed:
-            with open(f'{path}/{jobid[0]}-result.json' "r") as file:
-                result0 = json.load(file, cls=RuntimeDecoder)
+        try:
+            if distributed:
+                with open(f'{path}/{jobid[0]}-result.json' "r") as file:
+                    result0 = json.load(file, cls=RuntimeDecoder)
+                    
+                with open(f'{path}/{jobid[1]}-result.json', "r") as file:
+                    result1 = json.load(file, cls=RuntimeDecoder)
+                    
+                job_results = {0 : result0,
+                               1 : result1}
                 
-            with open(f'{path}/{jobid[1]}-result.json', "r") as file:
-                result1 = json.load(file, cls=RuntimeDecoder)
-                
-            job_results = {0 : result0,
-                           1 : result1}
+            else:
+                with open(f'{path}/{jobid}-result.json', "r") as file:
+                    job_results = json.load(file, cls=RuntimeDecoder)
+                    
             
-        else:
-            with open(f'{path}/{jobid}-result.json', "r") as file:
-                job_results = json.load(file, cls=RuntimeDecoder)
-                
-        
-        return job_data, job_results
-        
+            return job_data, job_results
+        except Exception as e:
+           print(e)
+           return False
 
     def post_process(self, jobid, parameters):
         expid = ''
