@@ -11,6 +11,7 @@ import json
 import datetime
 import re
 import os
+import jax
 
 import pandas as pd
 import numpy as np
@@ -21,6 +22,10 @@ from matplotlib import gridspec
 from itertools import product
 
 from qiskit_ibm_runtime import QiskitRuntimeService, RuntimeEncoder, RuntimeDecoder
+from qiskit_addon_sqd.counts import counts_to_arrays
+from qiskit_addon_sqd.configuration_recovery import recover_configurations
+from qiskit_addon_sqd.fermion import solve_fermion
+from qiskit_addon_sqd.subsampling import postselect_and_subsample
 
 from generallucj import LUCJ
 from sql_methods import Write_SQL
@@ -29,11 +34,13 @@ from sql_methods import Write_SQL
 
 class ExperimentManager:
     def __init__(self, db_path,
+                 backend = 'default',
                  channel='ibm_quantum',
                  instance='pinq-quebec-hub/univ-toronto/pr-hans-arno-jac'):
         self.db_path = db_path
         self.instance = instance
         self.channel = channel
+        self.backend = backend
 
     def populate_db(self):
         db = Write_SQL()  
@@ -72,11 +79,18 @@ class ExperimentManager:
                   optimization_level= optimization_level,
                   pattern = pattern,
                   instance = self.instance,
-                  distributed = distributed)
+                  distributed = distributed,
+                  backend = self.backend)
         
         # Get raw circuit to extract meta data
         circuit = qc.circuitsetup()
-        print(circuit[0])
+
+        # TODO : Add SQL field to save number of electrons in a and b
+        # This is needed for later post processing
+        # num_elec_a = qc.num_elec_a
+        # num_elec_b = qc.num_elec_b
+        
+        # print(circuit[0])
         
         # pass this circuit though to transpile and send the job
         job = qc.setupjob(circuit)
@@ -96,6 +110,12 @@ class ExperimentManager:
             depth = circuit.depth()
             n_qubits = circuit.num_qubits
         
+        if device == 'real':
+            device_name = self.backend_name
+            
+        else:
+            device_name = device
+        
         db.writejob(molecule = name, 
                     basis = basis, 
                     shots = shots, 
@@ -108,7 +128,7 @@ class ExperimentManager:
                     qubit_count = n_qubits,
                     optimization_level = optimization_level,
                     layout = pattern,
-                    device = device,
+                    device = device_name,
                     cuts = cuts)
         
         db.commit()
@@ -116,12 +136,14 @@ class ExperimentManager:
         print(job.job_id())
         
         return jobid
+
     
     def get_job(self, jobid):
         db = Write_SQL()
         db.connect(self.db_path)
         
         job_data = db.getjobinfo(jobid)
+        db.disconnect()
         
         path = os.getcwd()
         
@@ -139,7 +161,7 @@ class ExperimentManager:
         distributed = job_data['distributed']
         
         if distributed:
-            path = f'{path}/LO/Raw/'
+            path = f'{path}/LO/raw/'
             
             result = db.raw_sql_query(f'''SELECT * FROM job0, job1 
                                           FROM DistributedJob 
@@ -149,12 +171,12 @@ class ExperimentManager:
                      1 : result[1]}
 
         else:
-            path = f'{path}/SingleQPU/Raw/'
+            path = f'{path}/SingleQPU/raw/'
         
         # Check if the raw results of the job have been saved. If not, save
         # them, otherwise, load them. Perform SQL query to get job meta data
         # and any existing post processed results.
-        if not os.path.isfile(f'{path}/{jobid}-result.json'):
+        if not os.path.isfile(f'{path}/{jobid}_raw.json'):
             try:
                 if distributed:
                     job0_results = service.job(jobid[0]).result()
@@ -163,154 +185,218 @@ class ExperimentManager:
                     job_results = {0 : job0_results,
                                    1 : job1_results}
                     
-                    with open(f'{path}/{jobid[0]}-result.json', "w") as file:
+                    with open(f'{path}/{jobid[0]}_raw.json', "w") as file:
                         json.dump(job0_results, file, cls=RuntimeEncoder)
                         
-                    with open(f'{path}/{jobid[1]}-result.json', "w") as file:
+                    with open(f'{path}/{jobid[1]}_raw.json', "w") as file:
                         json.dump(job1_results, file, cls=RuntimeEncoder)
-                    
                     
                 else:
                     job_results = service.job(jobid).result()
                     
-                    with open(f'{path}/{jobid}-result.json', "w") as file:
+                    with open(f'{path}/{jobid}_raw.json', "w") as file:
                         json.dump(job_results, file, cls=RuntimeEncoder)
-                    
-                return job_data, job_results
-            
             
             except Exception as e:
                print(e)
                return False
-        try:
-            if distributed:
-                with open(f'{path}/{jobid[0]}-result.json' "r") as file:
-                    result0 = json.load(file, cls=RuntimeDecoder)
-                    
-                with open(f'{path}/{jobid[1]}-result.json', "r") as file:
-                    result1 = json.load(file, cls=RuntimeDecoder)
-                    
-                job_results = {0 : result0,
-                               1 : result1}
-                
-            else:
-                with open(f'{path}/{jobid}-result.json', "r") as file:
-                    job_results = json.load(file, cls=RuntimeDecoder)
-                    
+           
             
-            return job_data, job_results
-        except Exception as e:
-           print(e)
-           return False
-
-    def post_process(self, jobid, parameters):
-        expid = ''
-        # save meta to sql database
-        return expid
-
-
-    def get_post_process(self, pid):
-        # read meta and data 
-        return NotImplementedError
-
-
-# def populate_db(filename):
-#     db = Write_SQL()  
-    
-#     if db.initialize(filename):
-#         print('Success!')
-#         db.disconnect()
-#     else:
-#         print('Failure.')
-    
-# def send_job(molecule, basis, layers=1, shots=1000, distributed=False,
-#              device='fake', optimization_level=3, pattern='heavyhex',
-#              instance='pinq-quebec-hub/univ-toronto/pr-hans-arno-jac'):
-#     db = Write_SQL()
-#     db.connect('akr.db')
-    
-#     key, name, basis, entry = db.readbasis(molecule, basis)[0]
-#     name, file = db.readmolecule(name)[0]
-    
-#     df = pd.read_excel(file)
-#     params = df.iloc[entry].to_dict()
-    
-#     active_space = [int(x) for x in re.findall(r'\d+',params['active_space'])]
-#     active_space_rng = range(active_space[0], active_space[1])
-
-    
-#     qc = LUCJ(structure = params['structure'],
-#               basisset = params['basis'],
-#               sym = params['sym'],
-#               spin_sq = params['spin_sq'],
-#               charge = params['charge'],
-#               n_froz = params['n_froz'],
-#               device = device,
-#               active_space = active_space_rng,
-#               optimization_level= optimization_level,
-#               pattern = pattern,
-#               instance = instance,
-#               distributed = distributed)
-    
-#     # Get raw circuit to extract meta data
-#     circuit = qc.circuitsetup()
-#     print(circuit[0])
-    
-#     # pass this circuit though to transpile and send the job
-#     job = qc.setupjob(circuit)
-
-#     if distributed:
-#         cuts = qc.coefficients
-#         overhead = qc.getoverhead()
-#         jobid = {0:job[0].job_id(),
-#                  1:job[1].job_id()}
-#         depth = circuit[0].depth()
-#         n_qubits = circuit[0].num_qubits 
+        else:
+            try:
+                if distributed:
+                    with open(f'{path}/{jobid[0]}_raw.json' "r") as file:
+                        result0 = json.load(file, cls=RuntimeDecoder)
+                        
+                    with open(f'{path}/{jobid[1]}_raw.json', "r") as file:
+                        result1 = json.load(file, cls=RuntimeDecoder)
+                        
+                    job_results = {0 : result0,
+                                   1 : result1}
+                
+                else:
+                    with open(f'{path}/{jobid}_raw.json', "r") as file:
+                        job_results = json.load(file, cls=RuntimeDecoder)
+                        
+            except Exception as e:
+               print(e)
+               return False
+           
+        if distributed:
+            a_res = job_results[0]
+            b_res = job_results[1]
         
-#     else:
-#         cuts = 0
-#         overhead = 0
-#         jobid = job.job_id()
-#         depth = circuit.depth()
-#         n_qubits = circuit.num_qubits
+            counts = []
+            for a,b in zip(a_res, b_res):
+                a_count = a.data['observable_measurements'].get_counts()
+                b_count = b.data['observable_measurements'].get_counts()
+
+                ab_count = {bk+ak:(av+bv)//2 for (ak,av),(bk,bv) \
+                            in zip(a_count.items(),b_count.items())}
+                counts.append(ab_count)
+        else:
+            pub_result = job_results[0]
+            counts = pub_result.data.meas.get_counts()
+            
+        return job_data, job_results, counts
+
+
+    def post_process(self, jobid, params):
+        job_data, job_results, counts = self.get_job(jobid)
     
-#     db.writejob(molecule = name, 
-#                 basis = basis, 
-#                 shots = shots, 
-#                 layers = layers, 
-#                 job = jobid, 
-#                 distributed = distributed, 
-#                 active_space = active_space,
-#                 overhead = overhead,
-#                 depth = depth,
-#                 qubit_count = n_qubits,
-#                 optimization_level = optimization_level,
-#                 layout = pattern,
-#                 device = device,
-#                 cuts = cuts)
-#     db.commit()
-#     db.disconnect()
-#     print(job.job_id())
+        # Check if distributed job and find relevant path
+        distributed = job_data['distributed']
+        
+        # Load num_elec_a, num_elec_b
+        # num_elec_a = job_data['num_elec_a']
+        # num_elec_b = job_data['num_elec_b']
+        
+        # Get Post Processing Parameters from intial circuit compiliation
+        if distributed:
+            path = './LO/'
+        else:
+            path = './SingleQPU/'
+            
+        meta = json.load(f'{path}/meta/{jobid}_meta.json')
+        
+        num_elec_a = meta['postprocessing_params']['num_elec_a']
+        num_elec_b = meta['postprocessing_params']['num_elec_b']
+        hcore = meta['postprocessing_params']['hcore']
+        eri = meta['postprocessing_params']['eri']
+        open_shell = meta['postprocessing_params']['open_shell']
+        spin_sq = meta['postprocessing_params']['spin_sq']
+        nuclear_repulsion_energy = meta['postprocessing_params']['nuclear_repulsion_energy']
+        
+        # Extract counts within post_processing loop
+        if distributed:
+            bit_prob_full = []
+            for i in counts:
+                bit_prob_full.append(counts_to_arrays(i))
+            bitstring_matrix_full,probs_arr_full = bit_prob_full[0]
+
+        else:
+
+            bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)
+        
+        rng = np.random.default_rng(12345)
+        jax.config.update("jax_enable_x64", True)
+        
+        # tell JAX we are using CPU
+        jax.config.update('jax_platform_name', 'gpu')
+        # configure jax to use 64 bit mode        
+        # Self-consistent configuration recovery loop
+        
+        # energy (e) and spin (s) history
+        e_hist = np.zeros((params['iterations'], params['batches']))
+        s_hist = np.zeros((params['iterations'], params['batches']))
+        occupancy_hist = []
+        avg_occupancy = None
+        for i in range(params['iterations']):
+            # print(f"Starting configuration recovery iteration {i}")
+            # On the first iteration, we have no orbital occupancy information from the
+            # solver, so we just post-select from the full bitstring set based on hamming weight.
+            if avg_occupancy is None:
+                bs_mat_tmp = bitstring_matrix_full
+                probs_arr_tmp = probs_arr_full
+        
+            # If we have average orbital occupancy information, we use it to refine the full set of noisy configurations
+            else:
+                bs_mat_tmp, probs_arr_tmp = recover_configurations(
+                    bitstring_matrix_full,
+                    probs_arr_full,
+                    avg_occupancy,
+                    num_elec_a,
+                    num_elec_b,
+                    rand_seed=rng,
+                )
+        
+            # Throw out configurations with incorrect particle number in either the spin-up or spin-down systems
+            batches = postselect_and_subsample(
+                bs_mat_tmp,
+                probs_arr_tmp,
+                hamming_right=num_elec_a,
+                hamming_left=num_elec_b,
+                samples_per_batch=params['samples'],
+                num_batches=params['batches'],
+                rand_seed=rng,)
+
+            # Run eiegnstate solvers in a loop. This loop should be parallelized for larger problems.
+            e_tmp = np.zeros(params['batches'])
+            s_tmp = np.zeros(params['batches'])
+            occs_tmp = []
+            coeffs = []
+            try:
+                for j in range(params['batches']):
+                    energy_sci, coeffs_sci, avg_occs, spin = solve_fermion(
+                        batches[j],
+                        hcore,
+                        eri,
+                        open_shell=open_shell,
+                        spin_sq=spin_sq,
+                        max_davidson=params['davidson'],
+                    )
+                    energy_sci += nuclear_repulsion_energy
+                    e_tmp[j] = energy_sci
+                    s_tmp[j] = spin
+                    occs_tmp.append(avg_occs)
+                    coeffs.append(coeffs_sci)
+                # Combine batch results
+                avg_occupancy = np.mean(occs_tmp, axis=0)
+            
+                # Track optimization history
+                e_hist[i, :] = e_tmp
+                s_hist[i, :] = s_tmp
+                occupancy_hist.append(avg_occupancy)
+                
+            except Exception as e:
+                raise Exception("Invalid results from noisy data. Try using more shots")
+                
+            finally:
+                pass
+            
+        # Now we must save these results
+        db = Write_SQL()
+        db.connect(self.db_path)
+        
+        pid = db.writeresultprocessed(jobid, 
+                                      params['itterations'],
+                                      params['batches'], 
+                                      params['samples'], 
+                                      params['davidson'])
+        
+        db.commit()
+        db.disconnect()
+        
+        # Save final results
+        with open(f'{path}/results/{pid}_result.json' "w") as file:
+            json.dump({'counts' : counts,
+                       'e_hist' : e_hist,
+                       's_hist' : s_hist,
+                       'occupancy_hist' : occupancy_hist},
+                      file)
+        
+        return pid
     
-#     return jobid
-
-
-# def get_job(jobid):
-#     # save
-#     return NotImplementedError
-
-
-# def post_process(jobid, parameters):
-#     # save meta to sql database
-#     return NotImplementedError
-
-
-# def get_post_process(expid):
-#     # read meta and data 
-#     return NotImplementedError
+    def get_post_process(self, pid):
+        db = Write_SQL()
+        db.connect(self.db_path)
+        
+        jobid = db.raw_sql_query(f'SELECT jobid FROM ProcessedResult WHERE pid={pid}')[0]
+        distributed = db.raw_sql_query(f'SELECT distributed FROM Job WHERE jobid={jobid}')[0]
+        
+        if distributed:
+            path = './LO'
+        else:
+            path = './SingleQPU'
+        
+        with open(f'{path}/results/{pid}_result.json' "r") as file:
+            results = json.load(file)
+            
+        return results
 
 
 if __name__ == '__main__':
-    #populate_db('akr.db')
-    send_job('benzene', 'STO-6G', layers=1, shots=10000, distributed=False,
-             device='fake')
+    pass
+    # populate_db('akr.db')
+    # send_job('benzene', 'STO-6G', layers=1, shots=10000, distributed=False,
+    #          device='fake')

@@ -227,10 +227,12 @@ class Write_SQL:
             tempjob = job
             if type(job) == dict:
                 tempjob = job[0]
-
+            
+            pid = time.time()
             cursor.execute("INSERT INTO ProcessedResult VALUES (?, ?, ?, ?, ?, ?);",
-                            [time.time(), tempjob, iterations, batches, samples_per_batch, max_davidson_cycles])
-            return True
+                            [pid, tempjob, iterations, batches, samples_per_batch, max_davidson_cycles])
+            return pid
+        
         except Exception as e: 
             print(e)
             return False
