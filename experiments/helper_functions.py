@@ -89,13 +89,13 @@ def send_job(molecule, basis, dbname, layers=1, shots=1000, distributed=False,
     job = qc.setupjob(circuit)
 
     postprocessing_params = {
-        'n_elec_a': qc.n_elec_a,
-        'n_elec_b': qc.n_elec_b,
-        'hcore': qc.hcore,
-        'eri': qc.eri,
+        'num_elec_a': qc.num_elec_a,
+        'num_elec_b': qc.num_elec_b,
+        'hcore': qc.hcore.tolist(),
+        'eri': qc.eri.tolist(),
         'open_shell': open_shell,
         'spin_sq': spin_sq,
-        'nuclear_repulsion_energy': qc.nuclear_repulsion_energy
+        'nuclear_repulsion_energy': float(qc.nuclear_repulsion_energy)
     }
 
     if distributed:
@@ -191,9 +191,7 @@ def send_job(molecule, basis, dbname, layers=1, shots=1000, distributed=False,
             db.commit()
         else:
             print("Something went wrong. Aborting; changes not commited.")
-    db.disconnect()
-    # print(job.job_id())
-    
+    db.disconnect()    
     return jobid
 
 
