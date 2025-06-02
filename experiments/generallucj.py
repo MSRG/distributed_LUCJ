@@ -299,7 +299,9 @@ class LUCJ:
         if self.distributed:
             # Cut circuit
             subexperiments = self.cutcircuit(circuit)
-            self.num_qubits = subexperiments[0][0].num_qubits
+            self.num_qubits_alpha = subexperiments[0][0].num_qubits
+            self.num_qubits_beta = subexperiments[1][0].num_qubits
+            self.num_qubits = self.num_qubits_alpha + self.num_qubits_beta
             return subexperiments
         self.num_qubits = circuit.num_qubits
         return circuit

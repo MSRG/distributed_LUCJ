@@ -34,6 +34,21 @@ def populate_db(filename):
         print('Failure.')
     return db
     
+def _combine_dicts(dict1, dict2):
+    result = {}
+    dict1keys = dict1.keys()
+    dict2keys = dict2.keys()
+
+    for key in dict1keys:
+        result[key] = dict1[key]
+        if key in dict2keys:
+            result[key] += dict2[key]
+    
+    for key in dict2keys:
+        if key not in dict1keys:
+            result[key] = dict2[key]
+    
+    return result
 
 def send_job(molecule, basis, dbname, layers=1, shots=1000, distributed=False,
               device='fake', optimization_level=3, pattern='heavyhex',
@@ -66,7 +81,7 @@ def send_job(molecule, basis, dbname, layers=1, shots=1000, distributed=False,
     
     # Get raw circuit to extract meta data
     circuit = qc.circuitsetup()
-    print(circuit[0])
+
     # pass this circuit though to transpile and send the job
     job = qc.setupjob(circuit)
 
@@ -74,20 +89,30 @@ def send_job(molecule, basis, dbname, layers=1, shots=1000, distributed=False,
         coefficients = list[tuple[float]](qc.coefficients)
         for i in range(len(coefficients)):
             coefficients[i] = float(coefficients[i][0])
-        gatecounts = dict(circuit[0][0].count_ops())
+        gatecounts_alpha = dict(circuit[0][0].count_ops())
+        gatecounts_beta = dict(circuit[1][0].count_ops())
+        gatecounts = _combine_dicts(gatecounts_alpha, gatecounts_beta)
         cuts = qc.cuts
         lowest_cost = qc.lowest_cost
         overhead = float(qc.overhead)
         jobid = {0:job[0].job_id(),
                  1:job[1].job_id()}
-        depth = circuit[0][0].depth()
+        depth_alpha = circuit[0][0].depth()
+        depth_beta = circuit[1][0].depth()
+        depth = max(depth_alpha, depth_beta)
         n_qubits = qc.num_qubits
-        two_qubit_depth = circuit[0][0].depth(lambda instr: len(instr.qubits)==2)    
-        
+        n_qubits_alpha = qc.num_qubits_alpha
+        n_qubits_beta = qc.num_qubits_beta
+        two_qubit_depth_alpha = circuit[0][0].depth(lambda instr: len(instr.qubits)==2)
+        two_qubit_depth_beta = circuit[1][0].depth(lambda instr: len(instr.qubits)==2)
+        two_qubit_depth = max(two_qubit_depth_alpha, two_qubit_depth_beta)
+
         with open(f'results/LO/metadata/{jobid[0]}.json', 'w') as file:
             json.dump({'jobid': jobid,
                 'coefficients': coefficients,
                 'gatecounts': gatecounts,
+                'gatecounts_alpha': gatecounts_alpha,
+                'gatecounts_beta': gatecounts_beta,
                 'overhead': overhead,
                 'cuts': cuts,
                 'n_qubits': n_qubits,
@@ -95,26 +120,7 @@ def send_job(molecule, basis, dbname, layers=1, shots=1000, distributed=False,
                 'two_qubit_depth': two_qubit_depth,
                 'lowest_cost': lowest_cost}, file)
         file.close()
-        
-    else:
-        gatecounts = dict(circuit.count_ops())
-        cuts = []
-        overhead = 0
-        lowest_cost = True
-        jobid = job.job_id()
-        depth = circuit.depth()
-        n_qubits = circuit.num_qubits
-        two_qubit_depth = circuit.depth(lambda instr: len(instr.qubits)==2)
-        with open(f'results/SingleQPU/metadata/{jobid}.json', 'w') as file:
-            json.dump({'jobid': jobid,
-                'gatecounts': gatecounts,
-                'n_qubits': n_qubits,
-                'depth': depth,
-                'two_qubit_depth': two_qubit_depth}, file)
-        file.close()
-
-    # TODO: resilliance_level:int=None, 
-    if db.writejob(molecule = name, 
+        if db.writejob(molecule = name, 
                 basis = basis, 
                 shots = shots, 
                 layers = layers, 
@@ -128,10 +134,47 @@ def send_job(molecule, basis, dbname, layers=1, shots=1000, distributed=False,
                 layout = pattern,
                 device = device,
                 cuts = len(cuts),
-                lowest_cost = lowest_cost):
-        db.commit()
+                lowest_cost = lowest_cost, 
+                alpha_depth = depth_alpha,
+                beta_depth = depth_beta, 
+                alpha_qubit_count = n_qubits_alpha,
+                beta_qubit_count = n_qubits_beta,
+                alpha_two_qubit_count = two_qubit_depth_alpha,
+                beta_two_qubit_count = two_qubit_depth_beta
+                ):
+            db.commit()
+        else:
+            print("Something went wrong. Aborting; changes not commited.")
+        
     else:
-        print("Something went wrong. Aborting; changes not commited.")
+        gatecounts = dict(circuit.count_ops())
+        jobid = job.job_id()
+        depth = circuit.depth()
+        n_qubits = circuit.num_qubits
+        two_qubit_depth = circuit.depth(lambda instr: len(instr.qubits)==2)
+        with open(f'results/SingleQPU/metadata/{jobid}.json', 'w') as file:
+            json.dump({'jobid': jobid,
+                'gatecounts': gatecounts,
+                'n_qubits': n_qubits,
+                'depth': depth,
+                'two_qubit_depth': two_qubit_depth}, file)
+        file.close()
+
+        if db.writejob(molecule = name, 
+                    basis = basis, 
+                    shots = shots, 
+                    layers = layers, 
+                    job = jobid, 
+                    active_space = active_space,
+                    depth = depth,
+                    two_qubit_depth=two_qubit_depth,
+                    qubit_count = n_qubits,
+                    optimization_level = optimization_level,
+                    layout = pattern,
+                    device = device):
+            db.commit()
+        else:
+            print("Something went wrong. Aborting; changes not commited.")
     db.disconnect()
     # print(job.job_id())
     
