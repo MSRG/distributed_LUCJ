@@ -229,6 +229,7 @@ class LUCJ:
         arr = np.mean(scf.mo_energy,axis=0)
         # print(cas.ncore,cas.ncore+cas.ncas)
         
+        active_space = self.active_space
         if active_space is None:
             active_space = list(range(cas.ncore,cas.ncore+cas.ncas))
             self.active_space = active_space
@@ -300,7 +301,11 @@ class LUCJ:
         if self.distributed:
             # Cut circuit
             subexperiments = self.cutcircuit(circuit)
+            self.num_qubits_alpha = subexperiments[0][0].num_qubits
+            self.num_qubits_beta = subexperiments[1][0].num_qubits
+            self.num_qubits = self.num_qubits_alpha + self.num_qubits_beta
             return subexperiments
+        self.num_qubits = circuit.num_qubits
         return circuit
 
     def heavy_hex_layout(self,cm,norbs):
@@ -384,6 +389,9 @@ class LUCJ:
         )
         
         overhead = metadata['sampling_overhead']
+        self.cuts = metadata['cuts']
+        self.lowest_cost = metadata['minimum_reached']
+
         if verbose:
             print(f"Sampling overhead: {overhead}")
             
@@ -438,11 +446,11 @@ class LUCJ:
         if self.distributed:
             # Transpile
             if self.pattern == 'alltoall':
-                a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=3, initial_layout=spin_a_layout)
-                b_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=3, initial_layout=spin_b_layout)
+                a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=spin_a_layout)
+                b_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=spin_b_layout)
             else:
-                a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=3, initial_layout=spin_a_layout)
-                b_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=3, initial_layout=spin_b_layout)
+                a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=spin_a_layout)
+                b_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=spin_b_layout)
 
             a_pass_manager.pre_init = ffsim.qiskit.PRE_INIT
             b_pass_manager.pre_init = ffsim.qiskit.PRE_INIT

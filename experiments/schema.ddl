@@ -36,7 +36,6 @@ CREATE TABLE Job (
     qubit_count INT,
     two_qubit_depth INT,
     optimization_level INT,
-    resillience_level INT,
     layout VARCHAR(200)
 );
 
@@ -47,7 +46,14 @@ CREATE TABLE DistributedJob (
     job0 VARCHAR(30) PRIMARY KEY REFERENCES Job(eid),
     job1 VARCHAR(30) NOT NULL UNIQUE,
     overhead FLOAT,
-    cuts INT
+    cuts INT,
+    lowest_cost BOOLEAN,
+    alpha_depth INT, 
+    beta_depth INT,
+    alpha_qubit_count INT,
+    beta_qubit_count INT,
+    alpha_two_qubit_depth INT,
+    beta_two_qubit_depth INT
 );
 
 -- The paths to the files containing the results <e_hist>, <s_hist>, and <occupancy_hist>

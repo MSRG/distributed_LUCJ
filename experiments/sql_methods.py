@@ -74,7 +74,7 @@ class Write_SQL:
 
             cursor.execute("""SELECT file FROM Molecule WHERE name = ?;""", [name])
             result = cursor.fetchone()
-            if result == file:
+            if result is not None and result[0] == file:
                 return True
 
             if result is not None:
@@ -176,7 +176,9 @@ class Write_SQL:
 
 
     def writejob(self, molecule: str, basis: str, shots: int, layers: int, job: str | dict, active_space: list[int], device:str='real', overhead:float=None, 
-                 depth:int=None, qubit_count:int=None, two_qubit_depth:int=None, optimization_level:int=None, resilliance_level:int=None, layout:str=None, cuts:int=None):
+                 depth:int=None, qubit_count:int=None, two_qubit_depth:int=None, optimization_level:int=None, layout:str=None, cuts:int=None,
+                 lowest_cost: bool=None, alpha_depth: int = None, beta_depth: int = None, alpha_qubit_count: int = None, beta_qubit_count: int = None, 
+                 alpha_two_qubit_count: int = None, beta_two_qubit_count: int = None):
         try:
             cursor = self.connection.cursor()
 
@@ -198,13 +200,14 @@ class Write_SQL:
             if distributed:
                 job0 = job[0]
                 job1 = job[1]
-                cursor.execute("INSERT INTO Job VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", 
-                               [job0, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, resilliance_level, layout])
-                cursor.execute("INSERT INTO DistributedJob VALUES (?, ?, ?, ?);", [job0, job1, overhead, cuts])
+                cursor.execute("INSERT INTO Job VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", 
+                               [job0, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, layout])
+                cursor.execute("INSERT INTO DistributedJob VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", [job0, job1, overhead, cuts, lowest_cost, alpha_depth, beta_depth, 
+                                                                                      alpha_qubit_count, beta_qubit_count, alpha_two_qubit_count, beta_two_qubit_count])
             else:
 
-                cursor.execute("INSERT INTO Job VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", 
-                               [job, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, resilliance_level, layout])
+                cursor.execute("INSERT INTO Job VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", 
+                               [job, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, layout])
             
             return True
         except Exception as e: 
@@ -390,7 +393,9 @@ class Write_SQL:
 
             # Load hydrogen chains
             for i in range(2, 51, 8):
-                self.writemolecule(f'H{i}', 'h2n_parameters.xlsx')
+                if not self.writemolecule(f'H{i}', 'h2n_parameters.xlsx'):
+                    print(f"Molecule H{i} not written correctly")
+                    pass
                 self.writebasis(f'H{i}', 'STO-3G')
                 self.writebasis(f'H{i}', 'cc-pVDZ')
                 self.writebasis(f'H{i}', 'cc-pVTZ')
@@ -413,8 +418,6 @@ class Write_SQL:
             self.writebasis('benzene', '6-31G*')
             cursor.execute("INSERT INTO MoleculeBasis (name, basis, entry) VALUES ('benzene', 'STO-6G', 2);")
 
-            print(self.readmolecule())
-            print(self.readbasis())
             self.commit()
             return True
         except Exception as e:
@@ -422,4 +425,3 @@ class Write_SQL:
             return False
         finally:
             cursor.close()
-            self.disconnect()
