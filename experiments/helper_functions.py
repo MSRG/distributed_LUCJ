@@ -91,13 +91,14 @@ class ExperimentManager:
                 spin_sq = params['spin_sq'],
                 charge = params['charge'],
                 n_froz = params['n_froz'],
-                device = device,
+                device = self.backend,
                 active_space = active_space_rng,
                 optimization_level= optimization_level,
                 pattern = pattern,
                 instance = self.instance,
                 distributed = distributed,
-                open_shell=open_shell)
+                open_shell=open_shell,
+                channel=self.channel)
         
         # Get raw circuit to extract meta data
         circuit = qc.circuitsetup()
@@ -117,65 +118,72 @@ class ExperimentManager:
 
         if distributed:
             coefficients = list[tuple[float]](qc.coefficients)
+            
             for i in range(len(coefficients)):
                 coefficients[i] = float(coefficients[i][0])
+                
             gatecounts_alpha = dict(circuit[0][0].count_ops())
             gatecounts_beta = dict(circuit[1][0].count_ops())
+            
             gatecounts = self._combine_dicts(gatecounts_alpha, gatecounts_beta)
+            
             cuts = qc.cuts
             lowest_cost = qc.lowest_cost
             overhead = float(qc.overhead)
+            
             jobid = {0:job[0].job_id(),
                     1:job[1].job_id()}
+            
             depth_alpha = circuit[0][0].depth()
             depth_beta = circuit[1][0].depth()
             depth = max(depth_alpha, depth_beta)
+            
             n_qubits = qc.num_qubits
             n_qubits_alpha = qc.num_qubits_alpha
             n_qubits_beta = qc.num_qubits_beta
+            
             two_qubit_depth_alpha = circuit[0][0].depth(lambda instr: len(instr.qubits)==2)
             two_qubit_depth_beta = circuit[1][0].depth(lambda instr: len(instr.qubits)==2)
             two_qubit_depth = max(two_qubit_depth_alpha, two_qubit_depth_beta)
 
             with open(f'results/LO/metadata/{jobid[0]}_meta.json', 'w') as file:
                 json.dump({'circuit_params': {'jobid': jobid,
-                    'coefficients': coefficients,
-                    'gatecounts': gatecounts,
-                    'gatecounts_alpha': gatecounts_alpha,
-                    'gatecounts_beta': gatecounts_beta,
-                    'overhead': overhead,
-                    'cuts': cuts,
-                    'n_qubits': n_qubits,
-                    'depth': depth,
-                    'two_qubit_depth': two_qubit_depth,
-                    'lowest_cost': lowest_cost},
-                    'postprocessing_params': postprocessing_params
-                    }, file)
+                            'coefficients': coefficients,
+                            'gatecounts': gatecounts,
+                            'gatecounts_alpha': gatecounts_alpha,
+                            'gatecounts_beta': gatecounts_beta,
+                            'overhead': overhead,
+                            'cuts': cuts,
+                            'n_qubits': n_qubits,
+                            'depth': depth,
+                            'two_qubit_depth': two_qubit_depth,
+                            'lowest_cost': lowest_cost},
+                            'postprocessing_params': postprocessing_params
+                            }, file)
             # file.close()
             
             if db.writejob(molecule = name, 
-                    basis = basis, 
-                    shots = shots, 
-                    layers = layers, 
-                    job = jobid, 
-                    active_space = active_space,
-                    overhead = overhead,
-                    depth = depth,
-                    two_qubit_depth=two_qubit_depth,
-                    qubit_count = n_qubits,
-                    optimization_level = optimization_level,
-                    layout = pattern,
-                    device = device,
-                    cuts = sum([cut[1] for cut in cuts]),
-                    lowest_cost = lowest_cost, 
-                    alpha_depth = depth_alpha,
-                    beta_depth = depth_beta, 
-                    alpha_qubit_count = n_qubits_alpha,
-                    beta_qubit_count = n_qubits_beta,
-                    alpha_two_qubit_count = two_qubit_depth_alpha,
-                    beta_two_qubit_count = two_qubit_depth_beta
-                    ):
-                db.commit()
+                           basis = basis, 
+                           shots = shots, 
+                           layers = layers, 
+                           job = jobid, 
+                           active_space = active_space,
+                           overhead = overhead,
+                           depth = depth,
+                           two_qubit_depth=two_qubit_depth,
+                           qubit_count = n_qubits,
+                           optimization_level = optimization_level,
+                           layout = pattern,
+                           device = self.backend,
+                           cuts = sum([cut[1] for cut in cuts]),
+                           lowest_cost = lowest_cost, 
+                           alpha_depth = depth_alpha,
+                           beta_depth = depth_beta, 
+                           alpha_qubit_count = n_qubits_alpha,
+                           beta_qubit_count = n_qubits_beta,
+                           alpha_two_qubit_count = two_qubit_depth_alpha,
+                           beta_two_qubit_count = two_qubit_depth_beta
+                ): db.commit()
             else:
                 print("Something went wrong. Aborting; changes not commited.")
         else:
@@ -194,21 +202,23 @@ class ExperimentManager:
             # file.close()
 
             if db.writejob(molecule = name, 
-                        basis = basis, 
-                        shots = shots, 
-                        layers = layers, 
-                        job = jobid, 
-                        active_space = active_space,
-                        depth = depth,
-                        two_qubit_depth=two_qubit_depth,
-                        qubit_count = n_qubits,
-                        optimization_level = optimization_level,
-                        layout = pattern,
-                        device = device):
-                db.commit()
+                           basis = basis, 
+                           shots = shots, 
+                           layers = layers, 
+                           job = jobid, 
+                           active_space = active_space,
+                           depth = depth,
+                           two_qubit_depth=two_qubit_depth,
+                           qubit_count = n_qubits,
+                           optimization_level = optimization_level,
+                           layout = pattern,
+                           device = self.backend
+                          ): db.commit()
             else:
                 print("Something went wrong. Aborting; changes not commited.")
-        db.disconnect()    
+                
+        db.disconnect()
+        
         return jobid
     
     def get_job(self, jobid):
