@@ -237,7 +237,7 @@ class Write_SQL:
             if type(job) == dict:
                 tempjob = job[0]
             
-            pid = time.time()
+            pid = hex(hash(time.time()))
             cursor.execute("INSERT INTO ProcessedResult VALUES (?, ?, ?, ?, ?, ?);",
                             [pid, tempjob, iterations, batches, samples_per_batch, max_davidson_cycles])
             return pid
@@ -391,7 +391,7 @@ class Write_SQL:
             info = {}
             cursor.execute("""SELECT molecule, shots, layers, device, active_space_lower, active_space_upper, depth, 
                 qubit_count, two_qubit_depth, optimization_level, layout, distributed, basis
-                FROM Job, MoleculeBasis WHERE job = ? and molecule = name;""", [job])
+                FROM Job, MoleculeBasis WHERE job = ? and molecule = mid;""", [job])
             
             result = cursor.fetchone()
             if result is None:
@@ -610,7 +610,7 @@ class Write_SQL:
                         cursor.execute("SELECT * FROM ProcessedResult WHERE pid = ?;", [result[0]])
                         duplicateresult = cursor.fetchone()
                         if duplicateresult is not None and duplicateresult != result:
-                            result[0] = time.time()
+                            result[0] = hex(hash(time.time()))
                         if duplicateresult != result:
                             print("Inserting result")
                             cursor.execute("INSERT INTO ProcessedResult VALUES (?, ?, ?, ?, ?, ?);", [r for r in result])

@@ -287,6 +287,7 @@ class ExperimentManager:
                             json.dump(job1_results, file, cls=RuntimeEncoder)
                     else:
                         print(f'Job {jobid[0]} and/or {jobid[1]} not finished running. Please come back later for the results.')
+                        job_results = None
                     
                 else:
                     job = service.job(jobid)
@@ -297,6 +298,7 @@ class ExperimentManager:
                             json.dump(job_results, file, cls=RuntimeEncoder)
                     else:
                         print(f'Job {jobid} not finished running. Please come back later for the results.')
+                        job_results = None
             
             except Exception as e:
                print(e)
