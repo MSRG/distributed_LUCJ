@@ -90,6 +90,7 @@ class ExperimentManager:
                 spin_sq = params['spin_sq'],
                 charge = params['charge'],
                 n_froz = params['n_froz'],
+                backend = self.backend,
                 device = self.backend,
                 active_space = active_space_rng,
                 optimization_level= optimization_level,
@@ -173,7 +174,7 @@ class ExperimentManager:
                            qubit_count = n_qubits,
                            optimization_level = optimization_level,
                            layout = pattern,
-                           device = self.backend,
+                           device = qc.backend_name,
                            cuts = sum([cut[1] for cut in cuts]),
                            lowest_cost = lowest_cost, 
                            alpha_depth = depth_alpha,
@@ -211,7 +212,7 @@ class ExperimentManager:
                            qubit_count = n_qubits,
                            optimization_level = optimization_level,
                            layout = pattern,
-                           device = self.backend
+                           device = qc.backend_name
                           ): db.commit()
             else:
                 print("Something went wrong. Aborting; changes not commited.")
@@ -225,9 +226,8 @@ class ExperimentManager:
         db.connect(self.db_path)
         
         job_data = db.getjobinfo(jobid)
-        db.disconnect()
         
-        path = os.getcwd()
+        # path = os.getcwd()
         
         service = QiskitRuntimeService(
             channel=self.channel,
@@ -236,7 +236,7 @@ class ExperimentManager:
         # Check if query was executed successfully
         if isinstance(job_data, bool):
             print('Job does not exist')
-        
+            db.disconnect()
             return False
         
         print(job_data)
@@ -245,17 +245,10 @@ class ExperimentManager:
         distributed = job_data['jobinfo']['distributed']
         
         if distributed:
-            path = f'{path}/LO/raw/'
-            
-            result = db.raw_sql_query(f'''SELECT * FROM job0, job1 
-                                          FROM DistributedJob 
-                                          WHERE job0 = {jobid}''')
-                                          
-            jobid = {0 : result[0],
-                     1 : result[1]}
+            path = 'results/LO/raw'
 
         else:
-            path = f'{path}/SingleQPU/raw/'
+            path = 'results/SingleQPU/raw'
         
         # Check if the raw results of the job have been saved. If not, save
         # them, otherwise, load them. Perform SQL query to get job meta data
@@ -263,33 +256,48 @@ class ExperimentManager:
         if not os.path.isfile(f'{path}/{jobid}_raw.json'):
             try:
                 if distributed:
-                    job0_results = service.job(jobid[0]).result()
-                    job1_results = service.job(jobid[1]).result()
-
-
-                    job_results = {0 : job0_results,
-                                   1 : job1_results}
+                    jobid = {0 : job_data['jobinfo']['job0'],
+                            1 : job_data['jobinfo']['job1']}
                     
-                    with open(f'{path}/{jobid[0]}_raw.json', "w") as file:
-                        json.dump(job0_results, file, cls=RuntimeEncoder)
+                    job0 = service.job(jobid[0])
+                    job1 = service.job(jobid[1])
+
+                    if job0.done() and job1.done():
+                        job0_results = job0.result()
+                        job1_results = job1.result()
+
+
+                        job_results = {0 : job0_results,
+                                    1 : job1_results}
                         
-                    with open(f'{path}/{jobid[1]}_raw.json', "w") as file:
-                        json.dump(job1_results, file, cls=RuntimeEncoder)
+                        with open(f'{path}/{jobid[0]}_raw.json', "w") as file:
+                            json.dump(job0_results, file, cls=RuntimeEncoder)
+                            
+                        with open(f'{path}/{jobid[1]}_raw.json', "w") as file:
+                            json.dump(job1_results, file, cls=RuntimeEncoder)
+                    else:
+                        print(f'Job {jobid[0]} and/or {jobid[1]} not finished running. Please come back later for the results.')
                     
                 else:
-                    job_results = service.job(jobid).result()
-                    
-                    with open(f'{path}/{jobid}_raw.json', "w") as file:
-                        json.dump(job_results, file, cls=RuntimeEncoder)
+                    job = service.job(jobid)
+                    if job.done():
+                        job_results = job.result()
+                        
+                        with open(f'{path}/{jobid}_raw.json', "w") as file:
+                            json.dump(job_results, file, cls=RuntimeEncoder)
+                    else:
+                        print(f'Job {jobid} not finished running. Please come back later for the results.')
             
             except Exception as e:
                print(e)
+               db.disconnect()
                return False
-           
-            
         else:
             try:
                 if distributed:
+                    jobid = {0 : job_data['jobinfo']['job0'],
+                                1 : job_data['jobinfo']['job1']}
+                    
                     with open(f'{path}/{jobid[0]}_raw.json' "r") as file:
                         result0 = json.load(file, cls=RuntimeDecoder)
                         
@@ -304,8 +312,9 @@ class ExperimentManager:
                         job_results = json.load(file, cls=RuntimeDecoder)
                         
             except Exception as e:
-               print(e)
-               return False
+                print(e)
+                db.disconnect()
+                return False
            
         if distributed:
             a_res = job_results[0]
@@ -322,7 +331,8 @@ class ExperimentManager:
         else:
             pub_result = job_results[0]
             counts = pub_result.data.meas.get_counts()
-            
+        
+        db.disconnect()
         return job_data, job_results, counts
 
 

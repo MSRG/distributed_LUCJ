@@ -433,10 +433,12 @@ class LUCJ:
                 self.backend = backend
                 self.backend_name = backend.name
             else:
+                service = QiskitRuntimeService(channel=self.channel,instance=self.instance)
                 try:
                     backend = service.backend(self.backend_name)
+                    self.backend = backend
                 except Exception as e:
-                   print('Invalid backend')
+                   print(f'Invalid backend: {self.backend_name}')
                    return False
         
         # FIX GMJ 4/18/25: Fix this later so that self.num_orbitals < x is this and > x doesn't allow heavy-hex topology
@@ -445,12 +447,8 @@ class LUCJ:
 
         if self.distributed:
             # Transpile
-            if self.pattern == 'alltoall':
-                a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=spin_a_layout)
-                b_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=spin_b_layout)
-            else:
-                a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=spin_a_layout)
-                b_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=spin_b_layout)
+            a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=spin_a_layout)
+            b_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=spin_b_layout)
 
             a_pass_manager.pre_init = ffsim.qiskit.PRE_INIT
             b_pass_manager.pre_init = ffsim.qiskit.PRE_INIT
