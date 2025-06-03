@@ -8,7 +8,7 @@ Created on Fri May 30 14:13:24 2025
 """
 
 import json
-import datetime
+# import datetime
 import re
 import os
 import jax
@@ -245,7 +245,7 @@ class ExperimentManager:
         db = Write_SQL()
         db.connect(self.db_path)
         
-        job_data = db.getjobinfo(jobid)
+        job_data = db.getjobinfofull(jobid)
         db.disconnect()
         
         # path = os.getcwd()
@@ -459,14 +459,7 @@ class ExperimentManager:
                 
             finally:
                 pass
-        
-        # print(type(counts))
-        # print(type(e_hist))
-        # print(type(s_hist))
-        # print(type(occupancy_hist))
-        
-        # return counts, e_hist, s_hist, occupancy_hist
-        
+
         # Now we must save these results
         db = Write_SQL()
         db.connect(self.db_path)
@@ -514,8 +507,6 @@ class ExperimentManager:
             results = json.load(file)
             
         return pid_data, results
-    
-
     
 
 if __name__ == '__main__':
