@@ -246,7 +246,6 @@ class ExperimentManager:
         
         if distributed:
             path = 'results/LO/raw'
-
         else:
             path = 'results/SingleQPU/raw'
         
