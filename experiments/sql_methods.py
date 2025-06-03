@@ -2,13 +2,12 @@ from datetime import date, datetime
 import pandas as pd
 import sqlite3 as sql
 import time
+import shutil
+import os
 
 class Write_SQL:
 
     def __init__(self) -> None:
-        """Initialize this VetClinic instance, with no database connection
-        yet.
-        """
         self.connection = None
 
     def raw_sql_query(self, sql):
@@ -26,8 +25,7 @@ class Write_SQL:
 
     def connect(self, dbname: str) -> bool:
         """Establish a connection to the database <dbname>, and assign it to the
-        instance attribute <connection>. In addition, set the search path
-        to LUCJ.
+        instance attribute <connection>.
 
         Return True if the connection was made successfully, False otherwise.
         I.e., do NOT throw an error if making the connection fails.
@@ -145,6 +143,14 @@ class Write_SQL:
     def commit(self):
         try:
             self.connection.commit()
+            return True
+        except Exception as e:
+            print(e)
+            return False
+    
+    def rollback(self):
+        try:
+            self.connection.rollback()
             return True
         except Exception as e:
             print(e)
@@ -282,7 +288,7 @@ class Write_SQL:
         finally:
             cursor.close()
 
-    def getjobinfo(self, job: str | dict):
+    def getjobinfofull(self, job: str | dict):
         try:
             cursor = self.connection.cursor()
             info = {}
@@ -321,8 +327,8 @@ class Write_SQL:
                 FROM ProcessedResult WHERE job = ?;""", [job0])
 
                 result = cursor.fetchall()
+                results = []
                 if len(result) > 0:
-                    results = []
                     for item in result:
                         results.append({
                             'pid': result[0],
@@ -331,7 +337,7 @@ class Write_SQL:
                             'samples_per_batch': result[3],
                             'max_davidson_cycles': result[4]
                         })
-                    info['results'] = results
+                info['results'] = results
             else:
                 cursor.execute("""SELECT molecule, shots, layers, device, active_space_lower, active_space_upper, depth, 
                                qubit_count, two_qubit_depth, optimization_level, layout, distributed
@@ -361,8 +367,8 @@ class Write_SQL:
                 FROM ProcessedResult WHERE job = ?;""", [job])
 
                 result = cursor.fetchall()
+                results = []
                 if len(result) > 0:
-                    results = []
                     for item in result:
                         results.append({
                             'pid': result[0],
@@ -371,7 +377,7 @@ class Write_SQL:
                             'samples_per_batch': result[3],
                             'max_davidson_cycles': result[4]
                         })
-                    info['results'] = results
+                info['results'] = results
             return info
         except Exception as e:
             print(e)
@@ -379,7 +385,64 @@ class Write_SQL:
         finally:
             cursor.close()
 
-    
+    def getjobinfo(self, job: str):
+        try:
+            cursor = self.connection.cursor()
+            info = {}
+            cursor.execute("""SELECT molecule, shots, layers, device, active_space_lower, active_space_upper, depth, 
+                qubit_count, two_qubit_depth, optimization_level, layout, distributed, basis
+                FROM Job, MoleculeBasis WHERE job = ? and molecule = name;""", [job])
+            
+            result = cursor.fetchone()
+            if result is None:
+                print("Job not found in database.")
+                return False
+
+            info = {
+                'molecule': result[0],
+                'basis': result[12],
+                'shots': result[1],
+                'layers': result[2],
+                'device': result[3],
+                'active_space_lower': result[4],
+                'active_space_upper': result[5],
+                'depth': result[6],
+                'qubit_count': result[7],
+                'two_qubit_depth': result[8],
+                'optimization_level': result[9],
+                'layout': result[10],
+                'distributed' : result[11]
+            }
+            
+
+            if info['distributed']:
+                cursor.execute("""SELECT job1, overhead, cuts, lowest_cost, alpha_depth, beta_depth, alpha_qubit_count, 
+                               beta_qubit_count, alpha_two_qubit_depth, beta_two_qubit_depth
+                               FROM DistributedJob WHERE job0 = ?;""", [job])
+                
+                result = cursor.fetchone()
+                if result is None:
+                    print("Job incorrectly saved; distributed tag true with no associated job in DistributedJob table.")
+                    return False
+                
+                info['job0'] = job
+                info['job1'] = result[0]
+                info['overhead'] = result[1]
+                info['cuts'] = result[2]
+                info['lowest_cost'] = result[3]
+                info['alpha_depth'] = result[4]
+                info['beta_depth'] = result[5]
+                info['alpha_qubit_count'] = result[6]
+                info['beta_qubit_count'] = result[7]
+                info['alpha_two_qubit_depth'] = result[8]
+                info['beta_two_qubit_depth'] = result[9]
+            return info
+        except Exception as e:
+            print(e)
+            return False
+        finally:
+            cursor.close()
+
     def initialize(self, dbname: str):
         try:
             # Open connection
@@ -420,6 +483,151 @@ class Write_SQL:
             return True
         except Exception as e:
             print(e)
+            return False
+        finally:
+            cursor.close()
+
+    def mergedatabases(self, dbnames: list[str], merged: str):
+        '''
+        Merge all of the databases in <dbnames> into the file <merged>
+        Key priority will be given to the first item in <dbnames> (index 0)
+        
+        Precondition: No duplicate jobids across databases (jobid is unique).
+                        <merged> is not one of the filenames in <dbnames>
+
+        Primary key conflicts will be resolved in all tables except for Job and DistributedJob.
+        '''
+        # self.commit()?
+
+        self.disconnect()
+
+        if len(dbnames) < 1:
+            print("Empty list given for dbnames.")
+            return False
+
+        # Copy over first database
+        if os.path.isfile(merged):
+            print(f"File {merged} already exists. Aborting to prevent rewriting. Please delete {merged} and try again if you wish to overwrite.")
+            return False
+        shutil.copy(dbnames[0], merged)
+
+        if len(dbnames) < 2:
+            print("Not enough databases to merge. Returning without making changes.")
+            return True
+        
+        # Connect to new database
+        if not self.connect(merged):
+            print(f"Could not connect to database {merged}")
+            return False
+        try:
+            cursor = self.connection.cursor()
+
+            # Copy data from each database over
+            for dbname in dbnames[1:]:
+                print(f"Checking through database {dbname}")
+                try:
+                    if not os.path.isfile(dbname):
+                        print(f"File {dbname} not found. Skipping in merge.")
+                        continue
+                    
+                    # Get all values from current database
+                    print(f"Getting all values")
+                    tempcursor = sql.connect(dbname).cursor()
+
+                    tempcursor.execute("SELECT * FROM ProcessedResult;")
+                    processed = [list(item) for item in tempcursor.fetchall()]
+
+                    tempcursor.execute("SELECT * FROM DistributedJob;")
+                    distributed = [list(item) for item in tempcursor.fetchall()]
+
+                    tempcursor.execute("SELECT * FROM Job;")
+                    jobs = [list(item) for item in tempcursor.fetchall()]
+
+                    tempcursor.execute("SELECT * FROM MoleculeBasis;")
+                    basis = [list(item) for item in tempcursor.fetchall()]
+
+                    tempcursor.execute("SELECT * FROM Molecule;")
+                    molecule = [list(item) for item in tempcursor.fetchall()]
+
+                    for mol in molecule:
+                        print(f"Checking molecule {mol[0]}")
+                        cursor.execute("SELECT * FROM Molecule WHERE name = ?;", [mol[0]])
+                        duplicatemol = cursor.fetchone()
+                        if duplicatemol is not None and list(duplicatemol) != mol:
+                            print(f"Conflicting files for molecule {mol[0]}: {mol[1]} and {duplicatemol[1]}. Aborting.")
+                            os.remove(merged)
+                            return False
+                        if duplicatemol is None:
+                            print("Inserting molecule")
+                            cursor.execute("INSERT INTO Molecule VALUES (?, ?);", [m for m in mol])
+                    
+                    for base in basis:
+                        print(f"Checking {base[1]} in {base[2]} basis")
+                        cursor.execute("SELECT * FROM MoleculeBasis WHERE name = ? and basis = ?;", [base[1], base[2]])
+                        duplicatebase = cursor.fetchone()
+                        if duplicatebase is not None and list(duplicatebase) != base:
+                            if duplicatebase[3] == base[3]:
+                                # Same MoleculeBasis entry, different primary keys
+                                for job in jobs:
+                                    if job[1] == base[0]:
+                                        job[1] = duplicatebase[0]
+                                base[0] = duplicatebase[0]
+                            else:
+                                print(f"Conflicting values for {base[1]} in the {base[2]} basis; given entries {base[3]} and {duplicatebase[3]}")
+                                os.remove(merged)
+                                return False
+                        elif duplicatebase is None:
+                            # Molecule basis not in database yet
+                            cursor.execute("SELECT * FROM MoleculeBasis WHERE mid = ?;", [base[0]])
+                            duplicatebase = cursor.fetchone()
+                            if duplicatebase is not None:
+                                # Conflicting mids
+                                cursor.execute("SELECT max(mid) FROM MoleculeBasis;")
+                                newmid = cursor.fethcone()
+                                if newmid is None:
+                                    print(f"Error finding new mid from MoleculeBasis")
+                                    os.remove(merged)
+                                    return False
+                                
+                                for job in jobs:
+                                    if job[1] == base[0]:
+                                        job[1] = newmid + 1
+                                base[0] = newmid + 1
+                        if list(duplicatebase) != base:
+                            print("Inserting into db")
+                            cursor.execute("INSERT INTO MoleculeBasis VALUES (?, ?, ?, ?);", [b for b in base])
+
+                    for job in jobs:
+                        print(f"Inserting job {job[0]} into db")
+                        cursor.execute("INSERT INTO Job VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", [j for j in job])
+
+                    for dist in distributed:
+                        print(f"Inserting distributed job {dist[0]} into db")
+                        cursor.execute("INSERT INTO DistributedJob VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", [d for d in dist])
+
+                    for result in processed:
+                        print(f"Checking result {result[0]}")
+                        cursor.execute("SELECT * FROM ProcessedResult WHERE pid = ?;", [result[0]])
+                        duplicateresult = cursor.fetchone()
+                        if duplicateresult is not None and duplicateresult != result:
+                            result[0] = time.time()
+                        if duplicateresult != result:
+                            print("Inserting result")
+                            cursor.execute("INSERT INTO ProcessedResult VALUES (?, ?, ?, ?, ?, ?);", [r for r in result])
+                
+                except Exception as e:
+                    print("Exception when running temporary cursor")
+                    print(e)
+                    os.remove(merged)
+                    return False
+                finally:
+                    tempcursor.close()
+            self.commit()
+            return True
+        except Exception as e:
+            print("Exception found outside of dbnames loop")
+            print(e)
+            os.remove(merged)
             return False
         finally:
             cursor.close()
