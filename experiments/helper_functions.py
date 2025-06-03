@@ -41,7 +41,16 @@ class ExperimentManager:
         self.instance = instance
         self.channel = channel
         self.backend_name = backend_name
-
+        
+    def _try_write(self):
+        raise NotImplementedError
+    
+    def get_experiments_df(self):
+        raise NotImplementedError
+    
+    def get_jobs_df(self):
+        raise NotImplementedError
+    
     def populate_db(self):
         db = Write_SQL()  
         
@@ -249,11 +258,11 @@ class ExperimentManager:
             print('Job does not exist')
             db.disconnect()
             return False
-        
-        print(job_data)
+        job_data = job_data['jobinfo']
+        # print(job_data)
         
         # Check if distributed job and find relevant path
-        distributed = job_data['jobinfo']['distributed']
+        distributed = job_data['distributed']
         
         if distributed:
             path = 'results/LO/raw'
@@ -349,7 +358,7 @@ class ExperimentManager:
     def post_process(self, jobid, params):
         job_data, job_results, counts = self.get_job(jobid)
     
-        job_data = job_data['jobinfo']
+        # job_data = job_data['jobinfo']
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
         
@@ -456,7 +465,14 @@ class ExperimentManager:
                 
             finally:
                 pass
-            
+        
+        # print(type(counts))
+        # print(type(e_hist))
+        # print(type(s_hist))
+        # print(type(occupancy_hist))
+        
+        # return counts, e_hist, s_hist, occupancy_hist
+        
         # Now we must save these results
         db = Write_SQL()
         db.connect(self.db_path)
@@ -472,23 +488,27 @@ class ExperimentManager:
         
         # Save final results
         with open(f'./results/{path}/results/{pid}_result.json', "w") as file:
-            json.dump({'counts' : counts,
-                       'e_hist' : e_hist,
-                       's_hist' : s_hist,
-                       'occupancy_hist' : occupancy_hist},
-                      file)
+            occupancy_hist = [o.tolist() for o in occupancy_hist]
+            final_result = {'counts' : counts,
+                      'e_hist' : e_hist.tolist(),
+                      's_hist' : s_hist.tolist(),
+                      'occupancy_hist' : occupancy_hist}
+            
+            json.dump(final_result, file)
         
         return pid
-    
+
+
     def get_post_process(self, pid):
         db = Write_SQL()
         db.connect(self.db_path)
         
-        pid_data = db.raw_sql_query(f'SELECT * FROM ProcessedResult WHERE pid={pid}')[0]
+        pid_data = db.raw_sql_query(f"SELECT * FROM ProcessedResult WHERE pid = '{pid}';")
+        print(pid_data)
         jobid = pid_data[1]
         
-        distributed = db.raw_sql_query(f'SELECT distributed FROM Job WHERE jobid={jobid}')[0]
-        
+        distributed = db.raw_sql_query(f"SELECT distributed FROM Job WHERE job='{jobid}';")[0]
+        print(distributed)
         db.disconnect()
         
         if distributed:
@@ -500,6 +520,8 @@ class ExperimentManager:
             results = json.load(file)
             
         return pid_data, results
+    
+
     
 
 if __name__ == '__main__':
