@@ -491,11 +491,11 @@ class ExperimentManager:
         db.connect(self.db_path)
         
         pid_data = db.raw_sql_query(f"SELECT * FROM ProcessedResult WHERE pid = '{pid}';")
-        print(pid_data)
+        
         jobid = pid_data[1]
         
         distributed = db.raw_sql_query(f"SELECT distributed FROM Job WHERE job='{jobid}';")[0]
-        print(distributed)
+        
         db.disconnect()
         
         if distributed:
