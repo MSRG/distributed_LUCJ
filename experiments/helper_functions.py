@@ -34,13 +34,13 @@ from sql_methods import Write_SQL
 
 class ExperimentManager:
     def __init__(self, db_path,
-                 backend = 'default',
+                 backend_name = 'default',
                  channel='ibm_quantum',
                  instance='pinq-quebec-hub/univ-toronto/pr-hans-arno-jac'):
         self.db_path = db_path
         self.instance = instance
         self.channel = channel
-        self.backend = backend
+        self.backend_name = backend_name
 
     def populate_db(self):
         db = Write_SQL()  
@@ -68,10 +68,21 @@ class ExperimentManager:
 
         return result
 
-    def send_job(self, molecule, basis, layers=1, shots=1000, distributed=False, optimization_level=3, pattern='heavyhex'):
+    def send_job(self, molecule, basis, layers=1, shots=1000, distributed=False, optimization_level=3, pattern='heavyhex',
+                 device=None):
         db = Write_SQL()
         db.connect(self.db_path)
-
+        
+        if device is None:
+            if self.backend_name == 'default':
+                device = 'real'
+            elif self.backend_name == 'fake':
+                device = 'fake'
+            elif self.backend_name == 'statevector':
+                device = 'statevector'
+        
+        basis = basis.upper()
+    
         key, name, basis, entry = db.readbasis(molecule, basis)[0]
         name, file = db.readmolecule(name)[0]
 
@@ -90,15 +101,15 @@ class ExperimentManager:
                 spin_sq = params['spin_sq'],
                 charge = params['charge'],
                 n_froz = params['n_froz'],
-                backend = self.backend,
-                device = self.backend,
+                device = device,
+                backend_name = self.backend_name,
                 active_space = active_space_rng,
                 optimization_level= optimization_level,
                 pattern = pattern,
                 instance = self.instance,
                 distributed = distributed,
-                open_shell=open_shell,
-                channel=self.channel)
+                open_shell = open_shell,
+                channel = self.channel)
         
         # Get raw circuit to extract meta data
         circuit = qc.circuitsetup()
@@ -228,7 +239,7 @@ class ExperimentManager:
         job_data = db.getjobinfo(jobid)
         
         # path = os.getcwd()
-        
+
         service = QiskitRuntimeService(
             channel=self.channel,
             instance=self.instance)
@@ -338,6 +349,7 @@ class ExperimentManager:
     def post_process(self, jobid, params):
         job_data, job_results, counts = self.get_job(jobid)
     
+        job_data = job_data['jobinfo']
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
         
@@ -346,16 +358,17 @@ class ExperimentManager:
             path = 'LO'
         else:
             path = 'SingleQPU'
-            
-        meta = json.load(f'results/{path}/metadata/{jobid}_meta.json')
         
-        num_elec_a = meta['postprocessing_params']['num_elec_a']
-        num_elec_b = meta['postprocessing_params']['num_elec_b']
-        hcore = meta['postprocessing_params']['hcore']
-        eri = meta['postprocessing_params']['eri']
-        open_shell = meta['postprocessing_params']['open_shell']
-        spin_sq = meta['postprocessing_params']['spin_sq']
-        nuclear_repulsion_energy = meta['postprocessing_params']['nuclear_repulsion_energy']
+        with open(f'./results/{path}/metadata/{jobid}_meta.json') as f:
+            meta = json.load(f)
+        
+        num_elec_a = int(np.array(meta['postprocessing_params']['num_elec_a']))
+        num_elec_b = int(np.array(meta['postprocessing_params']['num_elec_b']))
+        hcore = np.array(meta['postprocessing_params']['hcore'])
+        eri = np.array(meta['postprocessing_params']['eri'])
+        open_shell = bool(meta['postprocessing_params']['open_shell'])
+        spin_sq = int(meta['postprocessing_params']['spin_sq'])
+        nuclear_repulsion_energy = float(meta['postprocessing_params']['nuclear_repulsion_energy'])
         
         # Extract counts within post_processing loop
         if distributed:
@@ -449,7 +462,7 @@ class ExperimentManager:
         db.connect(self.db_path)
         
         pid = db.writeresultprocessed(jobid, 
-                                      params['itterations'],
+                                      params['iterations'],
                                       params['batches'], 
                                       params['samples'], 
                                       params['davidson'])
@@ -458,7 +471,7 @@ class ExperimentManager:
         db.disconnect()
         
         # Save final results
-        with open(f'{path}/results/{pid}_result.json' "w") as file:
+        with open(f'./results/{path}/results/{pid}_result.json', "w") as file:
             json.dump({'counts' : counts,
                        'e_hist' : e_hist,
                        's_hist' : s_hist,
@@ -479,11 +492,11 @@ class ExperimentManager:
         db.disconnect()
         
         if distributed:
-            path = './LO'
+            path = './results/LO'
         else:
-            path = './SingleQPU'
+            path = './results/SingleQPU'
         
-        with open(f'{path}/results/{pid}_result.json' "r") as file:
+        with open(f'{path}/results/{pid}_result.json', "r") as file:
             results = json.load(file)
             
         return pid_data, results

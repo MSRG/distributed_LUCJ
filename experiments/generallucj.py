@@ -35,8 +35,13 @@ from qiskit_addon_cutting import cut_wires, expand_observables, partition_proble
 from qiskit.quantum_info import SparsePauliOp
 
 class LUCJ:
-    def __init__(self,structure, basisset, sym, n_froz = 0, active_space=None, n_electrons = None, n_orbitals=None, open_shell = False, spin_sq = 0, charge=0, pattern = 'heavyhex', layers = 1, save_molden = False, device = 'statevector', shots = 10_000 , optimization_level = 3, channel='ibm_quantum', instance='ibm-q/open/main', basis_gates = 'real', distributed=False,
-                 backend='default'):
+    def __init__(self, structure, basisset, sym, n_froz = 0, active_space=None, 
+                 n_electrons = None, n_orbitals=None, open_shell = False, 
+                 spin_sq = 0, charge=0, pattern = 'heavyhex', layers = 1, 
+                 save_molden = False, device = 'statevector', shots = 10_000, 
+                 optimization_level = 3, channel='ibm_quantum',
+                 instance='ibm-q/open/main', basis_gates = 'real', 
+                 distributed=False, backend_name='default'):
         """
         Initialize PySCF, ffsim, and Qiskit parameters
         
@@ -117,7 +122,7 @@ class LUCJ:
         self.channel=channel
         self.instance=instance
         self.distributed=distributed
-        self.backend_name = backend
+        self.backend_name = backend_name
 
     def toJSON(self): 
         return {
@@ -261,9 +266,11 @@ class LUCJ:
         if self.pattern=='heavyhex':
             # Heavy-hex interaction
             alpha_beta_indices = [(p, p) for p in range(0, num_orbitals, 4)]
+            
         elif self.pattern=='alltoall':
             # Local operations interation
             alpha_beta_indices = [(p, p) for p in range(0, num_orbitals)]
+            
         else:
             # Custom
             alpha_beta_indices = [(p, p) for p in range(0, num_orbitals, self.pattern)]
@@ -276,6 +283,7 @@ class LUCJ:
                 n_reps=n_reps,
                 interaction_pairs=(alpha_alpha_indices, alpha_beta_indices, beta_beta_indices),
             )
+            
         else:
             ucj_op = ffsim.UCJOpSpinBalanced.from_t_amplitudes(
                 t2=t2,
@@ -308,7 +316,7 @@ class LUCJ:
         self.num_qubits = circuit.num_qubits
         return circuit
 
-    def heavy_hex_layout(self,cm,norbs):
+    def heavy_hex_layout(self, cm, norbs):
         '''
         Maps to 127 heavy-hex device automatically given the number of orbitals
     
@@ -419,31 +427,51 @@ class LUCJ:
         '''
         # Set the device backend
         if self.device == 'statevector':
-            self.backend_name='statevector'
+            print('Statevector Backend')
+            self.backend_name = 'statevector'
             return circuit    
+        
         elif self.device == 'fake':
+            print('Fake (ibm_quebec) Backend')
             backend = FakeQuebec()
             backend = AerSimulator.from_backend(backend)
-            self.backend_name='fake'
+            self.backend_name = 'fake'
             self.backend = backend
+            
         else:
-            if self.backend_name == 'default':
-                service = QiskitRuntimeService(channel=self.channel,instance=self.instance)
-                backend = service.least_busy(operational=True, simulator=False, min_num_qubits=127)
+            service = QiskitRuntimeService(channel=self.channel,
+                                           instance=self.instance)
+            
+            if self.device == 'real' and self.backend_name == 'default':
+                #print('Default Backend')
+                
+                backend = service.least_busy(operational=True, 
+                                             simulator=False, 
+                                             min_num_qubits=127)
                 self.backend = backend
                 self.backend_name = backend.name
+                
+                print(f'Default ({self.backend_name}) Backend')
+                
             else:
                 service = QiskitRuntimeService(channel=self.channel,instance=self.instance)
                 try:
-                    backend = service.backend(self.backend_name)
+                    
+                    backend = service.backend(self.backend_name, 
+                                              instance=self.instance)
                     self.backend = backend
+                    self.backend_name = backend.name
+                    
+                    print(f'Specific ({self.backend_name}) Backend')
+                    
                 except Exception as e:
-                   print(f'Invalid backend: {self.backend_name}')
+                   print(f'Invalid Backend: {self.backend_name}')
                    return False
         
         # FIX GMJ 4/18/25: Fix this later so that self.num_orbitals < x is this and > x doesn't allow heavy-hex topology
-        spin_a_layout, spin_b_layout = self.heavy_hex_layout(self.backend.coupling_map,self.num_orbitals)
+        spin_a_layout, spin_b_layout = self.heavy_hex_layout(self.backend.coupling_map, self.num_orbitals)
         initial_layout = spin_a_layout + spin_b_layout
+        
 
         if self.distributed:
             # Transpile
@@ -460,9 +488,12 @@ class LUCJ:
             }
             # print(f"Gate counts (w/ pre-init passes): {[isa_circuit.count_ops() for isa_circuit in isa_subexperiments.values()]}")
             return isa_subexperiments
+        
         else:
             # Transpile
-            pass_manager = generate_preset_pass_manager(backend=self.backend,optimization_level=self.optimization_level,initial_layout=initial_layout)
+            pass_manager = generate_preset_pass_manager(backend=self.backend, 
+                                                        optimization_level=self.optimization_level,
+                                                        initial_layout=initial_layout)
             # with PRE_INIT passes
             # We will use the circuit generated by this pass manager for hardware execution
             pass_manager.pre_init = ffsim.qiskit.PRE_INIT
