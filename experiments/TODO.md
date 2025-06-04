@@ -24,43 +24,46 @@
 
 # GMJ TO-DO
 # To-Do list 
-- [ ] Code review, clean, and refactoring
+- [~] Code review, clean, and refactoring
+    - [ ] Fix layout (Eagle R3 and Heron R2 layouts)
 - [ ] Desired output output from runs:
-    - [ ] Circuit depth
-    - [ ] Number of qubits
-    - [ ] Number of two-qubit gates
-    - [ ] Two-qubit gate depth
-    - [ ] Sampling overhead
-    - [ ] Number of circuit cuts
-    - [ ] If lowest cost cut was found
-    - [ ] Basis set
-    - [ ] Layers
-    - [ ] Active space
-    - [ ] Frozen orbitals
-    - [ ] Charge
-    - [ ] Spin
-    - [ ] Shots
-    - [ ] Optimization level
-    - [ ] Device
-    - [ ] Symmetry
-    - [ ] Structure name
-    - [ ] Post-processing parameters
-        - [ ] iterations
-        - [ ] n_batches
-        - [ ] samples_per_batch
-        - [ ] max_davidson_cycles
-    - [ ] Energies history (e_hist)
-    - [ ] Spin history (s_hist)
-    - [ ] Occupation history (occupancy_hist)
-    - [ ] Distributed
-        - [ ]  Statistics about circuit alpha-circuit, beta-circuit, and total
+    - [x] Circuit depth
+    - [x] Number of qubits
+    - [x] Number of two-qubit gates
+    - [x] Two-qubit gate depth
+    - [x] Sampling overhead
+    - [x] Number of circuit cuts
+    - [x] If lowest cost cut was found
+    - [x] Basis set
+    - [x] Layers
+    - [x] Active space
+    - [x] Frozen orbitals
+    - [x] Charge
+    - [x] Spin
+    - [x] Shots
+    - [x] Optimization level
+    - [x] Device
+    - [x] Symmetry
+    - [x] Structure name
+    - [x] Post-processing parameters
+        - [x] iterations
+        - [x] n_batches
+        - [x] samples_per_batch
+        - [x] max_davidson_cycles
+    - [x] Energies history (e_hist)
+    - [x] Spin history (s_hist)
+    - [x] Occupation history (occupancy_hist)
+    - [x] Distributed
+        - [x]  Statistics about circuit alpha-circuit, beta-circuit, and total
     - [ ] Layout
-- [ ] Keep labels as CASSCF, CASCI, SCF, or FCI. No "exact energy"
-- [ ] Examples:
-    - [ ] Diatomics
-    - [ ] H-chains
-    - [ ] 
-
+    - [ ] Add the stats (if not added) Ibrahim would like
+- [ ] Classical CASCI vs. LUCJ
+- [ ] Examples for UTC:
+    - [ ] Benzene (STO-6G, cc-pVDZ, cc-pVTZ) 
+    - [ ] H26  (STO-6G, cc-pVDZ, cc-pVTZ) 
+    - [ ] N2 (STO-6G, cc-pVDZ, cc-pVTZ) 
+- [ ] Test qiskit's autolayout
+- [ ] Parallelize post processing step [https://qiskit.github.io/qiskit-addon-sqd/tutorials/01_chemistry_hamiltonian.html](https://qiskit.github.io/qiskit-addon-sqd/tutorials/01_chemistry_hamiltonian.html)
 Example on how to get circuit depth, gate counts, and two-qubit gate depth:
 ```python3
 print(isa_circuit.depth()): 325
