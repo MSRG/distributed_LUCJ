@@ -46,7 +46,7 @@ class ExperimentManager:
     def _try_write(self):
         raise NotImplementedError
     
-    def _query_table_df(self, tablename, index_col=None):
+    def _query_table_df(self, tablename, index_col=None, filters=None):
         db = Write_SQL()
         db.connect(self.db_path)
         df = db.df_from_table(tablename, index_col)
@@ -59,7 +59,7 @@ class ExperimentManager:
         # return df
         return df
     
-    def query_job_df(self, filt=None):
+    def query_job_df(self, filters=None):
         # db = Write_SQL()
         # db.connect(self.db_path)
         # query = db.raw_sql_query('SELECT * FROM Job;', num='*')
@@ -67,15 +67,15 @@ class ExperimentManager:
         
         db = Write_SQL()
         db.connect(self.db_path)
-        df = self._query_table_df('Job', index_col='job')
+        df = self._query_table_df('Job', index_col='job', filters=filters)
         db.disconnect()
         
         return df
     
-    def query_experiment_df(self, filt=None):
+    def query_experiment_df(self, filters=None):
         db = Write_SQL()
         db.connect(self.db_path)
-        df = self._query_table_df('ProcessedResult', index_col='pid')
+        df = self._query_table_df('ProcessedResult', index_col='pid', filters=filters)
         db.disconnect()
         
         return df
