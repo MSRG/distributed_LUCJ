@@ -4,6 +4,7 @@ import sqlite3 as sql
 import time
 import shutil
 import os
+import json
 
 class Write_SQL:
 
@@ -504,6 +505,22 @@ class Write_SQL:
 
             self.commit()
             return True
+        except Exception as e:
+            print(e)
+            return False
+        finally:
+            cursor.close()
+
+    def updategatecounts(self):
+        try: 
+            cursor = self.connection.cursor()
+            cursor.execute("SELECT job0 FROM DistributedJob;")
+            jobs = cursor.fetchall()
+            for job in jobs:
+                with open(f'results/LO/metadata/{job[0]}_meta.json', "r") as file:
+                    data = json.load(file)
+                cursor.execute("UPDATE DistributedJob SET cuts = ? WHERE job0 = ?;", [len(data['circuit_params']['cuts']), job[0]])
+            self.commit()
         except Exception as e:
             print(e)
             return False
