@@ -10,11 +10,18 @@ class Write_SQL:
     def __init__(self) -> None:
         self.connection = None
 
-    def raw_sql_query(self, sql):
+    def raw_sql_query(self, sql, num=1):
         try:
             cursor = self.connection.cursor()
             cursor.execute(sql)
-            result = cursor.fetchone()
+            if num == 1:
+                result = cursor.fetchone()
+                
+            elif isinstance(num, int):
+                result = cursor.fetchmany(num)
+                
+            elif num == '*':
+                result = cursor.fetchall()
         
             return result
             
@@ -23,6 +30,21 @@ class Write_SQL:
             return False
         finally: cursor.close()
 
+    def df_from_table(self, table_name, index_col=None, filters=None):
+        if filters is None:
+            return pd.read_sql_query(f'SELECT * FROM {table_name}', 
+                                     self.connection, index_col=index_col)
+        
+        else:
+            try:
+                df = pd.read_sql_query(f'SELECT * FROM {table_name} WHERE {filters}', 
+                                         self.connection,
+                                         index_col=index_col)
+                return df
+            except Exception as e:
+                print(f'Invalid Query | {e}')
+                return False
+            
     def connect(self, dbname: str) -> bool:
         """Establish a connection to the database <dbname>, and assign it to the
         instance attribute <connection>.
