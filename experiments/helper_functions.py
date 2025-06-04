@@ -46,11 +46,39 @@ class ExperimentManager:
     def _try_write(self):
         raise NotImplementedError
     
-    def get_experiments_df(self):
-        raise NotImplementedError
+    def _query_table_df(self, tablename, index_col=None):
+        db = Write_SQL()
+        db.connect(self.db_path)
+        df = db.df_from_table(tablename, index_col)
+        db.disconnect()
+        # db = Write_SQL()
+        # db.connect(self.db_path)
+        # df = db.df_from_table(tablename)
+        # db.disconnect()
+        
+        # return df
+        return df
     
-    def get_jobs_df(self):
-        raise NotImplementedError
+    def query_job_df(self, filt=None):
+        # db = Write_SQL()
+        # db.connect(self.db_path)
+        # query = db.raw_sql_query('SELECT * FROM Job;', num='*')
+        # db.disconnect()
+        
+        db = Write_SQL()
+        db.connect(self.db_path)
+        df = self._query_table_df('Job', index_col='job')
+        db.disconnect()
+        
+        return df
+    
+    def query_experiment_df(self, filt=None):
+        db = Write_SQL()
+        db.connect(self.db_path)
+        df = self._query_table_df('ProcessedResult', index_col='pid')
+        db.disconnect()
+        
+        return df
     
     def populate_db(self):
         db = Write_SQL()  
@@ -91,7 +119,7 @@ class ExperimentManager:
             elif self.backend_name == 'statevector':
                 device = 'statevector'
         
-        basis = basis.upper()
+        #basis = basis.upper()
     
         key, name, basis, entry = db.readbasis(molecule, basis)[0]
         name, file = db.readmolecule(name)[0]
@@ -521,10 +549,8 @@ class ExperimentManager:
         return pid_data, results
     
 def plot_results(norm_alg, dist_alg, res=True, classical=None):
-    
-    
     # basis1 = -230.668330415199
-    if classical is not None:
+    if classical is None:
         basis2 = -230.74673
         casscf = basis2
         # qUCCSD = -230.23
