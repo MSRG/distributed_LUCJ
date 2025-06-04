@@ -80,6 +80,14 @@ class ExperimentManager:
         
         return df
     
+    def query_molecule_df(self, filters=None):
+        db = Write_SQL()
+        db.connect(self.db_path)
+        df = self._query_table_df('MoleculeBasis', index_col='mid', filters=filters)
+        db.disconnect()
+        
+        return df
+    
     def populate_db(self):
         db = Write_SQL()  
         
@@ -583,11 +591,11 @@ def plot_results(norm_alg, dist_alg, res=True, classical=None):
     
     for i, v in enumerate(norm_alg):
         layers_si.append(i)
-        energy_si.append(np.average(eval(v)))
+        energy_si.append(np.average(eval(v)-1))
         
     for i, v in enumerate(dist_alg):
         layers_lo.append(i)
-        energy_lo.append(np.average(eval(v)))
+        energy_lo.append(np.average(eval(v)-1))
         
     
     main_fig.plot(layers_si, energy_si, '-o', label='Single QPU', 
