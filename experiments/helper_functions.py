@@ -9,7 +9,7 @@ Created on Fri May 30 14:13:24 2025
 """
 
 import json
-import datetime
+# import datetime
 import re
 import os
 import jax
@@ -42,7 +42,16 @@ class ExperimentManager:
         self.instance = instance
         self.channel = channel
         self.backend_name = backend_name
-
+        
+    def _try_write(self):
+        raise NotImplementedError
+    
+    def get_experiments_df(self):
+        raise NotImplementedError
+    
+    def get_jobs_df(self):
+        raise NotImplementedError
+    
     def populate_db(self):
         db = Write_SQL()  
         
@@ -240,7 +249,8 @@ class ExperimentManager:
         job_data = db.getjobinfo(jobid)
         
         # path = os.getcwd()
-
+        path = './results'
+        
         service = QiskitRuntimeService(
             channel=self.channel,
             instance=self.instance)
@@ -250,16 +260,17 @@ class ExperimentManager:
             print('Job does not exist')
             db.disconnect()
             return False
-        
-        print(job_data)
+        job_data = job_data['jobinfo']
+        # print(job_data)
         
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
         
         if distributed:
-            path = 'results/LO/raw'
+            path = f'{path}/LO/raw'
         else:
-            path = 'results/SingleQPU/raw'
+            path = f'{path}/SingleQPU/raw'
+        
         
         # Check if the raw results of the job have been saved. If not, save
         # them, otherwise, load them. Perform SQL query to get job meta data
@@ -288,8 +299,7 @@ class ExperimentManager:
                             json.dump(job1_results, file, cls=RuntimeEncoder)
                     else:
                         print(f'Job {jobid[0]} and/or {jobid[1]} not finished running. Please come back later for the results.')
-                        job_results = None
-                    
+                        job_results = None      
                 else:
                     job = service.job(jobid)
                     if job.done():
@@ -303,8 +313,9 @@ class ExperimentManager:
             
             except Exception as e:
                print(e)
-               db.disconnect()
                return False
+           
+            
         else:
             try:
                 if distributed:
@@ -343,7 +354,7 @@ class ExperimentManager:
                                 in zip(a_count.items(),b_count.items())}
                     counts.append(ab_count)
             else:
-                pub_result = job_results
+                pub_result = job_results[0]
                 counts = pub_result.data.meas.get_counts()
         else: counts = None
         
@@ -354,7 +365,6 @@ class ExperimentManager:
     def post_process(self, jobid, params):
         job_data, job_results, counts = self.get_job(jobid)
     
-        job_data = job_data
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
         
@@ -461,7 +471,7 @@ class ExperimentManager:
                 
             finally:
                 pass
-            
+
         # Now we must save these results
         db = Write_SQL()
         db.connect(self.db_path)
@@ -477,22 +487,26 @@ class ExperimentManager:
         
         # Save final results
         with open(f'./results/{path}/results/{pid}_result.json', "w") as file:
-            json.dump({'counts' : counts,
-                       'e_hist' : e_hist,
-                       's_hist' : s_hist,
-                       'occupancy_hist' : occupancy_hist},
-                      file)
+            occupancy_hist = [o.tolist() for o in occupancy_hist]
+            final_result = {'counts' : counts,
+                      'e_hist' : e_hist.tolist(),
+                      's_hist' : s_hist.tolist(),
+                      'occupancy_hist' : occupancy_hist}
+            
+            json.dump(final_result, file)
         
         return pid
-    
+
+
     def get_post_process(self, pid):
         db = Write_SQL()
         db.connect(self.db_path)
         
-        pid_data = db.raw_sql_query(f'SELECT * FROM ProcessedResult WHERE pid={pid}')[0]
+        pid_data = db.raw_sql_query(f"SELECT * FROM ProcessedResult WHERE pid = '{pid}';")
+        
         jobid = pid_data[1]
         
-        distributed = db.raw_sql_query(f'SELECT distributed FROM Job WHERE jobid={jobid}')[0]
+        distributed = db.raw_sql_query(f"SELECT distributed FROM Job WHERE job='{jobid}';")[0]
         
         db.disconnect()
         

@@ -237,7 +237,8 @@ class Write_SQL:
             if type(job) == dict:
                 tempjob = job[0]
             
-            pid = hex(hash(time.time()))
+            pid = str(hex(hash(time.time()))).upper()
+
             cursor.execute("INSERT INTO ProcessedResult VALUES (?, ?, ?, ?, ?, ?);",
                             [pid, tempjob, iterations, batches, samples_per_batch, max_davidson_cycles])
             return pid
