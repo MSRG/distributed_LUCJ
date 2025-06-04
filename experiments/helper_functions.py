@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+
 # -*- coding: utf-8 -*-
 """
 Created on Fri May 30 14:13:24 2025
@@ -253,7 +254,7 @@ class ExperimentManager:
         print(job_data)
         
         # Check if distributed job and find relevant path
-        distributed = job_data['jobinfo']['distributed']
+        distributed = job_data['distributed']
         
         if distributed:
             path = 'results/LO/raw'
@@ -266,8 +267,8 @@ class ExperimentManager:
         if not os.path.isfile(f'{path}/{jobid}_raw.json'):
             try:
                 if distributed:
-                    jobid = {0 : job_data['jobinfo']['job0'],
-                            1 : job_data['jobinfo']['job1']}
+                    jobid = {0 : job_data['job0'],
+                            1 : job_data['job1']}
                     
                     job0 = service.job(jobid[0])
                     job1 = service.job(jobid[1])
@@ -307,8 +308,8 @@ class ExperimentManager:
         else:
             try:
                 if distributed:
-                    jobid = {0 : job_data['jobinfo']['job0'],
-                                1 : job_data['jobinfo']['job1']}
+                    jobid = {0 : job_data['job0'],
+                                1 : job_data['job1']}
                     
                     with open(f'{path}/{jobid[0]}_raw.json' "r") as file:
                         result0 = json.load(file, cls=RuntimeDecoder)
@@ -327,22 +328,24 @@ class ExperimentManager:
                 print(e)
                 db.disconnect()
                 return False
-           
-        if distributed:
-            a_res = job_results[0]
-            b_res = job_results[1]
         
-            counts = []
-            for a,b in zip(a_res, b_res):
-                a_count = a.data['observable_measurements'].get_counts()
-                b_count = b.data['observable_measurements'].get_counts()
+        if job_results is not None:
+            if distributed:
+                a_res = job_results[0]
+                b_res = job_results[1]
+            
+                counts = []
+                for a,b in zip(a_res, b_res):
+                    a_count = a.data['observable_measurements'].get_counts()
+                    b_count = b.data['observable_measurements'].get_counts()
 
-                ab_count = {bk+ak:(av+bv)//2 for (ak,av),(bk,bv) \
-                            in zip(a_count.items(),b_count.items())}
-                counts.append(ab_count)
-        else:
-            pub_result = job_results[0]
-            counts = pub_result.data.meas.get_counts()
+                    ab_count = {bk+ak:(av+bv)//2 for (ak,av),(bk,bv) \
+                                in zip(a_count.items(),b_count.items())}
+                    counts.append(ab_count)
+            else:
+                pub_result = job_results
+                counts = pub_result.data.meas.get_counts()
+        else: counts = None
         
         db.disconnect()
         return job_data, job_results, counts
@@ -351,7 +354,7 @@ class ExperimentManager:
     def post_process(self, jobid, params):
         job_data, job_results, counts = self.get_job(jobid)
     
-        job_data = job_data['jobinfo']
+        job_data = job_data
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
         
