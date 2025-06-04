@@ -511,9 +511,17 @@ class Write_SQL:
         finally:
             cursor.close()
 
-    def updategatecounts(self):
+    def updatetables(self):
+        '''
+        Update gatecounts to correct value.
+        Add two qubit gate count to table.
+        '''
         try: 
             cursor = self.connection.cursor()
+            cursor.execute("ALTER TABLE Job ADD two_qubit_count INT;")
+            cursor.execute("ALTER TABLE DistributedJob ADD alpha_two_qubit_count INT;")
+            cursor.execute("ALTER TABLE DistributedJob ADD beta_two_qubit_count INT;")
+
             cursor.execute("SELECT job0 FROM DistributedJob;")
             jobs = cursor.fetchall()
             for job in jobs:
@@ -521,6 +529,7 @@ class Write_SQL:
                     data = json.load(file)
                 cursor.execute("UPDATE DistributedJob SET cuts = ? WHERE job0 = ?;", [len(data['circuit_params']['cuts']), job[0]])
             self.commit()
+            return True
         except Exception as e:
             print(e)
             return False

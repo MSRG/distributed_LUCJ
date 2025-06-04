@@ -36,7 +36,8 @@ CREATE TABLE Job (
     qubit_count INT,
     two_qubit_depth INT,
     optimization_level INT,
-    layout VARCHAR(200)
+    layout VARCHAR(200),
+    two_qubit_count INT
 );
 
 -- Extra information required for an LO circuit associated with job <jid>, including 
@@ -53,7 +54,9 @@ CREATE TABLE DistributedJob (
     alpha_qubit_count INT,
     beta_qubit_count INT,
     alpha_two_qubit_depth INT,
-    beta_two_qubit_depth INT
+    beta_two_qubit_depth INT,
+    alpha_two_qubit_count INT, 
+    beta_two_qubit_count INT
 );
 
 -- The paths to the files containing the results <e_hist>, <s_hist>, and <occupancy_hist>
