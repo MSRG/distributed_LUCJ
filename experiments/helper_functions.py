@@ -88,6 +88,13 @@ class ExperimentManager:
         
         return df
     
+    def query_molecule_job_df(self, molecule, basis):
+        df_molecule = self.query_molecule_df()
+        mid = df_molecule[(df_molecule['name'] == molecule) & 
+                          (df_molecule['basis'] == basis)].index.values[0]
+        df = self.query_job_df()
+        return df[(df['molecule'] == mid)]
+        
     def populate_db(self):
         db = Write_SQL()  
         
@@ -296,7 +303,7 @@ class ExperimentManager:
             print('Job does not exist')
             db.disconnect()
             return False
-        job_data = job_data['jobinfo']
+        # job_data = job_data['jobinfo']
         # print(job_data)
         
         # Check if distributed job and find relevant path
@@ -399,7 +406,11 @@ class ExperimentManager:
 
 
     def post_process(self, jobid, params):
-        job_data, job_results, counts = self.get_job(jobid)
+        job_query = self.get_job(jobid)
+        if job_query is False:
+            print('Job Not Found')
+            return False
+        job_data, job_results, counts = job_query
     
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
@@ -540,9 +551,9 @@ class ExperimentManager:
         
         pid_data = db.raw_sql_query(f"SELECT * FROM ProcessedResult WHERE pid = '{pid}';")
         
-        jobid = pid_data[1]
+        jobid = pid_data
         
-        distributed = db.raw_sql_query(f"SELECT distributed FROM Job WHERE job='{jobid}';")[0]
+        distributed = db.raw_sql_query(f"SELECT distributed FROM Job WHERE job='{jobid}';")
         
         db.disconnect()
         
