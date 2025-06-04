@@ -556,6 +556,115 @@ class ExperimentManager:
             
         return pid_data, results
     
+    def plot_energies(self, df1, df2=None, itter=1, res=True, classical=None):
+        w, h = 12, 9
+        
+        fig = plt.figure(figsize=(w,h))
+        gs = gridspec.GridSpec(ncols=w, nrows=h, figure=fig, hspace=1)
+        
+        if classical is None:
+            casscf = 0
+            
+        else:
+            casscf = classical
+        
+        # Ugly need to refactor
+        if res and (df2 is not None):
+            main_fig = fig.add_subplot(gs[:5,:])
+            res_fig = fig.add_subplot(gs[5:7,:])
+            dif_fig = fig.add_subplot(gs[7:,:])
+            dif_fig.grid('on')
+            res_fig.grid('on')
+            res_fig.ticklabel_format(useOffset=False)
+            
+            dif_fig.set_xlabel("L", fontsize=14)
+            res_fig.set_ylabel(r"$E-E_{\text{CASSCF}}$ [$E_h$]", fontsize=14)
+            res_fig.legend(loc='upper right')
+            
+            dif_fig.set_ylabel(r"$E_{\text{Single}}-E_{\text{LO}}$ [$E_h$]", fontsize=14)
+            dif_fig.ticklabel_format(useOffset=False)
+        
+        elif res and (df2 is None):
+            main_fig = fig.add_subplot(gs[:7,:])
+            res_fig = fig.add_subplot(gs[7:,:])
+            res_fig.grid('on')
+            res_fig.ticklabel_format(useOffset=False)
+            
+            res_fig.set_ylabel(r"$E-E_{\text{CASSCF}}$ [$E_h$]", fontsize=14)
+            res_fig.legend(loc='upper right')
+            
+        elif (df2 is not None) and not res:
+            main_fig = fig.add_subplot(gs[:7,:])
+            dif_fig = fig.add_subplot(gs[7:,:])
+            dif_fig.grid('on')
+            
+            dif_fig.set_xlabel("L", fontsize=14)            
+            dif_fig.set_ylabel(r"$E_{\text{Single}}-E_{\text{LO}}$ [$E_h$]", fontsize=14)
+            dif_fig.ticklabel_format(useOffset=False)
+            
+        else:
+            main_fig = fig.add_subplot(gs[:,:])
+        
+        
+        main_fig.set_title("Approximated Ground State Energy vs Circuit Depth\n Benzene $C_6H_6$",
+                           fontsize=18)
+        main_fig.set_ylabel(r"$E$ [$E_h$]", fontsize=14)
+        main_fig.axhline(casscf, ls='--', color='xkcd:black', label='CASSCF')
+        main_fig.ticklabel_format(useOffset=False)
+        main_fig.legend(loc='upper right')
+        main_fig.grid('on')
+        
+        if isinstance(df1, pd.DataFrame):
+            vals1 = df1[df1['iterations'] == itter]
+            
+            energy1 = vals1['energy'].to_numpy()
+            layers1 = vals1['layers'].to_numpy()
+        else:
+            energy1 = df1
+            layers1 = np.array(list(range(1, len(energy1)+1)))
+    
+        if res:
+            res1 = []
+            for e in energy1:
+                res1.append(e - casscf)
+                
+            res_fig.plot(layers1, res1, '-o', ls='--', label='Single QPU', 
+                         color='xkcd:scarlet')
+        
+        main_fig.plot(layers1, energy1, '-o', label='Single QPU', 
+                color='xkcd:scarlet')
+    
+    
+        if (df2 is not None):
+            if isinstance(df1, pd.DataFrame):
+                vals2 = df2[df2['iterations'] == itter]
+                
+                energy2 = vals2['energy'].to_numpy()
+                layers2 = vals2['layers'].to_numpy()
+            else:
+                energy2 = df2
+                layers2 = np.array(list(range(1, len(energy2)+1)))
+        
+                
+            main_fig.plot(layers2, energy2, '-o', label='Local Operations', 
+                    color='xkcd:reddish orange')
+
+            if (df2 is not None):
+                res_del = np.array([s-l for s,l in zip(energy1, energy2)])
+        
+                dif_fig.plot(layers1, res_del, '-o', ls='-.', label='Difference',
+                             color='xkcd:lavender')
+                
+            if res:
+                for e in energy1:
+                    res1.append(e - casscf)
+                    
+                res_fig.plot(layers2, energy2, '-o', ls='--', label='Local Operations',
+                             color='xkcd:reddish orange')
+                    
+        
+
+
 def plot_results(norm_alg, dist_alg, res=True, classical=None):
     # basis1 = -230.668330415199
     if classical is None:
