@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+
 # -*- coding: utf-8 -*-
 """
 Created on Fri May 30 14:13:24 2025
@@ -245,8 +246,7 @@ class ExperimentManager:
         db = Write_SQL()
         db.connect(self.db_path)
         
-        job_data = db.getjobinfofull(jobid)
-        db.disconnect()
+        job_data = db.getjobinfo(jobid)
         
         # path = os.getcwd()
         path = './results'
@@ -258,7 +258,7 @@ class ExperimentManager:
         # Check if query was executed successfully
         if isinstance(job_data, bool):
             print('Job does not exist')
-        
+            db.disconnect()
             return False
         job_data = job_data['jobinfo']
         # print(job_data)
@@ -268,14 +268,6 @@ class ExperimentManager:
         
         if distributed:
             path = f'{path}/LO/raw'
-            
-            result = db.raw_sql_query(f'''SELECT * FROM job0, job1 
-                                          FROM DistributedJob 
-                                          WHERE job0 = {jobid};''')
-                                          
-            jobid = {0 : result[0],
-                     1 : result[1]}
-
         else:
             path = f'{path}/SingleQPU/raw'
         
@@ -286,24 +278,38 @@ class ExperimentManager:
         if not os.path.isfile(f'{path}/{jobid}_raw.json'):
             try:
                 if distributed:
-                    job0_results = service.job(jobid[0]).result()
-                    job1_results = service.job(jobid[1]).result()
-
-
-                    job_results = {0 : job0_results,
-                                   1 : job1_results}
+                    jobid = {0 : job_data['job0'],
+                            1 : job_data['job1']}
                     
-                    with open(f'{path}/{jobid[0]}_raw.json', "w") as file:
-                        json.dump(job0_results, file, cls=RuntimeEncoder)
+                    job0 = service.job(jobid[0])
+                    job1 = service.job(jobid[1])
+
+                    if job0.done() and job1.done():
+                        job0_results = job0.result()
+                        job1_results = job1.result()
+
+
+                        job_results = {0 : job0_results,
+                                    1 : job1_results}
                         
-                    with open(f'{path}/{jobid[1]}_raw.json', "w") as file:
-                        json.dump(job1_results, file, cls=RuntimeEncoder)
-                    
+                        with open(f'{path}/{jobid[0]}_raw.json', "w") as file:
+                            json.dump(job0_results, file, cls=RuntimeEncoder)
+                            
+                        with open(f'{path}/{jobid[1]}_raw.json', "w") as file:
+                            json.dump(job1_results, file, cls=RuntimeEncoder)
+                    else:
+                        print(f'Job {jobid[0]} and/or {jobid[1]} not finished running. Please come back later for the results.')
+                        job_results = None      
                 else:
-                    job_results = service.job(jobid).result()
-                    
-                    with open(f'{path}/{jobid}_raw.json', "w") as file:
-                        json.dump(job_results, file, cls=RuntimeEncoder)
+                    job = service.job(jobid)
+                    if job.done():
+                        job_results = job.result()
+                        
+                        with open(f'{path}/{jobid}_raw.json', "w") as file:
+                            json.dump(job_results, file, cls=RuntimeEncoder)
+                    else:
+                        print(f'Job {jobid} not finished running. Please come back later for the results.')
+                        job_results = None
             
             except Exception as e:
                print(e)
@@ -313,6 +319,9 @@ class ExperimentManager:
         else:
             try:
                 if distributed:
+                    jobid = {0 : job_data['job0'],
+                                1 : job_data['job1']}
+                    
                     with open(f'{path}/{jobid[0]}_raw.json' "r") as file:
                         result0 = json.load(file, cls=RuntimeDecoder)
                         
@@ -327,32 +336,35 @@ class ExperimentManager:
                         job_results = json.load(file, cls=RuntimeDecoder)
                         
             except Exception as e:
-               print(e)
-               return False
-           
-        if distributed:
-            a_res = job_results[0]
-            b_res = job_results[1]
+                print(e)
+                db.disconnect()
+                return False
         
-            counts = []
-            for a,b in zip(a_res, b_res):
-                a_count = a.data['observable_measurements'].get_counts()
-                b_count = b.data['observable_measurements'].get_counts()
-
-                ab_count = {bk+ak:(av+bv)//2 for (ak,av),(bk,bv) \
-                            in zip(a_count.items(),b_count.items())}
-                counts.append(ab_count)
-        else:
-            pub_result = job_results[0]
-            counts = pub_result.data.meas.get_counts()
+        if job_results is not None:
+            if distributed:
+                a_res = job_results[0]
+                b_res = job_results[1]
             
+                counts = []
+                for a,b in zip(a_res, b_res):
+                    a_count = a.data['observable_measurements'].get_counts()
+                    b_count = b.data['observable_measurements'].get_counts()
+
+                    ab_count = {bk+ak:(av+bv)//2 for (ak,av),(bk,bv) \
+                                in zip(a_count.items(),b_count.items())}
+                    counts.append(ab_count)
+            else:
+                pub_result = job_results[0]
+                counts = pub_result.data.meas.get_counts()
+        else: counts = None
+        
+        db.disconnect()
         return job_data, job_results, counts
 
 
     def post_process(self, jobid, params):
         job_data, job_results, counts = self.get_job(jobid)
     
-        # job_data = job_data['jobinfo']
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
         
