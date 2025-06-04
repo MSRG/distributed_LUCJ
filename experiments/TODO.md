@@ -63,7 +63,7 @@
     - [ ] H26  (STO-6G, cc-pVDZ, cc-pVTZ) 
     - [ ] N2 (STO-6G, cc-pVDZ, cc-pVTZ) 
 - [ ] Test qiskit's autolayout
-
+- [ ] Parallelize post processing step [https://qiskit.github.io/qiskit-addon-sqd/tutorials/01_chemistry_hamiltonian.html](https://qiskit.github.io/qiskit-addon-sqd/tutorials/01_chemistry_hamiltonian.html)
 Example on how to get circuit depth, gate counts, and two-qubit gate depth:
 ```python3
 print(isa_circuit.depth()): 325
