@@ -73,10 +73,7 @@ class Write_SQL:
             return False
 
     def writemolecule(self, name: str, file: str):
-        '''
-        
-        '''
-        if file[file.find('.'):] != '.xlsx':
+        if file[file.find('.', 1):] != '.xlsx':
             print("File must be excel (.xlsx). Please provide a different file.")
             return False
         try:
@@ -140,7 +137,7 @@ class Write_SQL:
             
             file = file[0]
 
-            if file[file.find('.'):] != '.xlsx':
+            if file[file.find('.', 1):] != '.xlsx':
                 print(f"File not excel file. Please update molecule {name} with excel file path.")
                 return False
 
