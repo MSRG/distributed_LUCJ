@@ -37,7 +37,8 @@ CREATE TABLE Job (
     two_qubit_depth INT,
     optimization_level INT,
     layout VARCHAR(200),
-    two_qubit_count INT
+    two_qubit_count INT,
+    date_run DATETIME
 );
 
 -- Extra information required for an LO circuit associated with job <jid>, including 

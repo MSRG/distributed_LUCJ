@@ -5,6 +5,8 @@ import time
 import shutil
 import os
 import json
+from qiskit_ibm_runtime import QiskitRuntimeService
+from qiskit_ibm_runtime.exceptions import RuntimeJobNotFound
 
 class Write_SQL:
 
@@ -205,9 +207,9 @@ class Write_SQL:
 
 
     def writejob(self, molecule: str, basis: str, shots: int, layers: int, job: str | dict, active_space: list[int], device:str='real', overhead:float=None, 
-                 depth:int=None, qubit_count:int=None, two_qubit_depth:int=None, optimization_level:int=None, layout:str=None, cuts:int=None,
-                 lowest_cost: bool=None, alpha_depth: int = None, beta_depth: int = None, alpha_qubit_count: int = None, beta_qubit_count: int = None, 
-                 alpha_two_qubit_count: int = None, beta_two_qubit_count: int = None):
+                 depth:int=None, qubit_count:int=None, two_qubit_depth:int=None, optimization_level:int=None, layout:str=None, two_qubit_count: int = None, cuts:int=None,
+                 lowest_cost: bool=None, alpha_depth: int = None, beta_depth: int = None, alpha_qubit_count: int = None, beta_qubit_count: int = None, alpha_two_qubit_depth: int = None, 
+                 beta_two_qubit_depth: int = None, alpha_two_qubit_count: int = None, beta_two_qubit_count: int = None, datetime = datetime.now()):
         try:
             cursor = self.connection.cursor()
 
@@ -229,14 +231,14 @@ class Write_SQL:
             if distributed:
                 job0 = job[0]
                 job1 = job[1]
-                cursor.execute("INSERT INTO Job VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", 
-                               [job0, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, layout])
-                cursor.execute("INSERT INTO DistributedJob VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", [job0, job1, overhead, cuts, lowest_cost, alpha_depth, beta_depth, 
-                                                                                      alpha_qubit_count, beta_qubit_count, alpha_two_qubit_count, beta_two_qubit_count])
+                cursor.execute("INSERT INTO Job VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", 
+                               [job0, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, datetime])
+                cursor.execute("INSERT INTO DistributedJob VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", [job0, job1, overhead, cuts, lowest_cost, alpha_depth, beta_depth, alpha_qubit_count, 
+                                                                                                              beta_qubit_count, alpha_two_qubit_depth, beta_two_qubit_depth, alpha_two_qubit_count, beta_two_qubit_count])
             else:
 
-                cursor.execute("INSERT INTO Job VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", 
-                               [job, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, layout])
+                cursor.execute("INSERT INTO Job VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", 
+                               [job, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, datetime])
             
             return True
         except Exception as e: 
@@ -291,7 +293,7 @@ class Write_SQL:
         try:
             cursor = self.connection.cursor()
             
-            cursor.execute("""SELECT job, distributed FROM Job WHERE molecule = ?;""", [molecule])
+            cursor.execute("""SELECT job, distributed FROM Job, MoleculeBasis WHERE molecule = mid and name = ?;""", [molecule])
             jobs = cursor.fetchall()
             if len(jobs) == 0:
                 print("No jobs found for this molecule.")
@@ -501,6 +503,8 @@ class Write_SQL:
 
             self.writemolecule('benzene', 'misc_parameters.xlsx')
             self.writebasis('benzene', '6-31G*')
+            self.writebasis('benzene', 'cc-pVDZ')
+            self.writebasis('benzene', 'cc-pVTZ')
             cursor.execute("INSERT INTO MoleculeBasis (name, basis, entry) VALUES ('benzene', 'STO-6G', 2);")
 
             self.commit()
@@ -511,16 +515,48 @@ class Write_SQL:
         finally:
             cursor.close()
 
-    def updatetables(self):
+    def addjobtimes(self, channel='ibm_quantum',
+                 instance='pinq-quebec-hub/univ-toronto/pr-hans-arno-jac'):
+        try:
+            cursor = self.connection.cursor()
+            cursor.execute("SELECT job FROM Job WHERE device <> 'Fake';")
+            jobs = cursor.fetchall()
+            service = QiskitRuntimeService(
+                channel=channel,
+                instance=instance)
+            jobsnotfound = []
+            for jobid in jobs:
+                try: 
+                    jobid = jobid[0]
+                    job = service.job(jobid)
+                    cursor.execute("UPDATE Job SET date_run = ? WHERE job = ?;", [job.creation_date, jobid])
+                except RuntimeJobNotFound as r:
+                    jobsnotfound.append(jobid)
+                    print(r)
+                    print(f"Skipping job {jobid}")
+            return jobsnotfound
+        except Exception as e:
+            print(e)
+            return False
+        finally:
+            cursor.close()
+
+    def updatetables(self, channel='ibm_quantum',
+                 instance='pinq-quebec-hub/univ-toronto/pr-hans-arno-jac'):
         '''
+        UPDATES TO SCHEMA/DATA SINCE IBM MEETING ON 6.4.2025
         Update gatecounts to correct value.
         Add two qubit gate count to table.
+        Add benzene in new basis sets.
+        Add the date/time that each job was sent.
         '''
         try: 
             cursor = self.connection.cursor()
             cursor.execute("ALTER TABLE Job ADD two_qubit_count INT;")
             cursor.execute("ALTER TABLE DistributedJob ADD alpha_two_qubit_count INT;")
             cursor.execute("ALTER TABLE DistributedJob ADD beta_two_qubit_count INT;")
+            cursor.execute("ALTER TABLE Job DROP COLUMN date_run;")
+            cursor.execute("ALTER TABLE Job ADD date_run DATETIME;")
 
             cursor.execute("SELECT job0 FROM DistributedJob;")
             jobs = cursor.fetchall()
@@ -528,13 +564,24 @@ class Write_SQL:
                 with open(f'results/LO/metadata/{job[0]}_meta.json', "r") as file:
                     data = json.load(file)
                 cursor.execute("UPDATE DistributedJob SET cuts = ? WHERE job0 = ?;", [len(data['circuit_params']['cuts']), job[0]])
+            cursor.close()
+
+            
+            if not self.writebasis('benzene', 'cc-pVDZ') or not self.writebasis('benzene', 'cc-pVTZ'):
+                return False
+            self.commit()
+
+            if not self.addjobtimes(channel, instance):
+                print("Issue updating jobs. All other operations successfully commited. Try running .addjobtimes() again.")
+                return False
             self.commit()
             return True
         except Exception as e:
             print(e)
-            return False
-        finally:
             cursor.close()
+            self.connection.rollback()
+            return False
+
 
     def mergedatabases(self, dbnames: list[str], merged: str):
         '''

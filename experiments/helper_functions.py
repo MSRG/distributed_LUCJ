@@ -203,6 +203,10 @@ class ExperimentManager:
             two_qubit_depth_beta = circuit[1][0].depth(lambda instr: len(instr.qubits)==2)
             two_qubit_depth = max(two_qubit_depth_alpha, two_qubit_depth_beta)
 
+            two_qubit_count_alpha = circuit[0][0].num_nonlocal_gates()
+            two_qubit_count_beta = circuit[1][0].num_nonlocal_gates()
+            two_qubit_count = two_qubit_count_alpha + two_qubit_count_beta
+
             with open(f'results/LO/metadata/{jobid[0]}_meta.json', 'w') as file:
                 json.dump({'circuit_params': {'jobid': jobid,
                             'coefficients': coefficients,
@@ -214,10 +218,13 @@ class ExperimentManager:
                             'n_qubits': n_qubits,
                             'depth': depth,
                             'two_qubit_depth': two_qubit_depth,
-                            'lowest_cost': lowest_cost},
+                            'lowest_cost': lowest_cost, 
+                            'two_qubit_count': two_qubit_count,
+                            'two_qubit_count_alpha': two_qubit_count_alpha,
+                            'two_qubit_count_beta': two_qubit_count_beta
+                            },
                             'postprocessing_params': postprocessing_params
                             }, file)
-            # file.close()
             
             if db.writejob(molecule = name, 
                            basis = basis, 
@@ -232,14 +239,16 @@ class ExperimentManager:
                            optimization_level = optimization_level,
                            layout = pattern,
                            device = qc.backend_name,
-                           cuts = sum([cut[1] for cut in cuts]),
+                           cuts = len(cuts),
                            lowest_cost = lowest_cost, 
                            alpha_depth = depth_alpha,
                            beta_depth = depth_beta, 
                            alpha_qubit_count = n_qubits_alpha,
                            beta_qubit_count = n_qubits_beta,
-                           alpha_two_qubit_count = two_qubit_depth_alpha,
-                           beta_two_qubit_count = two_qubit_depth_beta
+                           alpha_two_qubit_depth = two_qubit_depth_alpha,
+                           beta_two_qubit_depth = two_qubit_depth_beta,
+                           alpha_two_qubit_count = two_qubit_count_alpha,
+                           beta_two_qubit_count = two_qubit_count_beta
                 ): db.commit()
             else:
                 print("Something went wrong. Aborting; changes not commited.")
@@ -249,12 +258,14 @@ class ExperimentManager:
             depth = circuit.depth()
             n_qubits = circuit.num_qubits
             two_qubit_depth = circuit.depth(lambda instr: len(instr.qubits)==2)
+            two_qubit_count = circuit.num_nonlocal_gates()
             with open(f'results/SingleQPU/metadata/{jobid}_meta.json', 'w') as file:
                 json.dump({'circuit_params': {'jobid': jobid,
                     'gatecounts': gatecounts,
                     'n_qubits': n_qubits,
                     'depth': depth,
-                    'two_qubit_depth': two_qubit_depth}, 
+                    'two_qubit_depth': two_qubit_depth,
+                    'two_qubit_count': two_qubit_count}, 
                     'postprocessing_params': postprocessing_params}, file)
             # file.close()
 
@@ -269,7 +280,8 @@ class ExperimentManager:
                            qubit_count = n_qubits,
                            optimization_level = optimization_level,
                            layout = pattern,
-                           device = qc.backend_name
+                           device = qc.backend_name,
+                           two_qubit_count= two_qubit_count
                           ): db.commit()
             else:
                 print("Something went wrong. Aborting; changes not commited.")
@@ -665,92 +677,96 @@ class ExperimentManager:
         
 
 
-def plot_results(norm_alg, dist_alg, res=True, classical=None):
-    # basis1 = -230.668330415199
-    if classical is None:
-        basis2 = -230.74673
-        casscf = basis2
-        # qUCCSD = -230.23
-    
-    
-    # Plot energies
-    # fig, axs = plt.subplots(1, 2, figsize=(12, 6))
-    
-    layers_si = []
-    energy_si = []
-    
-    layers_lo = []
-    energy_lo = []
-    
-    w, h = 12, 9
-    
-    fig = plt.figure(figsize=(w,h))
-    gs = gridspec.GridSpec(ncols=w, nrows=h, figure=fig, hspace=1)
-    
-    if res:
-        main_fig = fig.add_subplot(gs[:5,:])
-        res_fig = fig.add_subplot(gs[5:7,:])
-        dif_fig = fig.add_subplot(gs[7:,:])
-        res_fig.grid('on')
-        dif_fig.grid('on')
-    else:
-        main_fig = fig.add_subplot(gs[:,:])
-    
-    main_fig.grid('on')
-    
-    for i, v in enumerate(norm_alg):
-        layers_si.append(i)
-        energy_si.append(np.average(eval(v)-1))
+    def plot_results(self, norm_alg, dist_alg, res=True, classical=None):
+        # basis1 = -230.668330415199
+        if classical is None:
+            basis2 = -230.74673
+            casscf = basis2
+            # qUCCSD = -230.23
+        else: 
+            casscf = classical
         
-    for i, v in enumerate(dist_alg):
-        layers_lo.append(i)
-        energy_lo.append(np.average(eval(v)-1))
         
-    
-    main_fig.plot(layers_si, energy_si, '-o', label='Single QPU', 
-            color='xkcd:scarlet')
-    main_fig.plot(layers_lo, energy_lo, '-o', label='Local Operations', 
-            color='xkcd:reddish orange')
+        # Plot energies
+        # fig, axs = plt.subplots(1, 2, figsize=(12, 6))
+        
+        layers_si = []
+        energy_si = []
+        
+        layers_lo = []
+        energy_lo = []
+        
+        w, h = 12, 9
+        
+        fig = plt.figure(figsize=(w,h))
+        gs = gridspec.GridSpec(ncols=w, nrows=h, figure=fig, hspace=1)
+        
+        if res:
+            main_fig = fig.add_subplot(gs[:5,:])
+            res_fig = fig.add_subplot(gs[5:7,:])
+            dif_fig = fig.add_subplot(gs[7:,:])
+            res_fig.grid('on')
+            dif_fig.grid('on')
+        else:
+            main_fig = fig.add_subplot(gs[:,:])
+        
+        main_fig.grid('on')
+        
+        for i, v in enumerate(norm_alg):
+            layers_si.append(i)
+            energy_si.append(np.average(v[-1]))
+            
+        for i, v in enumerate(dist_alg):
+            layers_lo.append(i)
+            energy_lo.append(np.average(v[-1]))
+            
+        
+        main_fig.plot(layers_si, energy_si, '-o', label='Single QPU', 
+                color='xkcd:scarlet')
+        main_fig.plot(layers_lo, energy_lo, '-o', label='Local Operations', 
+                color='xkcd:reddish orange')
 
-    
-    main_fig.set_title("Approximated Ground State Energy vs Circuit Depth\n Benzene $C_6H_6$",
-                       fontsize=18)
-    #main_fig.set_xlabel("L")
-    main_fig.set_ylabel(r"$E$ [$E_h$]", fontsize=14)
-    main_fig.axhline(casscf, ls='--', color='xkcd:black', label='CASSCF')
-    #main_fig.axhline(qUCCSD, ls='-.', color='xkcd:periwinkle', label='qUCCSD')
-    main_fig.ticklabel_format(useOffset=False)
-    main_fig.legend(loc='upper right')
-
-    
-    res_si = []
-    for e in energy_si:
-        res_si.append(e - casscf)
         
-    res_lo = []
-    for e in energy_lo:
-        res_lo.append(e - casscf)
-    
-    res_del = np.array([s-l for s,l in zip(energy_si, energy_lo)])
-    
-    
-    res_fig.plot(layers_si, res_si, '-o', ls='--', label='Single QPU', 
-                 color='xkcd:scarlet')
-    res_fig.ticklabel_format(useOffset=False)
-    res_fig.plot(layers_lo, res_lo, '-o', ls='--', label='Local Operations',
-                 color='xkcd:reddish orange')
-    
-    dif_fig.plot(layers_lo, res_del, '-o', ls='-.', label='Difference',
-                 color='xkcd:lavender')
-    
-    dif_fig.set_xlabel("L", fontsize=14)
-    res_fig.set_ylabel(r"$E-E_{\text{CASSCF}}$ [$E_h$]", fontsize=14)
-    res_fig.legend(loc='upper right')
-    
-    dif_fig.set_ylabel(r"$E_{\text{Single}}-E_{\text{LO}}$ [$E_h$]", fontsize=14)
-    dif_fig.ticklabel_format(useOffset=False)
-    plt.show()
-    
+        main_fig.set_title("Approximated Ground State Energy vs Circuit Depth\n Benzene $C_6H_6$",
+                        fontsize=18)
+        #main_fig.set_xlabel("L")
+        main_fig.set_ylabel(r"$E$ [$E_h$]", fontsize=14)
+        main_fig.axhline(casscf, ls='--', color='xkcd:black', label='CASSCF')
+        main_fig.axhline(-230.188184171075, ls='--', color='xkcd:gray', label='CASSCI')
+
+        #main_fig.axhline(qUCCSD, ls='-.', color='xkcd:periwinkle', label='qUCCSD')
+        main_fig.ticklabel_format(useOffset=False)
+        main_fig.legend(loc='upper right')
+
+        
+        res_si = []
+        for e in energy_si:
+            res_si.append(e - casscf)
+            
+        res_lo = []
+        for e in energy_lo:
+            res_lo.append(e - casscf)
+        
+        res_del = np.array([s-l for s,l in zip(energy_si, energy_lo)])
+        
+        
+        res_fig.plot(layers_si, res_si, '-o', ls='--', label='Single QPU', 
+                    color='xkcd:scarlet')
+        res_fig.ticklabel_format(useOffset=False)
+        res_fig.plot(layers_lo, res_lo, '-o', ls='--', label='Local Operations',
+                    color='xkcd:reddish orange')
+        
+        dif_fig.plot(layers_lo, res_del, '-o', ls='-.', label='Difference',
+                    color='xkcd:lavender')
+        
+        dif_fig.set_xlabel("L", fontsize=14)
+        res_fig.set_ylabel(r"$E-E_{\text{CASSCI}}$ [$E_h$]", fontsize=14)
+        res_fig.legend(loc='upper right')
+        
+        dif_fig.set_ylabel(r"$E_{\text{Single}}-E_{\text{LO}}$ [$E_h$]", fontsize=14)
+        dif_fig.ticklabel_format(useOffset=False)
+        plt.show()
+        
 
 if __name__ == '__main__':
     pass
