@@ -1,0 +1,69 @@
+-- DROP SCHEMA IF EXISTS LUCJ CASCADE;
+-- CREATE SCHEMA LUCJ;
+-- SET SEARCH_PATH TO LUCJ;
+
+-- A molecule <name> and the path to the file <file> containing its information
+CREATE TABLE Molecule (
+    name VARCHAR(200) PRIMARY KEY,
+    file VARCHAR(200) NOT NULL
+);
+
+-- A molecule <name> in a chosen basis set <basis>, and the index <entry>
+-- of the file noted in Molecule that contains its information.
+CREATE TABLE MoleculeBasis (
+    mid INTEGER PRIMARY KEY AUTOINCREMENT,
+    name VARCHAR(200) NOT NULL REFERENCES Molecule(name),
+    basis VARCHAR(10) NOT NULL,
+    entry INT NOT NULL,
+    UNIQUE (name, basis), 
+    UNIQUE (name, entry)
+);
+
+-- A qiskit runtime job with id <job>, running the molecule <molecule> in its
+-- specified basis with <shots> shots and <layers> layers.
+-- If <distributed> is TRUE, job should be the job associated with index 0.
+-- GATE COUNTS SHOULD BE SAVED TO A FILE NAMED AFTER THIS JOB
+CREATE TABLE Job (
+    job VARCHAR(30) PRIMARY KEY,
+    molecule INT NOT NULL REFERENCES MoleculeBasis(mid),
+    shots INT NOT NULL,
+    layers INT NOT NULL,
+    distributed BOOLEAN NOT NULL,
+    device VARCHAR(30) NOT NULL,
+    active_space_lower INT,
+    active_space_upper INT,
+    depth INT,
+    qubit_count INT,
+    two_qubit_depth INT,
+    optimization_level INT,
+    layout VARCHAR(200)
+);
+
+-- Extra information required for an LO circuit associated with job <jid>, including 
+-- the job associated with index 1 <job1>, the overhead <overhead>. 
+-- COEFFICIENTS SHOULD BE SAVED TO A FILE NAMED AFTER THIS JOB
+CREATE TABLE DistributedJob (
+    job0 VARCHAR(30) PRIMARY KEY REFERENCES Job(eid),
+    job1 VARCHAR(30) NOT NULL UNIQUE,
+    overhead FLOAT,
+    cuts INT,
+    lowest_cost BOOLEAN,
+    alpha_depth INT, 
+    beta_depth INT,
+    alpha_qubit_count INT,
+    beta_qubit_count INT,
+    alpha_two_qubit_depth INT,
+    beta_two_qubit_depth INT
+);
+
+-- The paths to the files containing the results <e_hist>, <s_hist>, and <occupancy_hist>
+-- from processing the results from the job <job> using <iterations> iterations, 
+-- <samples_per_batch> samples per batch, and <max_davidson_cycles> max davidson cycles.
+CREATE TABLE ProcessedResult (
+    pid FLOAT PRIMARY KEY,
+    job INT NOT NULL REFERENCES Result(job),
+    iterations INT NOT NULL,
+    batches INT NOT NULL,
+    samples_per_batch INT NOT NULL,
+    max_davidson_cycles INT NOT NULL
+);
