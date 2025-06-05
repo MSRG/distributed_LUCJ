@@ -555,7 +555,6 @@ class Write_SQL:
             cursor.execute("ALTER TABLE Job ADD two_qubit_count INT;")
             cursor.execute("ALTER TABLE DistributedJob ADD alpha_two_qubit_count INT;")
             cursor.execute("ALTER TABLE DistributedJob ADD beta_two_qubit_count INT;")
-            cursor.execute("ALTER TABLE Job DROP COLUMN date_run;")
             cursor.execute("ALTER TABLE Job ADD date_run DATETIME;")
 
             cursor.execute("SELECT job0 FROM DistributedJob;")

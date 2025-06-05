@@ -221,8 +221,7 @@ class ExperimentManager:
                             'lowest_cost': lowest_cost, 
                             'two_qubit_count': two_qubit_count,
                             'two_qubit_count_alpha': two_qubit_count_alpha,
-                            'two_qubit_count_beta': two_qubit_count_beta
-                            },
+                            'two_qubit_count_beta': two_qubit_count_beta},
                             'postprocessing_params': postprocessing_params
                             }, file)
             
@@ -248,7 +247,8 @@ class ExperimentManager:
                            alpha_two_qubit_depth = two_qubit_depth_alpha,
                            beta_two_qubit_depth = two_qubit_depth_beta,
                            alpha_two_qubit_count = two_qubit_count_alpha,
-                           beta_two_qubit_count = two_qubit_count_beta
+                           beta_two_qubit_count = two_qubit_count_beta,
+                           two_qubit_count= two_qubit_count
                 ): db.commit()
             else:
                 print("Something went wrong. Aborting; changes not commited.")
@@ -308,7 +308,7 @@ class ExperimentManager:
             print('Job does not exist')
             db.disconnect()
             return False
-        job_data = job_data['jobinfo']
+        job_data = job_data
         # print(job_data)
         
         # Check if distributed job and find relevant path
@@ -370,7 +370,7 @@ class ExperimentManager:
                     jobid = {0 : job_data['job0'],
                                 1 : job_data['job1']}
                     
-                    with open(f'{path}/{jobid[0]}_raw.json' "r") as file:
+                    with open(f'{path}/{jobid[0]}_raw.json', "r") as file:
                         result0 = json.load(file, cls=RuntimeDecoder)
                         
                     with open(f'{path}/{jobid[1]}_raw.json', "r") as file:
@@ -412,6 +412,9 @@ class ExperimentManager:
 
     def post_process(self, jobid, params):
         job_data, job_results, counts = self.get_job(jobid)
+        if counts is None:
+            print("Couldn't retrieve counts")
+            return False
     
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
