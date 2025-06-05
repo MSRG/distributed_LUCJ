@@ -9,7 +9,6 @@ Created on Fri May 30 14:13:24 2025
 """
 
 import json
-# import datetime
 import re
 import os
 import jax
@@ -31,8 +30,6 @@ from qiskit_addon_sqd.subsampling import postselect_and_subsample
 from generallucj import LUCJ
 from sql_methods import Write_SQL
 
-
-
 class ExperimentManager:
     def __init__(self, db_path,
                  backend_name = 'default',
@@ -48,6 +45,15 @@ class ExperimentManager:
             self._populate_db()
             
         # self.db = Write_SQL()
+        
+    def __str__(self):
+        output = '========== Experiment Manager ==========\n'
+        output += f'Database File : {self.db_path}\n'
+        output += f'IBM Backend : {self.backend_name}\n'
+        output += f'IBM Channel : {self.channel}\n'
+        output += f'IBM Instance : {self.instance}\n'
+        output += '========================================'
+        return output
     
     def _populate_db(self):
         db = Write_SQL()  
@@ -398,7 +404,6 @@ class ExperimentManager:
         
         job_data = db.getjobinfo(jobid)
         
-        # path = os.getcwd()
         path = './results'
         
         service = QiskitRuntimeService(
@@ -512,6 +517,14 @@ class ExperimentManager:
 
 
     def post_process(self, jobid, params):
+        
+        # default = {'iterations' : 10,   # Number of SQD iterations
+        #            'batches' : 5,      # Number of batches
+        #            'samples' : 20000,  # Number of samples per batch
+        #            'davidson' : 200    # Maximum number of Davidson Cycles
+        #            }
+        # params = default.update(params)
+        
         job_query = self.get_job(jobid)
         if job_query is False:
             print('Job Not Found')
@@ -657,7 +670,7 @@ class ExperimentManager:
         
         pid = []
         for e in experiment_data:
-            pid.append(self.post_process(jobid, **e))
+            pid.append(self.post_process(jobid, e))
 
         return pid
 
@@ -679,11 +692,11 @@ class ExperimentManager:
         db.connect(self.db_path)
         
         pid_data = db.raw_sql_query(f"SELECT * FROM ProcessedResult WHERE pid = '{pid}';")
-        
-        jobid = pid_data
-        
+
+        jobid = pid_data[1]
+
         distributed = db.raw_sql_query(f"SELECT distributed FROM Job WHERE job='{jobid}';")
-        
+
         db.disconnect()
         
         if distributed:
