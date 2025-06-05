@@ -362,7 +362,7 @@ class ExperimentManager:
                     
                 
             else:
-                with open(f'./results/SingleQPU/raw/{jobid[0]}_raw.json', "w") as file:
+                with open(f'./results/SingleQPU/raw/{jobid}_raw.json', "w") as file:
                     json.dump(job.result(), file, cls=RuntimeEncoder)
         
         if distributed:
@@ -713,7 +713,8 @@ class ExperimentVisualizer:
     def __init__(self):
         pass
     
-    def plot_energies(self, df1, df2=None, itter=1, res=True, classical=None):
+    def plot_energies(self, df1, df2=None, itter=1, res=True, classical=None,
+                      name='Molecule'):
         w, h = 12, 9
         
         fig = plt.figure(figsize=(w,h))
@@ -763,7 +764,7 @@ class ExperimentVisualizer:
             main_fig = fig.add_subplot(gs[:,:])
         
         
-        main_fig.set_title("Approximated Ground State Energy vs Circuit Depth\n Benzene $C_6H_6$",
+        main_fig.set_title(f"Approximated Ground State Energy vs Circuit Depth\n {name}",
                            fontsize=18)
         main_fig.set_ylabel(r"$E$ [$E_h$]", fontsize=14)
         main_fig.axhline(casscf, ls='--', color='xkcd:black', label='CASSCF')
