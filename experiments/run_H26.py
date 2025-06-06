@@ -10,9 +10,9 @@ import json
 import json
 import jax
 
-def get_job(self, jobid):
+def get_job(db_path, jobid):
     db = Write_SQL()
-    db.connect(self.db_path)
+    db.connect(db_path)
     
     job_data = db.getjobinfo(jobid)
     
@@ -85,8 +85,8 @@ def get_job(self, jobid):
     return job_data, job_results, counts
 
 
-def post_process(self, jobid, params):
-    job_data, job_results, counts = self.get_job(jobid)
+def post_process(db_path, jobid, params):
+    job_data, job_results, counts = get_job(db_path, jobid)
     if counts is None:
         print("Couldn't retrieve counts")
         return False
@@ -171,6 +171,7 @@ def post_process(self, jobid, params):
         coeffs = []
         try:
             for j in range(params['batches']):
+                print(f"Starting batch {i*params['batches'] + j+1} of {params['batches']*params['iterations']} for {job_data['molecule']} in {job_data['basis']} with {job_data['layers']} layers")
                 energy_sci, coeffs_sci, avg_occs, spin = solve_fermion(
                     batches[j],
                     hcore,
@@ -200,7 +201,7 @@ def post_process(self, jobid, params):
 
     # Now we must save these results
     db = Write_SQL()
-    db.connect(self.db_path)
+    db.connect(db_path)
     
     pid = db.writeresultprocessed(jobid, 
                                     params['iterations'],
@@ -229,14 +230,14 @@ if __name__ == '__main__':
     writer.connect('jrm.db')
 
     cursor = writer.connection.cursor()
-    cursor.execute("SELECT job FROM (SELECT job.job, pid, molecule, layers FROM job FULL JOIN processedresult on job.job = processedresult.job WHERE pid IS NULL) AS p, moleculebasis where mid=molecule and name = 'H26';")
+    cursor.execute("SELECT job FROM Job, MoleculeBasis WHERE mid=molecule and name = 'H26' and device='ibm_strasbourg' and layout='alltoall' and distributed=1;")
     res = cursor.fetchall()
 
     parameters =  {
-        'iterations' : 10,   # Number of SQD iterations
+        'iterations' : 5,   # Number of SQD iterations
         'batches' : 5,      # Number of batches
         'samples' : 20000,  # Number of samples per batch
         'davidson' : 200    # Maximum number of Davidson Cycles
     }
 
-    out = Parallel(n_jobs=1)(delayed(post_process)(item[0], parameters) for item in res)
+    out = Parallel(n_jobs=1)(delayed(post_process)('jrm.db', item[0], parameters) for item in res)
