@@ -209,7 +209,7 @@ def post_process(db_path, jobid, params):
                                     params['samples'], 
                                     params['davidson'])
     
-    db.commit()
+    db.rollback()
     db.disconnect()
     
     # Save final results
@@ -232,6 +232,8 @@ if __name__ == '__main__':
     cursor = writer.connection.cursor()
     cursor.execute("SELECT job FROM Job, MoleculeBasis WHERE mid=molecule and name = 'H26' and device='ibm_strasbourg' and layout='alltoall' and distributed=1;")
     res = cursor.fetchall()
+    cursor.close()
+    writer.disconnect()
 
     parameters =  {
         'iterations' : 5,   # Number of SQD iterations
@@ -240,4 +242,6 @@ if __name__ == '__main__':
         'davidson' : 200    # Maximum number of Davidson Cycles
     }
 
-    out = Parallel(n_jobs=1)(delayed(post_process)('jrm.db', item[0], parameters) for item in res)
+    n_cpus = 2
+
+    out = Parallel(n_jobs=n_cpus)(delayed(post_process)('jrm.db', item[0], parameters) for item in res)
