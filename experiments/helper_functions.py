@@ -281,7 +281,6 @@ class ExperimentManager:
             two_qubit_depth = max(two_qubit_depth_alpha, two_qubit_depth_beta)
 
             with open(f'results/LO/metadata/{jobid[0]}_meta.json', 'w') as file:
-<<<<<<< HEAD
                 json.dump({'circuit_params': {'jobid': jobid,
                             'coefficients': coefficients,
                             'gatecounts': gatecounts,
@@ -296,20 +295,6 @@ class ExperimentManager:
                             'two_qubit_count': two_qubit_count,
                             'two_qubit_count_alpha': two_qubit_count_alpha,
                             'two_qubit_count_beta': two_qubit_count_beta},
-=======
-                json.dump({'circuit_params': {
-                                'jobid': jobid,
-                                'coefficients': coefficients,
-                                'gatecounts': gatecounts,
-                                'gatecounts_alpha': gatecounts_alpha,
-                                'gatecounts_beta': gatecounts_beta,
-                                'overhead': overhead,
-                                'cuts': cuts,
-                                'n_qubits': n_qubits,
-                                'depth': depth,
-                                'two_qubit_depth': two_qubit_depth,
-                                'lowest_cost': lowest_cost},
->>>>>>> c10c801 (Running Classical)
                             'postprocessing_params': postprocessing_params
                             }, file)
             
@@ -332,16 +317,11 @@ class ExperimentManager:
                            beta_depth = depth_beta, 
                            alpha_qubit_count = n_qubits_alpha,
                            beta_qubit_count = n_qubits_beta,
-<<<<<<< HEAD
                            alpha_two_qubit_depth = two_qubit_depth_alpha,
                            beta_two_qubit_depth = two_qubit_depth_beta,
                            alpha_two_qubit_count = two_qubit_count_alpha,
                            beta_two_qubit_count = two_qubit_count_beta,
                            two_qubit_count= two_qubit_count
-=======
-                           alpha_two_qubit_count = two_qubit_depth_alpha,
-                           beta_two_qubit_count = two_qubit_depth_beta
->>>>>>> c10c801 (Running Classical)
                 ): db.commit()
             
             else:
@@ -440,11 +420,7 @@ class ExperimentManager:
             print('Job does not exist')
             db.disconnect()
             return False
-<<<<<<< HEAD
-        job_data = job_data
-        # print(job_data)
-=======
->>>>>>> c10c801 (Running Classical)
+
         
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
@@ -547,13 +523,6 @@ class ExperimentManager:
 
 
     def post_process(self, jobid, params):
-<<<<<<< HEAD
-        job_data, job_results, counts = self.get_job(jobid)
-        if counts is None:
-            print("Couldn't retrieve counts")
-            return False
-=======
-        
         # default = {'iterations' : 10,   # Number of SQD iterations
         #            'batches' : 5,      # Number of batches
         #            'samples' : 20000,  # Number of samples per batch
@@ -566,7 +535,6 @@ class ExperimentManager:
             print('Job Not Found')
             return False
         job_data, job_results, counts = job_query
->>>>>>> c10c801 (Running Classical)
     
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
