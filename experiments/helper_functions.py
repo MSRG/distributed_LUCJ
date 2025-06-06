@@ -9,7 +9,6 @@ Created on Fri May 30 14:13:24 2025
 """
 
 import json
-# import datetime
 import re
 import os
 import jax
@@ -31,8 +30,6 @@ from qiskit_addon_sqd.subsampling import postselect_and_subsample
 from generallucj import LUCJ
 from sql_methods import Write_SQL
 
-
-
 class ExperimentManager:
     def __init__(self, db_path,
                  backend_name = 'default',
@@ -43,52 +40,22 @@ class ExperimentManager:
         self.channel = channel
         self.backend_name = backend_name
         
-    def _try_write(self):
-        raise NotImplementedError
-    
-    def _query_table_df(self, tablename, index_col=None, filters=None):
-        db = Write_SQL()
-        db.connect(self.db_path)
-        df = db.df_from_table(tablename, index_col)
-        db.disconnect()
-        # db = Write_SQL()
-        # db.connect(self.db_path)
-        # df = db.df_from_table(tablename)
-        # db.disconnect()
+        if not os.path.isfile(db_path):
+            print('Initializing Database...')
+            self._populate_db()
+            
+        # self.db = Write_SQL()
         
-        # return df
-        return df
+    def __str__(self):
+        output = '========== Experiment Manager ==========\n'
+        output += f'Database File : {self.db_path}\n'
+        output += f'IBM Backend : {self.backend_name}\n'
+        output += f'IBM Channel : {self.channel}\n'
+        output += f'IBM Instance : {self.instance}\n'
+        output += '========================================'
+        return output
     
-    def query_job_df(self, filters=None):
-        # db = Write_SQL()
-        # db.connect(self.db_path)
-        # query = db.raw_sql_query('SELECT * FROM Job;', num='*')
-        # db.disconnect()
-        
-        db = Write_SQL()
-        db.connect(self.db_path)
-        df = self._query_table_df('Job', index_col='job', filters=filters)
-        db.disconnect()
-        
-        return df
-    
-    def query_experiment_df(self, filters=None):
-        db = Write_SQL()
-        db.connect(self.db_path)
-        df = self._query_table_df('ProcessedResult', index_col='pid', filters=filters)
-        db.disconnect()
-        
-        return df
-    
-    def query_molecule_df(self, filters=None):
-        db = Write_SQL()
-        db.connect(self.db_path)
-        df = self._query_table_df('MoleculeBasis', index_col='mid', filters=filters)
-        db.disconnect()
-        
-        return df
-    
-    def populate_db(self):
+    def _populate_db(self):
         db = Write_SQL()  
         
         if db.initialize(self.db_path):
@@ -96,26 +63,135 @@ class ExperimentManager:
             db.disconnect()
         else:
             print('Failure.')
-
-
+    
     def _combine_dicts(self, dict1, dict2):
         result = {}
         dict1keys = dict1.keys()
         dict2keys = dict2.keys()
-
+    
         for key in dict1keys:
             result[key] = dict1[key]
             if key in dict2keys:
                 result[key] += dict2[key]
-
+    
         for key in dict2keys:
             if key not in dict1keys:
                 result[key] = dict2[key]
-
+    
         return result
+    
+    def _query_table_df(self, tablename, index_col=None, filters=None):
+        db = Write_SQL()
+        db.connect(self.db_path)
+        df = db.df_from_table(tablename, index_col)
+        db.disconnect()
 
-    def send_job(self, molecule, basis, layers=1, shots=1000, distributed=False, optimization_level=3, pattern='heavyhex',
-                 device=None):
+        return df
+    
+    def molecule_df(self, filters=None):
+        df = self._query_table_df('MoleculeBasis', index_col='mid', filters=filters)
+        
+        return df
+    
+    def job_df(self, filters=None, molecule=None, basis=None):        
+        df = self._query_table_df('Job', index_col='job', filters=filters)
+        
+        if (molecule is not None) or (basis is not None):
+            try:
+                df_molecule = self.molecule_df()
+                mid = df_molecule[(df_molecule['name'] == molecule) & 
+                                  (df_molecule['basis'] == basis)].index.values[0]
+            except Exception as e:
+                print(f'Error {e}')
+                return False
+            df = df[(df['molecule'] == mid)]
+
+        return df
+    
+    def experiment_df(self, filters=None):
+        df = self._query_table_df('ProcessedResult', index_col='pid', filters=filters)
+        
+        return df
+     
+    def master_df(self, molecule=None, basis=None, energy=False):
+        df_jobs = self.job_df(molecule=molecule, basis=basis)
+        df_exp = self.experiment_df()
+        
+        if df_jobs.empty:
+            print('You have no jobs! Run some jobs first.')
+            return False
+
+        elif df_exp.empty:
+            print('You have not processed your jobs! Returning job table instead.')
+            return df_jobs      
+
+
+        df = pd.merge(df_jobs, df_exp, left_index=True, 
+                      right_on='job', suffixes=('_job', '_processed'))
+
+        if energy:
+            try:
+                df_energy = self.energy_df(df)
+                if df_energy is False:
+                    print('Energies could not be calculated. Ensure results have been post processed.')
+                    
+                df = pd.merge(df, df_energy, on='pid', how='left')
+            except Exception as e:
+                print(f'Energies could not be calculated. Ensure results have been post processed | {e}')
+        
+        return df
+    
+    
+    def energy_df(self, df_master):
+        df = pd.DataFrame(columns=['pid', 'energy', 'iteration_num'])
+        
+        for pid in df_master.index:
+            try:
+                final = self.get_post_process(pid)   
+            except Exception as e:
+                print(f'Could not get post processed result, please ensure it exists | {e}')
+                return False
+            
+            e_hist = np.array(final[1]['e_hist'])
+        
+            new_row = []
+            for i, v in enumerate(e_hist):
+                nrg = np.average(v-1)
+                new_row.append({'pid': pid, 
+                                'energy': nrg, 
+                                'iteration_num': i+1})
+                
+            new_row = pd.DataFrame(new_row)
+            df = pd.concat([df, new_row], ignore_index=True)
+    
+        return df
+
+    def get_job_metadata(self, jobid, distributed=False):
+        try:
+            if distributed:
+                with open(f'./results/SingleQPU/metadata/{jobid[0]}_meta.json') as f:
+                    meta0 = json.load(f)
+                    
+                with open(f'./results/SingleQPU/metadata/{jobid[1]}_meta.json') as f:
+                    meta1 = json.load(f)
+                
+                meta = {0 : meta0,
+                        1 : meta1}
+                
+            else:
+                with open( f'./results/SingleQPU/metadata/{jobid}_meta.json') as f:
+                    meta = json.load(f)
+                    
+            return meta
+        
+        except Exception as e:
+            print('Something went wrong.')
+            print(e)
+            return False
+
+    def send_job(self, molecule, basis, layers=1, shots=1000, distributed=False, 
+                 optimization_level=3, pattern='heavyhex',
+                 device=None, show_circuit=False):
         db = Write_SQL()
         db.connect(self.db_path)
         
@@ -126,8 +202,6 @@ class ExperimentManager:
                 device = 'fake'
             elif self.backend_name == 'statevector':
                 device = 'statevector'
-        
-        #basis = basis.upper()
     
         key, name, basis, entry = db.readbasis(molecule, basis)[0]
         name, file = db.readmolecule(name)[0]
@@ -142,23 +216,26 @@ class ExperimentManager:
         active_space_rng = range(active_space[0], active_space[1])
 
         qc = LUCJ(structure = params['structure'],
-                basisset = params['basis'],
-                sym = params['sym'],
-                spin_sq = params['spin_sq'],
-                charge = params['charge'],
-                n_froz = params['n_froz'],
-                device = device,
-                backend_name = self.backend_name,
-                active_space = active_space_rng,
-                optimization_level= optimization_level,
-                pattern = pattern,
-                instance = self.instance,
-                distributed = distributed,
-                open_shell = open_shell,
-                channel = self.channel)
+                  basisset = params['basis'],
+                  sym = params['sym'],
+                  spin_sq = params['spin_sq'],
+                  charge = params['charge'],
+                  n_froz = params['n_froz'],
+                  device = device,
+                  backend_name = self.backend_name,
+                  active_space = active_space_rng,
+                  optimization_level= optimization_level,
+                  pattern = pattern,
+                  instance = self.instance,
+                  distributed = distributed,
+                  open_shell = open_shell,
+                  channel = self.channel)
         
         # Get raw circuit to extract meta data
         circuit = qc.circuitsetup()
+        
+        if show_circuit:
+            print(circuit.decompose(reps=3).draw(output='text',fold=-1))
 
         # pass this circuit though to transpile and send the job
         job = qc.setupjob(circuit)
@@ -189,7 +266,7 @@ class ExperimentManager:
             overhead = float(qc.overhead)
             
             jobid = {0:job[0].job_id(),
-                    1:job[1].job_id()}
+                     1:job[1].job_id()}
             
             depth_alpha = circuit[0][0].depth()
             depth_beta = circuit[1][0].depth()
@@ -203,11 +280,8 @@ class ExperimentManager:
             two_qubit_depth_beta = circuit[1][0].depth(lambda instr: len(instr.qubits)==2)
             two_qubit_depth = max(two_qubit_depth_alpha, two_qubit_depth_beta)
 
-            two_qubit_count_alpha = circuit[0][0].num_nonlocal_gates()
-            two_qubit_count_beta = circuit[1][0].num_nonlocal_gates()
-            two_qubit_count = two_qubit_count_alpha + two_qubit_count_beta
-
             with open(f'results/LO/metadata/{jobid[0]}_meta.json', 'w') as file:
+<<<<<<< HEAD
                 json.dump({'circuit_params': {'jobid': jobid,
                             'coefficients': coefficients,
                             'gatecounts': gatecounts,
@@ -222,6 +296,20 @@ class ExperimentManager:
                             'two_qubit_count': two_qubit_count,
                             'two_qubit_count_alpha': two_qubit_count_alpha,
                             'two_qubit_count_beta': two_qubit_count_beta},
+=======
+                json.dump({'circuit_params': {
+                                'jobid': jobid,
+                                'coefficients': coefficients,
+                                'gatecounts': gatecounts,
+                                'gatecounts_alpha': gatecounts_alpha,
+                                'gatecounts_beta': gatecounts_beta,
+                                'overhead': overhead,
+                                'cuts': cuts,
+                                'n_qubits': n_qubits,
+                                'depth': depth,
+                                'two_qubit_depth': two_qubit_depth,
+                                'lowest_cost': lowest_cost},
+>>>>>>> c10c801 (Running Classical)
                             'postprocessing_params': postprocessing_params
                             }, file)
             
@@ -238,34 +326,39 @@ class ExperimentManager:
                            optimization_level = optimization_level,
                            layout = pattern,
                            device = qc.backend_name,
-                           cuts = len(cuts),
+                           cuts = sum([cut[1] for cut in cuts]),
                            lowest_cost = lowest_cost, 
                            alpha_depth = depth_alpha,
                            beta_depth = depth_beta, 
                            alpha_qubit_count = n_qubits_alpha,
                            beta_qubit_count = n_qubits_beta,
+<<<<<<< HEAD
                            alpha_two_qubit_depth = two_qubit_depth_alpha,
                            beta_two_qubit_depth = two_qubit_depth_beta,
                            alpha_two_qubit_count = two_qubit_count_alpha,
                            beta_two_qubit_count = two_qubit_count_beta,
                            two_qubit_count= two_qubit_count
+=======
+                           alpha_two_qubit_count = two_qubit_depth_alpha,
+                           beta_two_qubit_count = two_qubit_depth_beta
+>>>>>>> c10c801 (Running Classical)
                 ): db.commit()
+            
             else:
                 print("Something went wrong. Aborting; changes not commited.")
+            
         else:
             gatecounts = dict(circuit.count_ops())
             jobid = job.job_id()
             depth = circuit.depth()
             n_qubits = circuit.num_qubits
             two_qubit_depth = circuit.depth(lambda instr: len(instr.qubits)==2)
-            two_qubit_count = circuit.num_nonlocal_gates()
             with open(f'results/SingleQPU/metadata/{jobid}_meta.json', 'w') as file:
                 json.dump({'circuit_params': {'jobid': jobid,
                     'gatecounts': gatecounts,
                     'n_qubits': n_qubits,
                     'depth': depth,
-                    'two_qubit_depth': two_qubit_depth,
-                    'two_qubit_count': two_qubit_count}, 
+                    'two_qubit_depth': two_qubit_depth}, 
                     'postprocessing_params': postprocessing_params}, file)
             # file.close()
 
@@ -280,23 +373,62 @@ class ExperimentManager:
                            qubit_count = n_qubits,
                            optimization_level = optimization_level,
                            layout = pattern,
-                           device = qc.backend_name,
-                           two_qubit_count= two_qubit_count
+                           device = qc.backend_name
                           ): db.commit()
             else:
                 print("Something went wrong. Aborting; changes not commited.")
+        if device == 'fake':
+            if distributed:
+                with open(f'./results/LO/raw/{jobid[0]}_raw.json', "w") as file:
+                    json.dump(job[0].result(), file, cls=RuntimeEncoder)
+                    
+                with open(f'./results/LO/raw/{jobid[1]}_raw.json', "w") as file:
+                    json.dump(job[1].result(), file, cls=RuntimeEncoder)
+                    
                 
+            else:
+                with open(f'./results/SingleQPU/raw/{jobid}_raw.json', "w") as file:
+                    json.dump(job.result(), file, cls=RuntimeEncoder)
+        
+        if distributed:
+            # Only the first jobid matters for a distributed job
+            jobid = jobid[0]
+        
         db.disconnect()
         
         return jobid
     
+    
+    def send_jobs_from_file(self, path):
+        with open(path, "r") as f:
+            job_data = json.load(f)
+        
+        jobid = []
+        for j in job_data:
+            jobid.append(self.send_job(**j))
+
+        return jobid
+
+    
     def get_job(self, jobid):
+        if isinstance(jobid, list) or isinstance(jobid, np.ndarray):
+            raw_result_dict = {}
+            for j in jobid:
+                try:
+                    raw_result_dict[j] = self.get_job(j)
+                    
+                except Exception as e:
+                    print(f'There was an issue with jobid: {j}')
+                    print(e)
+                    print('Continuing to next jobid.')
+                
+            return raw_result_dict
+        
         db = Write_SQL()
         db.connect(self.db_path)
         
         job_data = db.getjobinfo(jobid)
         
-        # path = os.getcwd()
         path = './results'
         
         service = QiskitRuntimeService(
@@ -308,8 +440,11 @@ class ExperimentManager:
             print('Job does not exist')
             db.disconnect()
             return False
+<<<<<<< HEAD
         job_data = job_data
         # print(job_data)
+=======
+>>>>>>> c10c801 (Running Classical)
         
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
@@ -327,7 +462,7 @@ class ExperimentManager:
             try:
                 if distributed:
                     jobid = {0 : job_data['job0'],
-                            1 : job_data['job1']}
+                             1 : job_data['job1']}
                     
                     job0 = service.job(jobid[0])
                     job1 = service.job(jobid[1])
@@ -338,7 +473,7 @@ class ExperimentManager:
 
 
                         job_results = {0 : job0_results,
-                                    1 : job1_results}
+                                       1 : job1_results}
                         
                         with open(f'{path}/{jobid[0]}_raw.json', "w") as file:
                             json.dump(job0_results, file, cls=RuntimeEncoder)
@@ -361,6 +496,7 @@ class ExperimentManager:
             
             except Exception as e:
                print(e)
+               print('Some Error???')
                return False
            
             
@@ -368,7 +504,7 @@ class ExperimentManager:
             try:
                 if distributed:
                     jobid = {0 : job_data['job0'],
-                                1 : job_data['job1']}
+                             1 : job_data['job1']}
                     
                     with open(f'{path}/{jobid[0]}_raw.json', "r") as file:
                         result0 = json.load(file, cls=RuntimeDecoder)
@@ -411,10 +547,26 @@ class ExperimentManager:
 
 
     def post_process(self, jobid, params):
+<<<<<<< HEAD
         job_data, job_results, counts = self.get_job(jobid)
         if counts is None:
             print("Couldn't retrieve counts")
             return False
+=======
+        
+        # default = {'iterations' : 10,   # Number of SQD iterations
+        #            'batches' : 5,      # Number of batches
+        #            'samples' : 20000,  # Number of samples per batch
+        #            'davidson' : 200    # Maximum number of Davidson Cycles
+        #            }
+        # params = default.update(params)
+        
+        job_query = self.get_job(jobid)
+        if job_query is False:
+            print('Job Not Found')
+            return False
+        job_data, job_results, counts = job_query
+>>>>>>> c10c801 (Running Classical)
     
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
@@ -547,18 +699,41 @@ class ExperimentManager:
             json.dump(final_result, file)
         
         return pid
+    
 
+    def post_process_from_file(self, jobid, path):
+        with open(path, "r") as f:
+            experiment_data = json.load(f)
+        
+        pid = []
+        for e in experiment_data:
+            pid.append(self.post_process(jobid, e))
+
+        return pid
 
     def get_post_process(self, pid):
+        if isinstance(pid, list) or isinstance(pid, np.ndarray):
+            raw_result_dict = {}
+            for p in pid:
+                try:
+                    raw_result_dict[p] = self.get_post_process(p)
+
+                except Exception as e:
+                    print(f'There was an issue with pid: {p}')
+                    print(e)
+                    print('Continuing to next jobid.')
+
+            return raw_result_dict
+        
         db = Write_SQL()
         db.connect(self.db_path)
         
         pid_data = db.raw_sql_query(f"SELECT * FROM ProcessedResult WHERE pid = '{pid}';")
-        
+
         jobid = pid_data[1]
-        
-        distributed = db.raw_sql_query(f"SELECT distributed FROM Job WHERE job='{jobid}';")[0]
-        
+
+        distributed = db.raw_sql_query(f"SELECT distributed FROM Job WHERE job='{jobid}';")
+
         db.disconnect()
         
         if distributed:
@@ -570,8 +745,13 @@ class ExperimentManager:
             results = json.load(file)
             
         return pid_data, results
+
+class ExperimentVisualizer:
+    def __init__(self):
+        pass
     
-    def plot_energies(self, df1, df2=None, itter=1, res=True, classical=None):
+    def plot_energies(self, df1, df2=None, itter=1, res=True, classical=None,
+                      name='Molecule'):
         w, h = 12, 9
         
         fig = plt.figure(figsize=(w,h))
@@ -621,7 +801,7 @@ class ExperimentManager:
             main_fig = fig.add_subplot(gs[:,:])
         
         
-        main_fig.set_title("Approximated Ground State Energy vs Circuit Depth\n Benzene $C_6H_6$",
+        main_fig.set_title(f"Approximated Ground State Energy vs Circuit Depth\n {name}",
                            fontsize=18)
         main_fig.set_ylabel(r"$E$ [$E_h$]", fontsize=14)
         main_fig.axhline(casscf, ls='--', color='xkcd:black', label='CASSCF')
@@ -630,7 +810,7 @@ class ExperimentManager:
         main_fig.grid('on')
         
         if isinstance(df1, pd.DataFrame):
-            vals1 = df1[df1['iterations'] == itter]
+            vals1 = df1[df1['iteration_num'] == itter]
             
             energy1 = vals1['energy'].to_numpy()
             layers1 = vals1['layers'].to_numpy()
@@ -652,7 +832,7 @@ class ExperimentManager:
     
         if (df2 is not None):
             if isinstance(df1, pd.DataFrame):
-                vals2 = df2[df2['iterations'] == itter]
+                vals2 = df2[df2['iteration_num'] == itter]
                 
                 energy2 = vals2['energy'].to_numpy()
                 layers2 = vals2['layers'].to_numpy()
@@ -676,100 +856,6 @@ class ExperimentManager:
                     
                 res_fig.plot(layers2, energy2, '-o', ls='--', label='Local Operations',
                              color='xkcd:reddish orange')
-                    
-        
-
-
-    def plot_results(self, norm_alg, dist_alg, res=True, classical=None):
-        # basis1 = -230.668330415199
-        if classical is None:
-            basis2 = -230.74673
-            casscf = basis2
-            # qUCCSD = -230.23
-        else: 
-            casscf = classical
-        
-        
-        # Plot energies
-        # fig, axs = plt.subplots(1, 2, figsize=(12, 6))
-        
-        layers_si = []
-        energy_si = []
-        
-        layers_lo = []
-        energy_lo = []
-        
-        w, h = 12, 9
-        
-        fig = plt.figure(figsize=(w,h))
-        gs = gridspec.GridSpec(ncols=w, nrows=h, figure=fig, hspace=1)
-        
-        if res:
-            main_fig = fig.add_subplot(gs[:5,:])
-            res_fig = fig.add_subplot(gs[5:7,:])
-            dif_fig = fig.add_subplot(gs[7:,:])
-            res_fig.grid('on')
-            dif_fig.grid('on')
-        else:
-            main_fig = fig.add_subplot(gs[:,:])
-        
-        main_fig.grid('on')
-        
-        for i, v in enumerate(norm_alg):
-            layers_si.append(i)
-            energy_si.append(np.average(v[-1]))
-            
-        for i, v in enumerate(dist_alg):
-            layers_lo.append(i)
-            energy_lo.append(np.average(v[-1]))
-            
-        
-        main_fig.plot(layers_si, energy_si, '-o', label='Single QPU', 
-                color='xkcd:scarlet')
-        main_fig.plot(layers_lo, energy_lo, '-o', label='Local Operations', 
-                color='xkcd:reddish orange')
-
-        
-        main_fig.set_title("Approximated Ground State Energy vs Circuit Depth\n Benzene $C_6H_6$",
-                        fontsize=18)
-        #main_fig.set_xlabel("L")
-        main_fig.set_ylabel(r"$E$ [$E_h$]", fontsize=14)
-        main_fig.axhline(casscf, ls='--', color='xkcd:black', label='CASSCF')
-        main_fig.axhline(-230.188184171075, ls='--', color='xkcd:gray', label='CASSCI')
-
-        #main_fig.axhline(qUCCSD, ls='-.', color='xkcd:periwinkle', label='qUCCSD')
-        main_fig.ticklabel_format(useOffset=False)
-        main_fig.legend(loc='upper right')
-
-        
-        res_si = []
-        for e in energy_si:
-            res_si.append(e - casscf)
-            
-        res_lo = []
-        for e in energy_lo:
-            res_lo.append(e - casscf)
-        
-        res_del = np.array([s-l for s,l in zip(energy_si, energy_lo)])
-        
-        
-        res_fig.plot(layers_si, res_si, '-o', ls='--', label='Single QPU', 
-                    color='xkcd:scarlet')
-        res_fig.ticklabel_format(useOffset=False)
-        res_fig.plot(layers_lo, res_lo, '-o', ls='--', label='Local Operations',
-                    color='xkcd:reddish orange')
-        
-        dif_fig.plot(layers_lo, res_del, '-o', ls='-.', label='Difference',
-                    color='xkcd:lavender')
-        
-        dif_fig.set_xlabel("L", fontsize=14)
-        res_fig.set_ylabel(r"$E-E_{\text{CASSCI}}$ [$E_h$]", fontsize=14)
-        res_fig.legend(loc='upper right')
-        
-        dif_fig.set_ylabel(r"$E_{\text{Single}}-E_{\text{LO}}$ [$E_h$]", fontsize=14)
-        dif_fig.ticklabel_format(useOffset=False)
-        plt.show()
-        
 
 if __name__ == '__main__':
     pass
