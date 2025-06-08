@@ -169,17 +169,17 @@ class ExperimentManager:
     def get_job_metadata(self, jobid, distributed=False):
         try:
             if distributed:
-                with open(f'./results/SingleQPU/metadata/{jobid[0]}_meta.json') as f:
+                with open(f'./results/metadata/{jobid[0]}_meta.json') as f:
                     meta0 = json.load(f)
                     
-                with open(f'./results/SingleQPU/metadata/{jobid[1]}_meta.json') as f:
+                with open(f'./results/metadata/{jobid[1]}_meta.json') as f:
                     meta1 = json.load(f)
                 
                 meta = {0 : meta0,
                         1 : meta1}
                 
             else:
-                with open( f'./results/SingleQPU/metadata/{jobid}_meta.json') as f:
+                with open( f'./results/metadata/{jobid}_meta.json') as f:
                     meta = json.load(f)
                     
             return meta
@@ -279,6 +279,12 @@ class ExperimentManager:
             two_qubit_depth_alpha = circuit[0][0].depth(lambda instr: len(instr.qubits)==2)
             two_qubit_depth_beta = circuit[1][0].depth(lambda instr: len(instr.qubits)==2)
             two_qubit_depth = max(two_qubit_depth_alpha, two_qubit_depth_beta)
+            
+            # TODO FIX THIS (MERGE ERROR)
+            print('MERGE ERROR, TWO QUBIT GATES COUNTS NOT CALCULATED')
+            two_qubit_count_alpha = -1
+            two_qubit_count_beta = -1
+            two_qubit_count = -1
 
             with open(f'results/LO/metadata/{jobid[0]}_meta.json', 'w') as file:
                 json.dump({'circuit_params': {'jobid': jobid,
@@ -359,15 +365,15 @@ class ExperimentManager:
                 print("Something went wrong. Aborting; changes not commited.")
         if device == 'fake':
             if distributed:
-                with open(f'./results/LO/raw/{jobid[0]}_raw.json', "w") as file:
+                with open(f'./results/raw/{jobid[0]}_raw.json', "w") as file:
                     json.dump(job[0].result(), file, cls=RuntimeEncoder)
                     
-                with open(f'./results/LO/raw/{jobid[1]}_raw.json', "w") as file:
+                with open(f'./results/raw/{jobid[1]}_raw.json', "w") as file:
                     json.dump(job[1].result(), file, cls=RuntimeEncoder)
                     
                 
             else:
-                with open(f'./results/SingleQPU/raw/{jobid}_raw.json', "w") as file:
+                with open(f'./results/raw/{jobid}_raw.json', "w") as file:
                     json.dump(job.result(), file, cls=RuntimeEncoder)
         
         if distributed:
@@ -409,8 +415,6 @@ class ExperimentManager:
         
         job_data = db.getjobinfo(jobid)
         
-        path = './results'
-        
         service = QiskitRuntimeService(
             channel=self.channel,
             instance=self.instance)
@@ -425,16 +429,11 @@ class ExperimentManager:
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
         
-        if distributed:
-            path = f'{path}/LO/raw'
-        else:
-            path = f'{path}/SingleQPU/raw'
-        
         
         # Check if the raw results of the job have been saved. If not, save
         # them, otherwise, load them. Perform SQL query to get job meta data
         # and any existing post processed results.
-        if not os.path.isfile(f'{path}/{jobid}_raw.json'):
+        if not os.path.isfile(f'./results/raw/{jobid}_raw.json'):
             try:
                 if distributed:
                     jobid = {0 : job_data['job0'],
@@ -451,10 +450,10 @@ class ExperimentManager:
                         job_results = {0 : job0_results,
                                        1 : job1_results}
                         
-                        with open(f'{path}/{jobid[0]}_raw.json', "w") as file:
+                        with open(f'./results/raw/{jobid[0]}_raw.json', "w") as file:
                             json.dump(job0_results, file, cls=RuntimeEncoder)
                             
-                        with open(f'{path}/{jobid[1]}_raw.json', "w") as file:
+                        with open(f'./results/raw/{jobid[1]}_raw.json', "w") as file:
                             json.dump(job1_results, file, cls=RuntimeEncoder)
                     else:
                         print(f'Job {jobid[0]} and/or {jobid[1]} not finished running. Please come back later for the results.')
@@ -464,7 +463,7 @@ class ExperimentManager:
                     if job.done():
                         job_results = job.result()
                         
-                        with open(f'{path}/{jobid}_raw.json', "w") as file:
+                        with open(f'./results/raw/{jobid}_raw.json', "w") as file:
                             json.dump(job_results, file, cls=RuntimeEncoder)
                     else:
                         print(f'Job {jobid} not finished running. Please come back later for the results.')
@@ -482,17 +481,17 @@ class ExperimentManager:
                     jobid = {0 : job_data['job0'],
                              1 : job_data['job1']}
                     
-                    with open(f'{path}/{jobid[0]}_raw.json', "r") as file:
+                    with open(f'./results/raw/{jobid[0]}_raw.json', "r") as file:
                         result0 = json.load(file, cls=RuntimeDecoder)
                         
-                    with open(f'{path}/{jobid[1]}_raw.json', "r") as file:
+                    with open(f'./results/raw/{jobid[1]}_raw.json', "r") as file:
                         result1 = json.load(file, cls=RuntimeDecoder)
                         
                     job_results = {0 : result0,
                                    1 : result1}
                 
                 else:
-                    with open(f'{path}/{jobid}_raw.json', "r") as file:
+                    with open(f'./results/raw/{jobid}_raw.json', "r") as file:
                         job_results = json.load(file, cls=RuntimeDecoder)
                         
             except Exception as e:
@@ -540,12 +539,7 @@ class ExperimentManager:
         distributed = job_data['distributed']
         
         # Get Post Processing Parameters from intial circuit compiliation
-        if distributed:
-            path = 'LO'
-        else:
-            path = 'SingleQPU'
-        
-        with open(f'./results/{path}/metadata/{jobid}_meta.json') as f:
+        with open(f'./results/results/metadata/{jobid}_meta.json') as f:
             meta = json.load(f)
         
         num_elec_a = int(np.array(meta['postprocessing_params']['num_elec_a']))
@@ -657,7 +651,7 @@ class ExperimentManager:
         db.disconnect()
         
         # Save final results
-        with open(f'./results/{path}/results/{pid}_result.json', "w") as file:
+        with open(f'./results/results/{pid}_result.json', "w") as file:
             occupancy_hist = [o.tolist() for o in occupancy_hist]
             final_result = {'counts' : counts,
                       'e_hist' : e_hist.tolist(),
@@ -704,12 +698,8 @@ class ExperimentManager:
 
         db.disconnect()
         
-        if distributed:
-            path = './results/LO'
-        else:
-            path = './results/SingleQPU'
         
-        with open(f'{path}/results/{pid}_result.json', "r") as file:
+        with open(f'./results/results/{pid}_result.json', "r") as file:
             results = json.load(file)
             
         return pid_data, results
