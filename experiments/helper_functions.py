@@ -12,7 +12,7 @@ import json
 import re
 import os
 import jax
-
+from tqdm import tqdm
 import pandas as pd
 import numpy as np
 
@@ -156,7 +156,7 @@ class ExperimentManager:
         
             new_row = []
             for i, v in enumerate(e_hist):
-                nrg = np.average(v-1)
+                nrg = np.average(v)
                 new_row.append({'pid': pid, 
                                 'energy': nrg, 
                                 'iteration_num': i+1})
@@ -284,7 +284,7 @@ class ExperimentManager:
             two_qubit_count_beta = circuit[1][0].num_nonlocal_gates()
             two_qubit_count = two_qubit_count_alpha + two_qubit_count_beta
             
-            with open(f'results/metadata/{jobid[0]}_meta.json', 'w') as file:
+            with open(f'./results/metadata/{jobid[0]}_meta.json', 'w') as file:
 
                 json.dump({'circuit_params': {'jobid': jobid,
                             'coefficients': coefficients,
@@ -540,7 +540,7 @@ class ExperimentManager:
         distributed = job_data['distributed']
         
         # Get Post Processing Parameters from intial circuit compiliation
-        with open(f'./results/results/metadata/{jobid}_meta.json') as f:
+        with open(f'./results/metadata/{jobid}_meta.json') as f:
             meta = json.load(f)
         
         num_elec_a = int(np.array(meta['postprocessing_params']['num_elec_a']))
@@ -575,7 +575,7 @@ class ExperimentManager:
         s_hist = np.zeros((params['iterations'], params['batches']))
         occupancy_hist = []
         avg_occupancy = None
-        for i in range(params['iterations']):
+        for i in tqdm(range(params['iterations'])):
             # print(f"Starting configuration recovery iteration {i}")
             # On the first iteration, we have no orbital occupancy information from the
             # solver, so we just post-select from the full bitstring set based on hamming weight.
