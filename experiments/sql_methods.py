@@ -325,7 +325,7 @@ class Write_SQL:
 
                 cursor.execute("""SELECT molecule, shots, layers, device, active_space_lower, active_space_upper, depth, 
                                qubit_count, two_qubit_depth, optimization_level, layout, overhead, cuts
-                               FROM Job, DistributedJob WHERE job = ? and job0 = ? and job1 = ?;""", [job0, job1])
+                               FROM Job, DistributedJob WHERE job = ? and job0 = ? and job1 = ?;""", [job0, job0, job1])
                 
                 result = cursor.fetchone()
                 if result is None:
