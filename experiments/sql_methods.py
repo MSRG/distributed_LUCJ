@@ -742,7 +742,9 @@ class Write_SQL:
                         if duplicateresult is not None:
                             duplicateresult = list(duplicateresult)
                             if list(duplicateresult) != result:
-                                result[0] = hex(hash(time.time()))
+                                print(f"Duplicate keys found for result {result[0]}. Aborting to avoid file parsing issues.")
+                                return False
+                                # result[0] = hex(hash(time.time()))
                         if duplicateresult != result:
                             print("Inserting result")
                             cursor.execute("INSERT INTO ProcessedResult VALUES (?, ?, ?, ?, ?, ?);", [r for r in result])
