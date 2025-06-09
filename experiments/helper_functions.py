@@ -284,7 +284,7 @@ class ExperimentManager:
             two_qubit_count_beta = circuit[1][0].num_nonlocal_gates()
             two_qubit_count = two_qubit_count_alpha + two_qubit_count_beta
             
-            with open(f'results/LO/metadata/{jobid[0]}_meta.json', 'w') as file:
+            with open(f'results/metadata/{jobid[0]}_meta.json', 'w') as file:
                 json.dump({'circuit_params': {'jobid': jobid,
                             'coefficients': coefficients,
                             'gatecounts': gatecounts,
@@ -337,7 +337,7 @@ class ExperimentManager:
             depth = circuit.depth()
             n_qubits = circuit.num_qubits
             two_qubit_depth = circuit.depth(lambda instr: len(instr.qubits)==2)
-            with open(f'results/SingleQPU/metadata/{jobid}_meta.json', 'w') as file:
+            with open(f'results/metadata/{jobid}_meta.json', 'w') as file:
                 json.dump({'circuit_params': {'jobid': jobid,
                     'gatecounts': gatecounts,
                     'n_qubits': n_qubits,
