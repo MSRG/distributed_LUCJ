@@ -280,12 +280,10 @@ class ExperimentManager:
             two_qubit_depth_beta = circuit[1][0].depth(lambda instr: len(instr.qubits)==2)
             two_qubit_depth = max(two_qubit_depth_alpha, two_qubit_depth_beta)
             
-            # TODO FIX THIS (MERGE ERROR)
-            print('MERGE ERROR, TWO QUBIT GATES COUNTS NOT CALCULATED')
-            two_qubit_count_alpha = -1
-            two_qubit_count_beta = -1
-            two_qubit_count = -1
-
+            two_qubit_count_alpha = circuit[0][0].num_nonlocal_gates()
+            two_qubit_count_beta = circuit[1][0].num_nonlocal_gates()
+            two_qubit_count = two_qubit_count_alpha + two_qubit_count_beta
+            
             with open(f'results/LO/metadata/{jobid[0]}_meta.json', 'w') as file:
                 json.dump({'circuit_params': {'jobid': jobid,
                             'coefficients': coefficients,
@@ -692,9 +690,9 @@ class ExperimentManager:
         
         pid_data = db.raw_sql_query(f"SELECT * FROM ProcessedResult WHERE pid = '{pid}';")
 
-        jobid = pid_data[1]
+        # jobid = pid_data[1]
 
-        distributed = db.raw_sql_query(f"SELECT distributed FROM Job WHERE job='{jobid}';")
+        # distributed = db.raw_sql_query(f"SELECT distributed FROM Job WHERE job='{jobid}';")
 
         db.disconnect()
         
