@@ -7,13 +7,14 @@ import os
 import json
 from qiskit_ibm_runtime import QiskitRuntimeService
 from qiskit_ibm_runtime.exceptions import RuntimeJobNotFound
+import copy
 
 class Write_SQL:
 
     def __init__(self) -> None:
         self.connection = None
 
-    def raw_sql_query(self, sql, num=1):
+    def raw_sql_query(self, sql, num='*'):
         try:
             cursor = self.connection.cursor()
             cursor.execute(sql)
@@ -325,7 +326,7 @@ class Write_SQL:
 
                 cursor.execute("""SELECT molecule, shots, layers, device, active_space_lower, active_space_upper, depth, 
                                qubit_count, two_qubit_depth, optimization_level, layout, overhead, cuts
-                               FROM Job, DistributedJob WHERE job = ? and job0 = ? and job1 = ?;""", [job0, job1])
+                               FROM Job, DistributedJob WHERE job = ? and job0 = ? and job1 = ?;""", [job0, job0, job1])
                 
                 result = cursor.fetchone()
                 if result is None:
@@ -637,6 +638,7 @@ class Write_SQL:
 
                     tempcursor.execute("SELECT * FROM Job;")
                     jobs = [list(item) for item in tempcursor.fetchall()]
+                    jobchecks = copy.deepcopy(jobs)
 
                     tempcursor.execute("SELECT * FROM MoleculeBasis;")
                     basis = [list(item) for item in tempcursor.fetchall()]
@@ -662,10 +664,13 @@ class Write_SQL:
                         duplicatebase = cursor.fetchone()
                         if duplicatebase is not None and list(duplicatebase) != base:
                             if duplicatebase[3] == base[3]:
+                                print(f"Molecule {base[1]} in {base[2]} basis has conflicting primary keys; switching {base[0]} to {duplicatebase[0]}")
                                 # Same MoleculeBasis entry, different primary keys
-                                for job in jobs:
+                                for job in jobchecks:
                                     if job[1] == base[0]:
-                                        job[1] = duplicatebase[0]
+                                        print(f"Changing job {job[0]}'s mid from {job[1]} to {duplicatebase[0]}")
+                                        fixjob = jobs.index(job)
+                                        jobs[fixjob][1] = duplicatebase[0]
                                 base[0] = duplicatebase[0]
                             else:
                                 print(f"Conflicting values for {base[1]} in the {base[2]} basis; given entries {base[3]} and {duplicatebase[3]}")
@@ -684,28 +689,60 @@ class Write_SQL:
                                     os.remove(merged)
                                     return False
                                 
-                                for job in jobs:
+                                for job in jobchecks:
                                     if job[1] == base[0]:
-                                        job[1] = newmid + 1
+                                        print(f"Changing job {job[0]}'s mid from {job[1]} to {newmid + 1}")
+                                        fixjob = jobs.index(job)
+                                        jobs[fixjob][1] = newmid + 1
                                 base[0] = newmid + 1
-                        if list(duplicatebase) != base:
+                        if duplicatebase is None or list(duplicatebase) != base:
                             print("Inserting into db")
                             cursor.execute("INSERT INTO MoleculeBasis VALUES (?, ?, ?, ?);", [b for b in base])
 
                     for job in jobs:
-                        print(f"Inserting job {job[0]} into db")
-                        cursor.execute("INSERT INTO Job VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", [j for j in job])
+                        print(f"Checking job {job}")
+                        cursor.execute("SELECT * FROM Job WHERE job = ?;", [job[0]])
+                        duplicatejob = cursor.fetchone()
+                        if duplicatejob is not None:
+                            duplicatejob = list(duplicatejob)
+                            if job != duplicatejob:
+                                # cursor.execute("SELECT name, basis FROM MoleculeBasis WHERE mid=?;", [duplicatejob[1]])
+                                # tempmol = cursor.fetchone()
+                                # realmol = ()
+                                # for mol in basis:
+                                #     if mol[0] == job[1]:
+                                #         realmol = mol
+                                # if realmol[1:] != list(tempmol):
+                                print(f"Conflicting values for job {job[0]}. Aborting.")
+                                os.remove(merged)
+                                return False
+                                # else: 
+                                #     print(f"Mid for {job[0]} was changed from {job[1]} to {duplicatejob[1]}")
+                        else:
+                            print(f"Inserting job {job[0]} into db")
+                            cursor.execute("INSERT INTO Job VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", [j for j in job])
 
                     for dist in distributed:
-                        print(f"Inserting distributed job {dist[0]} into db")
-                        cursor.execute("INSERT INTO DistributedJob VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", [d for d in dist])
+                        print(f"Checking distributed job {dist[0]}, {dist[1]}")
+                        cursor.execute("SELECT * FROM DistributedJob WHERE job0 = ?;", [dist[0]])
+                        duplicatejob = cursor.fetchone()
+                        if duplicatejob is not None:
+                            if dist != list(duplicatejob):
+                                print(f"Conflicting values for job {dist[0]}, {dist[1]}. Aborting.")
+                                os.remove(merged)
+                                return False
+                        else:
+                            print(f"Inserting distributed job {dist[0]} into db")
+                            cursor.execute("INSERT INTO DistributedJob VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", [d for d in dist])
 
                     for result in processed:
                         print(f"Checking result {result[0]}")
                         cursor.execute("SELECT * FROM ProcessedResult WHERE pid = ?;", [result[0]])
                         duplicateresult = cursor.fetchone()
-                        if duplicateresult is not None and duplicateresult != result:
-                            result[0] = hex(hash(time.time()))
+                        if duplicateresult is not None:
+                            duplicateresult = list(duplicateresult)
+                            if list(duplicateresult) != result:
+                                result[0] = hex(hash(time.time()))
                         if duplicateresult != result:
                             print("Inserting result")
                             cursor.execute("INSERT INTO ProcessedResult VALUES (?, ?, ?, ?, ?, ?);", [r for r in result])
