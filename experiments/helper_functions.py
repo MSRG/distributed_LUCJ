@@ -279,12 +279,13 @@ class ExperimentManager:
             two_qubit_depth_alpha = circuit[0][0].depth(lambda instr: len(instr.qubits)==2)
             two_qubit_depth_beta = circuit[1][0].depth(lambda instr: len(instr.qubits)==2)
             two_qubit_depth = max(two_qubit_depth_alpha, two_qubit_depth_beta)
-            
+
             two_qubit_count_alpha = circuit[0][0].num_nonlocal_gates()
             two_qubit_count_beta = circuit[1][0].num_nonlocal_gates()
             two_qubit_count = two_qubit_count_alpha + two_qubit_count_beta
             
             with open(f'results/metadata/{jobid[0]}_meta.json', 'w') as file:
+
                 json.dump({'circuit_params': {'jobid': jobid,
                             'coefficients': coefficients,
                             'gatecounts': gatecounts,
@@ -337,14 +338,15 @@ class ExperimentManager:
             depth = circuit.depth()
             n_qubits = circuit.num_qubits
             two_qubit_depth = circuit.depth(lambda instr: len(instr.qubits)==2)
+
             with open(f'results/metadata/{jobid}_meta.json', 'w') as file:
                 json.dump({'circuit_params': {'jobid': jobid,
                     'gatecounts': gatecounts,
                     'n_qubits': n_qubits,
                     'depth': depth,
-                    'two_qubit_depth': two_qubit_depth}, 
+                    'two_qubit_depth': two_qubit_depth,
+                    'two_qubit_count': two_qubit_count}, 
                     'postprocessing_params': postprocessing_params}, file)
-            # file.close()
 
             if db.writejob(molecule = name, 
                            basis = basis, 
@@ -357,7 +359,8 @@ class ExperimentManager:
                            qubit_count = n_qubits,
                            optimization_level = optimization_level,
                            layout = pattern,
-                           device = qc.backend_name
+                           device = qc.backend_name,
+                           two_qubit_count=two_qubit_count
                           ): db.commit()
             else:
                 print("Something went wrong. Aborting; changes not commited.")
