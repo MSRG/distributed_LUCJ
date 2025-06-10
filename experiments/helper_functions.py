@@ -338,6 +338,7 @@ class ExperimentManager:
             depth = circuit.depth()
             n_qubits = circuit.num_qubits
             two_qubit_depth = circuit.depth(lambda instr: len(instr.qubits)==2)
+            two_qubit_count = circuit.num_nonlocal_gates()
 
             with open(f'results/metadata/{jobid}_meta.json', 'w') as file:
                 json.dump({'circuit_params': {'jobid': jobid,
