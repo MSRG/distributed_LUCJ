@@ -566,7 +566,7 @@ class LUCJ:
 
         return energy_sci, spin, avg_occs, coeffs_sci
 
-    def postprocess(self, counts, iterations, n_batches, samples_per_batch, max_davidson_cycles, serial=True, num_jobs=1):
+    def postprocess(self, counts, iterations, n_batches, samples_per_batch, max_davidson_cycles, num_jobs=1):
         if self.distributed:
             bit_prob_full = []
             for i in counts:
@@ -618,39 +618,8 @@ class LUCJ:
 
             # Run eiegnstate solvers in a loop. This loop should be parallelized for larger problems.
             try:
-                e_tmp = np.zeros(n_batches)
-                s_tmp = np.zeros(n_batches)
-                occs_tmp = []
-                coeffs = []
-                if serial is True:
-
-                    for j in range(n_batches):
-                        energy_sci, coeffs_sci, avg_occs, spin = solve_fermion(
-                            batches[j],
-                            self.hcore,
-                            self.eri,
-                            open_shell=self.open_shell,
-                            spin_sq=self.spin_sq,
-                            max_davidson=max_davidson_cycles,
-                        )
-                        energy_sci += self.nuclear_repulsion_energy
-                        e_tmp[j] = energy_sci
-                        s_tmp[j] = spin
-                        occs_tmp.append(avg_occs)
-                        coeffs.append(coeffs_sci)
-
-                else:    
-                    out = Parallel(n_jobs=num_jobs)(delayed(self._batch_helper)(batches, max_davidson_cycles, j) for j in range(n_batches))
-                    e_tmp, s_tmp, occs_tmp, coeffs = zip(*out)
-
-                    '''
-                    e_tmp = np.array(e_tmp)
-                    s_tmp = np.array(s_tmp)
-                    for j in range(n_batches):
-                        e_tmp[j] = out[j][0]
-                        s_tmp[j] = out[j][1]
-                        occs_tmp.append(out[j][2])
-                        coeffs.append(out[j][3])'''
+                out = Parallel(n_jobs=num_jobs)(delayed(self._batch_helper)(batches, max_davidson_cycles, j) for j in range(n_batches))
+                e_tmp, s_tmp, occs_tmp, coeffs = zip(*out)
 
                 # Combine batch results
                 avg_occupancy = np.mean(occs_tmp, axis=0)
@@ -674,10 +643,10 @@ class LUCJ:
         job = self.run_device(isa_circuit)
         return job
 
-    def __call__(self, iterations, n_batches, samples_per_batch, max_davidson_cycles, serial=True, num_jobs=1):
+    def __call__(self, iterations, n_batches, samples_per_batch, max_davidson_cycles, num_jobs=1):
         # W/o LO use .measure_all()
         job = self.setupjob()
         counts = self.getresults(job)
 
         # Convert counts into bitstring and probability arrays
-        return self.postprocess(counts, iterations, n_batches, samples_per_batch, max_davidson_cycles, serial, num_jobs)
+        return self.postprocess(counts, iterations, n_batches, samples_per_batch, max_davidson_cycles, num_jobs)

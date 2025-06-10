@@ -480,7 +480,7 @@ class Write_SQL:
             self._loadschema()
 
             # Load hydrogen chains
-            for i in range(2, 51, 8):
+            for i in list(range(2, 51, 8)) + [14, 16]:
                 if not self.writemolecule(f'H{i}', 'h2n_parameters.xlsx'):
                     print(f"Molecule H{i} not written correctly")
                     pass
