@@ -418,7 +418,7 @@ class LUCJ:
 
             for path in nx.all_simple_paths(available, 
                                             source=start_node, 
-                                            target=target_nodes
+                                            target=target_nodes,
                                             cutoff=cutoff):
                 if len(path)>long_path_len:
                     long_path_len = len(path)
