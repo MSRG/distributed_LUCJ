@@ -372,6 +372,94 @@ class LUCJ:
         spin_a_layout, spin_b_layout = alpha_path_set[:norbs], beta_path_set[:norbs]
         return spin_a_layout, spin_b_layout
     
+    def find_layout(self, cm, norbs):
+        
+        # Generate a graph from the coupling map
+        G = nx.Graph(list(cm.get_edges()))
+        # Create a copy of the graph to work with
+        wG = G.copy()
+
+        # Checkpoints (ancilla qubit positions)
+        checkpoints = [1, 21, 42, 63, 84, 105, 125]
+        alpha_cpoints = [x-1 for x in checkpoints]
+        beta_cpoints = [x+1 for x in checkpoints]
+        
+        # remove the checkpoints two partion the graph into two connected
+        # components
+        for node in checkpoints:
+            wG.remove_node(node)
+
+        # Canvas is a list of our two subgraphs (our canvases to paint our
+        # layouts on)
+        canvas = [wG.subgraph(c).copy() for c in nx.connected_components(wG)]
+        alpha_canvas = canvas[0]
+        beta_canvas = canvas[1]
+        
+        # Generate the default path which maximimizes the number of intereaction
+        # terms. If the system is too big to fit on this path, the algorithm
+        # will step back checkpoint to checkpoint to find a path that fits
+        # the number of orbitals
+        alpha_default = nx.shortest_path(alpha_canvas, alpha_cpoints[0], alpha_cpoints[-1])
+        beta_default = nx.shortest_path(beta_canvas, beta_cpoints[0], beta_cpoints[-1])
+        
+        # Finds the longest path on a given canvas
+        def longest_path(canvas, start, cutoff):
+            available = canvas.copy()
+            available.remove_nodes_from(start[:-1])
+            
+            start_node = start[-1]
+            
+            target_nodes = list(available.nodes)
+            target_nodes.remove(start_node)
+            target_nodes = set(target_nodes)
+            
+            long_path_len = 0
+            long_path = None
+
+            for path in nx.all_simple_paths(available, 
+                                            source=start_node, 
+                                            target=target_nodes
+                                            cutoff=cutoff):
+                if len(path)>long_path_len:
+                    long_path_len = len(path)
+                    long_path = path
+                
+            if long_path is not None:
+                long_path = start[:-1] + long_path
+                return long_path
+            else:
+                print("No valid path found.")
+                return start
+
+        # Finds the optimal mapping of the orbitals to the qubits.
+        # Note that this is recursive
+        def find_mapping(canvas, num_qubits, starting_path):
+            # print(len(starting_path))
+            # print(num_qubits)
+            if len(starting_path) >= num_qubits:
+                return starting_path
+            
+            path = longest_path(canvas, starting_path, cutoff=num_qubits)
+            
+            if len(path) >= num_qubits:
+                return path
+            
+            else:
+                if len(starting_path)<4:
+                    return False
+                
+                end_point = len(starting_path) - 4
+                starting_path = starting_path[:end_point]
+                
+                return find_mapping(canvas, num_qubits, starting_path)
+
+        # Only taking the first norbitals (we don't need to use an excess)
+        alpha_layout = find_mapping(alpha_canvas, norbs, alpha_default)[:norbs]
+        beta_layout = find_mapping(beta_canvas, norbs, beta_default)[:norbs]
+        
+        return alpha_layout, beta_layout
+    
+    
     def cutcircuit(self, circuit, verbose=False):
         # Specify settings for the cut-finding optimizer
         optimization_settings = OptimizationParameters(seed=111)
@@ -470,7 +558,11 @@ class LUCJ:
                    return False
         
         # FIX GMJ 4/18/25: Fix this later so that self.num_orbitals < x is this and > x doesn't allow heavy-hex topology
-        spin_a_layout, spin_b_layout = self.heavy_hex_layout(self.backend.coupling_map, self.num_orbitals)
+        # spin_a_layout, spin_b_layout = self.heavy_hex_layout(self.backend.coupling_map, self.num_orbitals)
+        # TODO: Make sure this substitution works. We also need to make this 
+        # general to other circuit topologies, currently, find_layout only works
+        # for heavy-hex
+        spin_a_layout, spin_b_layout = self.find_layout(self.backend.coupling_map, self.num_orbitals)
         initial_layout = spin_a_layout + spin_b_layout
         
 
