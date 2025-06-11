@@ -373,22 +373,44 @@ class LUCJ:
         return spin_a_layout, spin_b_layout
     
     def find_layout(self, cm, norbs):
-        
-        # Generate a graph from the coupling map
+       # Generate a graph from the coupling map
         G = nx.Graph(list(cm.get_edges()))
         # Create a copy of the graph to work with
         wG = G.copy()
-
+    
         # Checkpoints (ancilla qubit positions)
-        checkpoints = [1, 21, 42, 63, 84, 105, 125]
-        alpha_cpoints = [x-1 for x in checkpoints]
-        beta_cpoints = [x+1 for x in checkpoints]
+        
+        # Find longest diagnonal path. Note that this will be the shortest path
+        # between the first and last node
+        nodes = list(G.nodes)
+    
+        # First the default alpha and beta paths may be found immediately
+        # from the first and last nodes in the graph
+        alpha_default = nx.shortest_path(G, 0, nodes[-3])
+        beta_default = nx.shortest_path(G, 2, nodes[-1])
+    
+        # Finding the diagonal is more convoluted. Any node that is connected
+        # both the alpha and beta paths is a checkpoint on the diagonal. Since nodes
+        # are index sequentially, taking the average of the alpha and beta paths
+        # will contain all midpoints, but also some numericals which are not valid
+        # nodes in the graph. These will be culled when checking if there is an edge
+        # between the alpha and beta paths at the midpoint.
+        midpoints = (np.array(alpha_default) + np.array(beta_default))/2
+        checkpoints = []
+        
+        for a, b, m in zip(alpha_default, beta_default, midpoints):
+            if (a, m) and (b, m) in G.edges:
+                checkpoints.append(int(m))
+        
+        # Old method (hardcoded checkpoints)
+        # alpha_cpoints = [x-1 for x in checkpoints]
+        # beta_cpoints = [x+1 for x in checkpoints]
         
         # remove the checkpoints two partion the graph into two connected
         # components
         for node in checkpoints:
             wG.remove_node(node)
-
+    
         # Canvas is a list of our two subgraphs (our canvases to paint our
         # layouts on)
         canvas = [wG.subgraph(c).copy() for c in nx.connected_components(wG)]
@@ -399,8 +421,9 @@ class LUCJ:
         # terms. If the system is too big to fit on this path, the algorithm
         # will step back checkpoint to checkpoint to find a path that fits
         # the number of orbitals
-        alpha_default = nx.shortest_path(alpha_canvas, alpha_cpoints[0], alpha_cpoints[-1])
-        beta_default = nx.shortest_path(beta_canvas, beta_cpoints[0], beta_cpoints[-1])
+        # This is removed as a newer method is used to find this default path
+        # alpha_default = nx.shortest_path(alpha_canvas, alpha_cpoints[0], alpha_cpoints[-1])
+        # beta_default = nx.shortest_path(beta_canvas, beta_cpoints[0], beta_cpoints[-1])
         
         # Finds the longest path on a given canvas
         def longest_path(canvas, start, cutoff):
@@ -415,7 +438,7 @@ class LUCJ:
             
             long_path_len = 0
             long_path = None
-
+    
             for path in nx.all_simple_paths(available, 
                                             source=start_node, 
                                             target=target_nodes,
@@ -425,12 +448,13 @@ class LUCJ:
                     long_path = path
                 
             if long_path is not None:
+                print("Path found.")
                 long_path = start[:-1] + long_path
                 return long_path
             else:
                 print("No valid path found.")
                 return start
-
+    
         # Finds the optimal mapping of the orbitals to the qubits.
         # Note that this is recursive
         def find_mapping(canvas, num_qubits, starting_path):
@@ -452,7 +476,7 @@ class LUCJ:
                 starting_path = starting_path[:end_point]
                 
                 return find_mapping(canvas, num_qubits, starting_path)
-
+    
         # Only taking the first norbitals (we don't need to use an excess)
         alpha_layout = find_mapping(alpha_canvas, norbs, alpha_default)[:norbs]
         beta_layout = find_mapping(beta_canvas, norbs, beta_default)[:norbs]
