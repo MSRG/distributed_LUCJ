@@ -225,7 +225,7 @@ if __name__ == '__main__':
     writer.connect('jrm_copy.db')
 
     cursor = writer.connection.cursor()
-    cursor.execute("SELECT job FROM Job, MoleculeBasis WHERE mid=molecule and name = 'NN' and device='ibm_strasbourg' and layout='alltoall' and distributed=1;")
+    cursor.execute("SELECT job FROM Job, MoleculeBasis WHERE mid=molecule and name = 'H26' and device='ibm_strasbourg' and layout='alltoall' and distributed=1;")
     res = cursor.fetchall()
     cursor.close()
     writer.disconnect()
