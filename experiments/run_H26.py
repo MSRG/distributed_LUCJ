@@ -2,13 +2,15 @@ from qiskit_addon_sqd.counts import counts_to_arrays
 from qiskit_addon_sqd.configuration_recovery import recover_configurations
 from qiskit_addon_sqd.fermion import solve_fermion
 from qiskit_addon_sqd.subsampling import postselect_and_subsample
-from qiskit_ibm_runtime import RuntimeDecoder
+from qiskit_ibm_runtime import RuntimeDecoder, QiskitRuntimeService
 from sql_methods import Write_SQL
 from joblib import Parallel, delayed
 import numpy as np
 import json
 import json
 import jax
+import time
+import logging
 
 def get_job(db_path, jobid):
     db = Write_SQL()
@@ -30,10 +32,7 @@ def get_job(db_path, jobid):
     # Check if distributed job and find relevant path
     distributed = job_data['distributed']
     
-    if distributed:
-        path = f'{path}/LO/raw'
-    else:
-        path = f'{path}/SingleQPU/raw'
+    path = f'{path}/raw'
     
     
     # Check if the raw results of the job have been saved. If not, save
@@ -85,7 +84,20 @@ def get_job(db_path, jobid):
     return job_data, job_results, counts
 
 
-def post_process(db_path, jobid, params):
+def _batch_helper(hcore, eri, open_shell, spin_sq, nuclear_repulsion_energy, batches, max_davidson_cycles, j):
+    energy_sci, coeffs_sci, avg_occs, spin = solve_fermion(
+        batches[j],
+        hcore,
+        eri,
+        open_shell=open_shell,
+        spin_sq=spin_sq,
+        max_davidson=max_davidson_cycles,
+    )
+    energy_sci += nuclear_repulsion_energy
+
+    return energy_sci, spin, avg_occs, coeffs_sci
+
+def post_process(db_path, jobid, num_jobs=1, iterations=10, n_batches=5, max_davidson_cycles = 200,  samples_per_batch=20000):
     job_data, job_results, counts = get_job(db_path, jobid)
     if counts is None:
         print("Couldn't retrieve counts")
@@ -95,12 +107,9 @@ def post_process(db_path, jobid, params):
     distributed = job_data['distributed']
     
     # Get Post Processing Parameters from intial circuit compiliation
-    if distributed:
-        path = 'LO'
-    else:
-        path = 'SingleQPU'
+
     
-    with open(f'./results/{path}/metadata/{jobid}_meta.json') as f:
+    with open(f'./results/metadata/{jobid}_meta.json') as f:
         meta = json.load(f)
     
     num_elec_a = int(np.array(meta['postprocessing_params']['num_elec_a']))
@@ -110,16 +119,13 @@ def post_process(db_path, jobid, params):
     open_shell = bool(meta['postprocessing_params']['open_shell'])
     spin_sq = int(meta['postprocessing_params']['spin_sq'])
     nuclear_repulsion_energy = float(meta['postprocessing_params']['nuclear_repulsion_energy'])
-    
-    # Extract counts within post_processing loop
+
     if distributed:
         bit_prob_full = []
         for i in counts:
             bit_prob_full.append(counts_to_arrays(i))
         bitstring_matrix_full,probs_arr_full = bit_prob_full[0]
-
     else:
-
         bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)
     
     rng = np.random.default_rng(12345)
@@ -129,13 +135,11 @@ def post_process(db_path, jobid, params):
     jax.config.update('jax_platform_name', 'gpu')
     # configure jax to use 64 bit mode        
     # Self-consistent configuration recovery loop
-    
-    # energy (e) and spin (s) history
-    e_hist = np.zeros((params['iterations'], params['batches']))
-    s_hist = np.zeros((params['iterations'], params['batches']))
+    e_hist = np.zeros((iterations, n_batches))  # energy history
+    s_hist = np.zeros((iterations, n_batches))  # spin history
     occupancy_hist = []
     avg_occupancy = None
-    for i in range(params['iterations']):
+    for i in range(iterations):
         # print(f"Starting configuration recovery iteration {i}")
         # On the first iteration, we have no orbital occupancy information from the
         # solver, so we just post-select from the full bitstring set based on hamming weight.
@@ -160,31 +164,16 @@ def post_process(db_path, jobid, params):
             probs_arr_tmp,
             hamming_right=num_elec_a,
             hamming_left=num_elec_b,
-            samples_per_batch=params['samples'],
-            num_batches=params['batches'],
-            rand_seed=rng,)
+            samples_per_batch=samples_per_batch,
+            num_batches=n_batches,
+            rand_seed=rng,
+        )
 
         # Run eiegnstate solvers in a loop. This loop should be parallelized for larger problems.
-        e_tmp = np.zeros(params['batches'])
-        s_tmp = np.zeros(params['batches'])
-        occs_tmp = []
-        coeffs = []
         try:
-            for j in range(params['batches']):
-                print(f"Starting batch {i*params['batches'] + j+1} of {params['batches']*params['iterations']} for {job_data['molecule']} in {job_data['basis']} with {job_data['layers']} layers")
-                energy_sci, coeffs_sci, avg_occs, spin = solve_fermion(
-                    batches[j],
-                    hcore,
-                    eri,
-                    open_shell=open_shell,
-                    spin_sq=spin_sq,
-                    max_davidson=params['davidson'],
-                )
-                energy_sci += nuclear_repulsion_energy
-                e_tmp[j] = energy_sci
-                s_tmp[j] = spin
-                occs_tmp.append(avg_occs)
-                coeffs.append(coeffs_sci)
+            out = Parallel(n_jobs=num_jobs)(delayed(_batch_helper)(hcore, eri, open_shell, spin_sq, nuclear_repulsion_energy, batches, max_davidson_cycles, j) for j in range(n_batches))
+            e_tmp, s_tmp, occs_tmp, coeffs = zip(*out)
+
             # Combine batch results
             avg_occupancy = np.mean(occs_tmp, axis=0)
         
@@ -192,10 +181,8 @@ def post_process(db_path, jobid, params):
             e_hist[i, :] = e_tmp
             s_hist[i, :] = s_tmp
             occupancy_hist.append(avg_occupancy)
-            
         except Exception as e:
             raise Exception("Invalid results from noisy data. Try using more shots")
-            
         finally:
             pass
 
@@ -204,16 +191,16 @@ def post_process(db_path, jobid, params):
     db.connect(db_path)
     
     pid = db.writeresultprocessed(jobid, 
-                                    params['iterations'],
-                                    params['batches'], 
-                                    params['samples'], 
-                                    params['davidson'])
+                                    iterations,
+                                    n_batches, 
+                                    samples_per_batch, 
+                                    max_davidson_cycles)
     
-    db.rollback()
+    db.commit()
     db.disconnect()
     
     # Save final results
-    with open(f'./results/{path}/results/{pid}_result.json', "w") as file:
+    with open(f'./results/results/{pid}_result.json', "w") as file:
         occupancy_hist = [o.tolist() for o in occupancy_hist]
         final_result = {'counts' : counts,
                     'e_hist' : e_hist.tolist(),
@@ -226,11 +213,19 @@ def post_process(db_path, jobid, params):
 
 
 if __name__ == '__main__':
+    logging.basicConfig(filename='runtime.log', level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+    start_time = time.time()
+
+    f = open("API_key.txt")
+    token = f.read()
+
+    QiskitRuntimeService.save_account(channel='ibm_quantum', instance='pinq-quebec-hub/univ-toronto/pr-hans-arno-jac', token=token, overwrite=True)
+
     writer = Write_SQL()
-    writer.connect('jrm.db')
+    writer.connect('jrm_copy.db')
 
     cursor = writer.connection.cursor()
-    cursor.execute("SELECT job FROM Job, MoleculeBasis WHERE mid=molecule and name = 'H26' and device='ibm_strasbourg' and layout='alltoall' and distributed=1;")
+    cursor.execute("SELECT job FROM Job, MoleculeBasis WHERE mid=molecule and name = 'NN' and device='ibm_strasbourg' and layout='alltoall' and distributed=1;")
     res = cursor.fetchall()
     cursor.close()
     writer.disconnect()
@@ -242,6 +237,12 @@ if __name__ == '__main__':
         'davidson' : 200    # Maximum number of Davidson Cycles
     }
 
-    n_cpus = 2
+    # n_cpus = 2
 
-    out = Parallel(n_jobs=n_cpus)(delayed(post_process)('jrm.db', item[0], parameters) for item in res)
+    # out = Parallel(n_jobs=6)(delayed(post_process)('jrm_copy.db', item[0], num_jobs=2) for item in res[1:])
+    post_process('jrm_copy.db', res[0][0], num_jobs=5)
+
+    end_time = time.time()
+    elapsed_time = end_time - start_time
+    print(f"Time to run: {elapsed_time}")
+    logging.info(f'Script runtime: {elapsed_time:.4f} seconds')
