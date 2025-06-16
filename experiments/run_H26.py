@@ -184,32 +184,18 @@ def post_process(db_path, jobid, num_jobs=1, iterations=10, n_batches=5, max_dav
         except Exception as e:
             raise Exception("Invalid results from noisy data. Try using more shots")
         finally:
-            pass
+            pass    # Now we must save these results
 
-    # Now we must save these results
-    db = Write_SQL()
-    db.connect(db_path)
-    
-    pid = db.writeresultprocessed(jobid, 
-                                    iterations,
-                                    n_batches, 
-                                    samples_per_batch, 
-                                    max_davidson_cycles)
-    
-    db.commit()
-    db.disconnect()
     
     # Save final results
-    with open(f'./results/results/{pid}_result.json', "w") as file:
-        occupancy_hist = [o.tolist() for o in occupancy_hist]
-        final_result = {'counts' : counts,
-                    'e_hist' : e_hist.tolist(),
-                    's_hist' : s_hist.tolist(),
-                    'occupancy_hist' : occupancy_hist}
+    occupancy_hist = [o.tolist() for o in occupancy_hist]
+    final_result = {'counts' : counts,
+                'e_hist' : e_hist.tolist(),
+                's_hist' : s_hist.tolist(),
+                'occupancy_hist' : occupancy_hist}
         
-        json.dump(final_result, file)
     
-    return pid
+    return jobid, iterations, n_batches, samples_per_batch, max_davidson_cycles, final_result
 
 
 if __name__ == '__main__':
@@ -225,7 +211,7 @@ if __name__ == '__main__':
     writer.connect('jrm_copy.db')
 
     cursor = writer.connection.cursor()
-    cursor.execute("SELECT job FROM Job, MoleculeBasis WHERE mid=molecule and name = 'H26' and device='ibm_strasbourg' and layout='alltoall' and distributed=1;")
+    cursor.execute("SELECT job FROM Job, MoleculeBasis WHERE mid=molecule and name = 'NN' and device='ibm_strasbourg' and layout='alltoall' and distributed=1;")
     res = cursor.fetchall()
     cursor.close()
     writer.disconnect()
@@ -239,8 +225,25 @@ if __name__ == '__main__':
 
     # n_cpus = 2
 
-    # out = Parallel(n_jobs=6)(delayed(post_process)('jrm_copy.db', item[0], num_jobs=2) for item in res[1:])
-    post_process('jrm_copy.db', res[0][0], num_jobs=5)
+    out = Parallel(n_jobs=6)(delayed(post_process)('jrm_copy.db', item[0], num_jobs=2) for item in res[1:7])
+    # jobids, iterationlist, batchlist, sampleslist, cycleslist = zip(*out)
+    # post_process('jrm_copy.db', res[0][0], num_jobs=5)
+
+    db = Write_SQL()
+    db.connect('jrm_copy.db')
+    
+    for jobid, iterations, n_batches, samples_per_batch, max_davidson_cycles, final_result in out:
+        pid = db.writeresultprocessed(jobid, 
+                                        iterations,
+                                        n_batches, 
+                                        samples_per_batch, 
+                                        max_davidson_cycles)
+        print(pid)
+        # Save final results
+        with open(f'./results/results/{pid}_result.json', "w") as file:
+            json.dump(final_result, file)
+    db.commit()
+    db.disconnect()
 
     end_time = time.time()
     elapsed_time = end_time - start_time
