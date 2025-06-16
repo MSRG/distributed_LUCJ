@@ -186,30 +186,15 @@ def post_process(db_path, jobid, num_jobs=1, iterations=10, n_batches=5, max_dav
         finally:
             pass
 
-    # Now we must save these results
-    db = Write_SQL()
-    db.connect(db_path)
-    
-    pid = db.writeresultprocessed(jobid, 
-                                    iterations,
-                                    n_batches, 
-                                    samples_per_batch, 
-                                    max_davidson_cycles)
-    
-    db.commit()
-    db.disconnect()
-    
     # Save final results
-    with open(f'./results/results/{pid}_result.json', "w") as file:
-        occupancy_hist = [o.tolist() for o in occupancy_hist]
-        final_result = {'counts' : counts,
-                    'e_hist' : e_hist.tolist(),
-                    's_hist' : s_hist.tolist(),
-                    'occupancy_hist' : occupancy_hist}
-        
-        json.dump(final_result, file)
+    occupancy_hist = [o.tolist() for o in occupancy_hist]
+    final_result = {'counts' : counts,
+                'e_hist' : e_hist.tolist(),
+                's_hist' : s_hist.tolist(),
+                'occupancy_hist' : occupancy_hist}
+
     
-    return pid
+    return jobid, iterations, n_batches, samples_per_batch, max_davidson_cycles, final_result
 
 
 if __name__ == '__main__':
@@ -239,8 +224,24 @@ if __name__ == '__main__':
 
     # n_cpus = 2
 
-    # out = Parallel(n_jobs=6)(delayed(post_process)('jrm_copy.db', item[0], num_jobs=2) for item in res[1:])
-    post_process('jrm_copy.db', res[0][0], num_jobs=5)
+    out = Parallel(n_jobs=1)(delayed(post_process)('jrm_copy.db', item[0], num_jobs=5, iterations=10, n_batches=5) for item in res[:1])
+    # post_process('jrm_copy.db', res[0][0], num_jobs=5, iterations=1, n_batches=1)
+
+    db = Write_SQL()
+    db.connect('jrm_copy.db')
+    
+    for jobid, iterations, n_batches, samples_per_batch, max_davidson_cycles, final_result in out:
+        pid = db.writeresultprocessed(jobid, 
+                                        iterations,
+                                        n_batches, 
+                                        samples_per_batch, 
+                                        max_davidson_cycles)
+        print(pid)
+        # Save final results
+        with open(f'./results/results/{pid}_result.json', "w") as file:
+            json.dump(final_result, file)
+    db.commit()
+    db.disconnect()
 
     end_time = time.time()
     elapsed_time = end_time - start_time
