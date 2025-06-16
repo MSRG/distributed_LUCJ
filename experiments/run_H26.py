@@ -184,7 +184,7 @@ def post_process(db_path, jobid, num_jobs=1, iterations=10, n_batches=5, max_dav
         except Exception as e:
             raise Exception("Invalid results from noisy data. Try using more shots")
         finally:
-            pass
+            pass    # Now we must save these results
 
     # Save final results
     occupancy_hist = [o.tolist() for o in occupancy_hist]
@@ -193,7 +193,6 @@ def post_process(db_path, jobid, num_jobs=1, iterations=10, n_batches=5, max_dav
                 's_hist' : s_hist.tolist(),
                 'occupancy_hist' : occupancy_hist}
 
-    
     return jobid, iterations, n_batches, samples_per_batch, max_davidson_cycles, final_result
 
 
@@ -210,7 +209,7 @@ if __name__ == '__main__':
     writer.connect('jrm_copy.db')
 
     cursor = writer.connection.cursor()
-    cursor.execute("SELECT job FROM Job, MoleculeBasis WHERE mid=molecule and name = 'H26' and device='ibm_strasbourg' and layout='alltoall' and distributed=1;")
+    cursor.execute("SELECT job FROM Job, MoleculeBasis WHERE mid=molecule and name = 'NN' and device='ibm_strasbourg' and layout='alltoall' and distributed=1;")
     res = cursor.fetchall()
     cursor.close()
     writer.disconnect()
