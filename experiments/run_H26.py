@@ -174,7 +174,7 @@ def post_process(db_path, jobid, num_jobs=1, iterations=10, n_batches=5, max_dav
             out = Parallel(n_jobs=num_jobs)(delayed(_batch_helper)(hcore, eri, open_shell, spin_sq, nuclear_repulsion_energy, batches, max_davidson_cycles, j) for j in range(n_batches))
             e_tmp, s_tmp, occs_tmp, coeffs = zip(*out)
 
-	    del coeffs
+            del coeffs
 
             # Combine batch results
             avg_occupancy = np.mean(occs_tmp, axis=0)
