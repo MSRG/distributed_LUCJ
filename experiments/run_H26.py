@@ -174,6 +174,8 @@ def post_process(db_path, jobid, num_jobs=1, iterations=10, n_batches=5, max_dav
             out = Parallel(n_jobs=num_jobs)(delayed(_batch_helper)(hcore, eri, open_shell, spin_sq, nuclear_repulsion_energy, batches, max_davidson_cycles, j) for j in range(n_batches))
             e_tmp, s_tmp, occs_tmp, coeffs = zip(*out)
 
+	    del coeffs
+
             # Combine batch results
             avg_occupancy = np.mean(occs_tmp, axis=0)
         
@@ -209,7 +211,7 @@ if __name__ == '__main__':
     writer.connect('jrm_copy.db')
 
     cursor = writer.connection.cursor()
-    cursor.execute("SELECT job FROM Job, MoleculeBasis WHERE mid=molecule and name = 'NN' and device='ibm_strasbourg' and layout='alltoall' and distributed=1;")
+    cursor.execute("SELECT job FROM Job, MoleculeBasis WHERE mid=molecule and name = 'H26' and device='ibm_strasbourg' and layout='alltoall' and distributed=1;")
     res = cursor.fetchall()
     cursor.close()
     writer.disconnect()
@@ -223,7 +225,7 @@ if __name__ == '__main__':
 
     # n_cpus = 2
 
-    out = Parallel(n_jobs=1)(delayed(post_process)('jrm_copy.db', item[0], num_jobs=5, iterations=10, n_batches=5) for item in res[:1])
+    out = Parallel(n_jobs=1)(delayed(post_process)('jrm_copy.db', item[0], num_jobs=5, iterations=5, n_batches=5) for item in res[:1])
     # post_process('jrm_copy.db', res[0][0], num_jobs=5, iterations=1, n_batches=1)
 
     db = Write_SQL()
