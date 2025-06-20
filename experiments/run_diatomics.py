@@ -211,7 +211,7 @@ if __name__ == '__main__':
     writer.connect('jrm2_copy.db')
 
     cursor = writer.connection.cursor()
-    cursor.execute("SELECT job.job FROM (Job FULL JOIN ProcessedResult ON job.job=processedresult.job) jp, MoleculeBasis WHERE pid IS NULL and mid=molecule and device='ibm_strasbourg' and layout='alltoall' and distributed=1;")
+    cursor.execute("SELECT job.job FROM (Job FULL JOIN ProcessedResult ON job.job=processedresult.job) jp, MoleculeBasis, Molecule WHERE pid IS NULL and molecule.name=moleculebasis.name and file='updated_diatomics_parameters.xlsx' and mid=molecule and device='ibm_strasbourg' and layout='alltoall' and distributed=1;")
     res = cursor.fetchall()
     cursor.close()
     writer.disconnect()
@@ -223,7 +223,7 @@ if __name__ == '__main__':
         'davidson' : 200    # Maximum number of Davidson Cycles
     }
 
-    out = Parallel(n_jobs=5)(delayed(post_process)('jrm2_copy.db', item[0], num_jobs=5, iterations=10, n_batches=5) for item in res[:10])
+    out = Parallel(n_jobs=5)(delayed(post_process)('jrm2_copy.db', item[0], num_jobs=5, iterations=10, n_batches=5) for item in res[])
 
     db = Write_SQL()
     db.connect('jrm2_copy.db')
