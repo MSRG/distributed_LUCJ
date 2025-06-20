@@ -184,17 +184,17 @@ def post_process(db_path, jobid, num_jobs=1, iterations=10, n_batches=5, max_dav
             e_hist[i, :] = e_tmp
             s_hist[i, :] = s_tmp
             occupancy_hist.append(avg_occupancy)
-        except Exception as e:
-            raise Exception("Invalid results from noisy data. Try using more shots")
-        finally:
-            pass    # Now we must save these results
 
-    # Save final results
-    occupancy_hist = [o.tolist() for o in occupancy_hist]
-    final_result = {'counts' : counts,
-                'e_hist' : e_hist.tolist(),
-                's_hist' : s_hist.tolist(),
-                'occupancy_hist' : occupancy_hist}
+            occupancy_hist = [o.tolist() for o in occupancy_hist]
+            final_result = {'counts' : counts,
+                        'e_hist' : e_hist.tolist(),
+                        's_hist' : s_hist.tolist(),
+                        'occupancy_hist' : occupancy_hist}
+        except Exception as e:
+            print("Invalid results from noisy data. Try using more shots")
+            final_result = None
+        finally:
+            pass    
 
     return jobid, iterations, n_batches, samples_per_batch, max_davidson_cycles, final_result
 
@@ -234,18 +234,31 @@ if __name__ == '__main__':
     db = Write_SQL()
     db.connect('jrm2_copy.db')
     
+    skipped = []
+    pids = []
     for jobid, iterations, n_batches, samples_per_batch, max_davidson_cycles, final_result in out:
-        pid = db.writeresultprocessed(jobid, 
-                                        iterations,
-                                        n_batches, 
-                                        samples_per_batch, 
-                                        max_davidson_cycles)
-        print(pid)
-        # Save final results
-        with open(f'./results/results/{pid}_result.json', "w") as file:
-            json.dump(final_result, file)
+        if final_result is None:
+            print(f"Skipped job {jobid}")
+            skipped.append(jobid)
+        else:            
+            pid = db.writeresultprocessed(jobid, 
+                                            iterations,
+                                            n_batches, 
+                                            samples_per_batch, 
+                                            max_davidson_cycles)
+            pids.append(pid)
+            # Save final results
+            with open(f'./results/results/{pid}_result.json', "w") as file:
+                json.dump(final_result, file)
     db.commit()
     db.disconnect()
+
+    print("PIDS:")
+    for item in pids:
+        print(item)
+    print("Skipped jobs:")
+    for item in skipped:
+        print(item)
 
     end_time = time.time()
     elapsed_time = end_time - start_time
