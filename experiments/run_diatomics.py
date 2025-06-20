@@ -92,7 +92,7 @@ def _batch_helper(hcore, eri, open_shell, spin_sq, nuclear_repulsion_energy, bat
         eri,
         open_shell=open_shell,
         spin_sq=spin_sq,
-        max_cycle=max_davidson_cycles,
+        max_davidson=max_davidson_cycles,
     )
     energy_sci += nuclear_repulsion_energy
 
