@@ -92,7 +92,7 @@ def _batch_helper(hcore, eri, open_shell, spin_sq, nuclear_repulsion_energy, bat
         eri,
         open_shell=open_shell,
         spin_sq=spin_sq,
-        max_davidson=max_davidson_cycles,
+        max_cycle=max_davidson_cycles,
     )
     energy_sci += nuclear_repulsion_energy
 
@@ -184,17 +184,25 @@ def post_process(db_path, jobid, num_jobs=1, iterations=10, n_batches=5, max_dav
             e_hist[i, :] = e_tmp
             s_hist[i, :] = s_tmp
             occupancy_hist.append(avg_occupancy)
-
-            occupancy_hist = [o.tolist() for o in occupancy_hist]
-            final_result = {'counts' : counts,
-                        'e_hist' : e_hist.tolist(),
-                        's_hist' : s_hist.tolist(),
-                        'occupancy_hist' : occupancy_hist}
         except Exception as e:
+            print(e)
             print("Invalid results from noisy data. Try using more shots")
             final_result = None
+            return jobid, iterations, n_batches, samples_per_batch, max_davidson_cycles, final_result
         finally:
             pass    
+    
+    occupancy_hist = [[tuple([o.tolist() for o in oc]) for oc in occ] for occ in occupancy_hist]
+    if type(e_hist) != list:
+        e_hist = e_hist.tolist()
+    if type(s_hist) != list:
+        s_hist = s_hist.tolist()
+    final_result = {'counts' : counts,
+                'e_hist' : e_hist,
+                's_hist' : s_hist,
+                'occupancy_hist' : occupancy_hist}
+    
+    print(f"{jobid} run")
 
     return jobid, iterations, n_batches, samples_per_batch, max_davidson_cycles, final_result
 
