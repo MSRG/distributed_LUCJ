@@ -11,6 +11,7 @@ import json
 import jax
 import time
 import logging
+import os
 
 def get_job(db_path, jobid):
     db = Write_SQL()
@@ -216,6 +217,11 @@ if __name__ == '__main__':
     cursor.close()
     writer.disconnect()
 
+    real_runs = []
+    for item in res:
+        if os.path.exists(f'results/metadata/{item[0]}_meta.json'):
+            real_runs.append(item)
+
     parameters =  {
         'iterations' : 5,   # Number of SQD iterations
         'batches' : 5,      # Number of batches
@@ -223,7 +229,7 @@ if __name__ == '__main__':
         'davidson' : 200    # Maximum number of Davidson Cycles
     }
 
-    out = Parallel(n_jobs=5)(delayed(post_process)('jrm2_copy.db', item[0], num_jobs=5, iterations=10, n_batches=5) for item in res[])
+    out = Parallel(n_jobs=5)(delayed(post_process)('jrm2_copy.db', item[0], num_jobs=5, iterations=10, n_batches=5) for item in real_runs)
 
     db = Write_SQL()
     db.connect('jrm2_copy.db')
