@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --time=0-10:00 # D-HH:MM
+#SBATCH --time=0-8:00 # D-HH:MM
 #SBATCH --account=def-jacobsen
-#SBATCH --mem=249G
-#SBATCH --cpus-per-task=5
+#SBATCH --mem=1000G
+#SBATCH --cpus-per-task=4
 
 echo 'About to load python module'
 module load python/3.12 symengine/0.13

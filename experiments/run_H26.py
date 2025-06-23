@@ -225,7 +225,7 @@ if __name__ == '__main__':
 
     # n_cpus = 2
 
-    out = Parallel(n_jobs=1)(delayed(post_process)('jrm_copy.db', item[0], num_jobs=5, iterations=5, n_batches=5) for item in res[:1])
+    out = Parallel(n_jobs=1)(delayed(post_process)('jrm_copy.db', item[0], num_jobs=5, iterations=4, n_batches=3) for item in res[:1])
     # post_process('jrm_copy.db', res[0][0], num_jobs=5, iterations=1, n_batches=1)
 
     db = Write_SQL()
