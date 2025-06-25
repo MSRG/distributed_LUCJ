@@ -20,15 +20,28 @@ import matplotlib.pyplot as plt
 from matplotlib import gridspec
 
 from itertools import product
+from joblib import Parallel, delayed
 
 from qiskit_ibm_runtime import QiskitRuntimeService, RuntimeEncoder, RuntimeDecoder
 from qiskit_addon_sqd.counts import counts_to_arrays
 from qiskit_addon_sqd.configuration_recovery import recover_configurations
 from qiskit_addon_sqd.fermion import solve_fermion
 from qiskit_addon_sqd.subsampling import postselect_and_subsample
+from qiskit.primitives import BitArray
 
 from generallucj import LUCJ
 from sql_methods import Write_SQL
+
+
+import pyscf
+import pyscf.cc
+import pyscf.mcscf
+try:
+    from qiskit_addon_dice_solver import solve_sci_batch
+    from qiskit_addon_sqd.fermion import diagonalize_fermionic_hamiltonian, SCIResult
+except Exception as e:
+    print(e)
+    print("Unable to install packages needed for post_process_dice. Please use post_process instead.")
 
 class ExperimentManager:
     def __init__(self, db_path,
@@ -252,7 +265,8 @@ class ExperimentManager:
             'eri': qc.eri.tolist(),
             'open_shell': open_shell,
             'spin_sq': spin_sq,
-            'nuclear_repulsion_energy': float(qc.nuclear_repulsion_energy)
+            'nuclear_repulsion_energy': float(qc.nuclear_repulsion_energy),
+            'num_orbitals': int(qc.num_orbitals)
         }
 
         if distributed:
@@ -527,8 +541,21 @@ class ExperimentManager:
         db.disconnect()
         return job_data, job_results, counts
 
+    def _batch_helper(self, hcore, eri, open_shell, spin_sq, nuclear_repulsion_energy, batches, max_davidson_cycles, j):
+        energy_sci, coeffs_sci, avg_occs, spin = solve_fermion(
+            batches[j],
+            hcore,
+            eri,
+            open_shell=open_shell,
+            spin_sq=spin_sq,
+            max_davidson=max_davidson_cycles,
+        )
+        energy_sci += nuclear_repulsion_energy
 
-    def post_process(self, jobid, params):
+        return energy_sci, spin, avg_occs, coeffs_sci
+
+
+    def post_process(self, jobid, params, num_jobs=1):
         # default = {'iterations' : 10,   # Number of SQD iterations
         #            'batches' : 5,      # Number of batches
         #            'samples' : 20000,  # Number of samples per batch
@@ -541,6 +568,11 @@ class ExperimentManager:
             print('Job Not Found')
             return False
         job_data, job_results, counts = job_query
+
+        	
+        if counts is None:
+            print("Couldn't retrieve counts")
+            return False
     
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
@@ -611,25 +643,12 @@ class ExperimentManager:
                 rand_seed=rng,)
 
             # Run eiegnstate solvers in a loop. This loop should be parallelized for larger problems.
-            e_tmp = np.zeros(params['batches'])
-            s_tmp = np.zeros(params['batches'])
-            occs_tmp = []
-            coeffs = []
             try:
-                for j in range(params['batches']):
-                    energy_sci, coeffs_sci, avg_occs, spin = solve_fermion(
-                        batches[j],
-                        hcore,
-                        eri,
-                        open_shell=open_shell,
-                        spin_sq=spin_sq,
-                        max_davidson=params['davidson'],
-                    )
-                    energy_sci += nuclear_repulsion_energy
-                    e_tmp[j] = energy_sci
-                    s_tmp[j] = spin
-                    occs_tmp.append(avg_occs)
-                    coeffs.append(coeffs_sci)
+                out = Parallel(n_jobs=num_jobs)(delayed(self._batch_helper)(hcore, eri, open_shell, spin_sq, nuclear_repulsion_energy, batches, params['davidson'], j) for j in range(params['batches']))
+                e_tmp, s_tmp, occs_tmp, coeffs = zip(*out)
+
+                # Combine batch results
+                avg_occupancy = np.mean(occs_tmp, axis=0)
                 # Combine batch results
                 avg_occupancy = np.mean(occs_tmp, axis=0)
             
@@ -668,7 +687,132 @@ class ExperimentManager:
             json.dump(final_result, file)
         
         return pid
+
+    def post_process_dice(self, jobid, params):
+        job_query = self.get_job(jobid)
+        if job_query is False:
+            print('Job Not Found')
+            return False
+        job_data, job_results, counts = job_query
+
+        if job_results is None:
+            print("Couldn't retrieve results")
+            return False
     
+        # Check if distributed job and find relevant path
+        distributed = job_data['distributed']
+
+        if distributed:
+            # TODO: Figure out how to combine bit arrays
+            pass
+        else:
+            bit_array = job_results[0].data.meas
+        
+        # Get Post Processing Parameters from intial circuit compiliation
+        with open(f'./results/metadata/{jobid}_meta.json') as f:
+            meta = json.load(f)
+        num_elec_a = int(np.array(meta['postprocessing_params']['num_elec_a']))
+        num_elec_b = int(np.array(meta['postprocessing_params']['num_elec_b']))
+        hcore = np.array(meta['postprocessing_params']['hcore'])
+        eri = np.array(meta['postprocessing_params']['eri'])
+        open_shell = bool(meta['postprocessing_params']['open_shell'])
+        spin_sq = int(meta['postprocessing_params']['spin_sq'])
+        nuclear_repulsion_energy = float(meta['postprocessing_params']['nuclear_repulsion_energy'])
+        if 'num_orbitals' in meta['postprocessing_params'].keys():
+            num_orbitals = int(meta['postprocessing_params']['num_orbitals'])
+        else:
+            db = Write_SQL()
+            db.connect(self.db_path)
+            res = db.raw_sql_query(f"SELECT m.name, basis, entry, file FROM Job, MoleculeBasis mb, Molecule m WHERE job = '{jobid}' and mid=molecule and m.name = mb.name;", 1)
+            db.disconnect()
+
+            df = pd.read_excel(res[3])
+            active_space = eval(df.iloc[int(res[2])]['active_space'])
+
+            num_orbitals = len(active_space)
+
+        rng = np.random.default_rng(12345)
+        # List to capture intermediate results
+        e_hist = []
+        s_hist = []
+        occupancy_hist = []
+
+        def callback(results: list[SCIResult]):
+            e_hist.append([result.energy + nuclear_repulsion_energy for result in results])
+            occupancy_hist.append([result.orbital_occupancies for result in results])
+            # TODO: Figure out how to get spin from SCIResult
+            s_tmp = 0
+            s_hist.append(s_tmp)
+            iteration = len(e_hist)
+            print(f"Iteration {iteration}")
+            for i, result in enumerate(results):
+                print(f"\tSubsample {i}")
+                print(f"\t\tEnergy: {result.energy + nuclear_repulsion_energy}")
+                print(f"\t\tSubspace dimension: {np.prod(result.sci_state.amplitudes.shape)}")
+
+        energy_tol = 1e-3
+        occupancies_tol = 1e-3
+        carryover_threshold = 1e-4
+
+        jax.config.update("jax_enable_x64", True)
+        
+        # TODO: Figure out if we need to keep jax
+        # tell JAX we are using CPU
+        jax.config.update('jax_platform_name', 'gpu')
+        # configure jax to use 64 bit mode        
+        try:
+            result = diagonalize_fermionic_hamiltonian(
+                hcore,
+                eri,
+                bit_array,
+                samples_per_batch=params['samples'],
+                norb=num_orbitals,
+                nelec=(num_elec_a, num_elec_b),
+                num_batches=params['batches'],
+                energy_tol=energy_tol,
+                occupancies_tol=occupancies_tol,
+                max_iterations=params['iterations'],
+                sci_solver=solve_sci_batch,
+                symmetrize_spin=False,
+                carryover_threshold=carryover_threshold,
+                callback=callback,
+                seed=rng,
+            )
+
+        except Exception as e:
+            raise Exception("Invalid results from noisy data. Try using more shots")
+            
+        finally:
+            pass
+
+        # Now we must save these results
+        db = Write_SQL()
+        db.connect(self.db_path)
+        
+        pid = db.writeresultprocessed(jobid, 
+                                      params['iterations'],
+                                      params['batches'], 
+                                      params['samples'], 
+                                      params['davidson'])
+        
+        occupancy_hist = [[tuple([o.tolist() for o in oc]) for oc in occ] for occ in occupancy_hist]
+        if type(e_hist) != list:
+            e_hist = e_hist.tolist()
+        if type(s_hist) != list:
+            s_hist = s_hist.tolist()
+
+        # Save final results
+        with open(f'./results/results/{pid}_result.json', "w") as file:
+            final_result = {'counts' : counts,
+                      'e_hist' : e_hist,
+                      's_hist' : s_hist,
+                      'occupancy_hist' : occupancy_hist}
+            
+            json.dump(final_result, file)
+        db.commit()
+        db.disconnect()
+        
+        return pid
 
     def post_process_from_file(self, jobid, path):
         with open(path, "r") as f:
@@ -821,6 +965,38 @@ class ExperimentVisualizer:
                     
                 res_fig.plot(layers2, energy2, '-o', ls='--', label='Local Operations',
                              color='xkcd:reddish orange')
+
+
+def arrays_to_bit_array(bitstrings: np.ndarray, probs: np.ndarray) -> BitArray:
+    """Reconstruct a BitArray from a bitstring matrix and a probability array.
+
+    Args:
+        bitstrings: A 2D boolean array where each row is a bitstring.
+        probs: A 1D array of probabilities corresponding to each bitstring.
+
+    Returns:
+        A BitArray object.
+    """
+    num_shots = int(np.round(probs.sum() * len(probs) / np.sum(probs ** 2)))  # total samples
+    counts = np.round(probs * num_shots).astype(int)
+
+    # Repeat each bitstring according to its count
+    samples = np.repeat(bitstrings, counts, axis=0)
+
+    # Sanity check and possibly trim if overshoot
+    samples = samples[:num_shots]
+
+    # Convert to packed bits
+    packed = np.packbits(samples.astype(np.uint8), axis=-1)
+
+    # Create the BitArray (assuming it has fields `array`, `num_bits`, and `num_shots`)
+    bit_array = BitArray()
+    bit_array.array = packed
+    bit_array.num_bits = bitstrings.shape[1]
+    bit_array.num_shots = num_shots
+
+    return bit_array
+
 
 if __name__ == '__main__':
     pass
