@@ -541,6 +541,18 @@ class Write_SQL:
             return False
         finally:
             cursor.close()
+    
+    def addnote(self, job, note):
+        try:
+            cursor = self.connection.cursor()
+            cursor.execute("UPDATE Job SET notes = ? WHERE job = ?;", [note, job])
+            return True
+        except Exception as e:
+            print(e)
+            self.connection.rollback()
+            return False
+        finally:
+            cursor.close()
 
     def updatetables(self, channel='ibm_quantum',
                  instance='pinq-quebec-hub/univ-toronto/pr-hans-arno-jac'):
@@ -557,6 +569,7 @@ class Write_SQL:
             cursor.execute("ALTER TABLE DistributedJob ADD alpha_two_qubit_count INT;")
             cursor.execute("ALTER TABLE DistributedJob ADD beta_two_qubit_count INT;")
             cursor.execute("ALTER TABLE Job ADD date_run DATETIME;")
+            cursor.execute("ALTER TABLE Job ADD notes VARCHAR(400);")
 
             cursor.execute("SELECT job0 FROM DistributedJob;")
             jobs = cursor.fetchall()
