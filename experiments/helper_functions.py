@@ -256,7 +256,10 @@ class ExperimentManager:
             print(circuit.decompose(reps=3).draw(output='text',fold=-1))
 
         # pass this circuit though to transpile and send the job
-        job = qc.setupjob(circuit)
+        if not distributed:
+            circuit.measure_all()
+        isa_circuit = qc.transpile(circuit)
+        job = qc.run_device(isa_circuit)
 
         postprocessing_params = {
             'num_elec_a': qc.num_elec_a,
@@ -287,20 +290,20 @@ class ExperimentManager:
             jobid = {0:job[0].job_id(),
                      1:job[1].job_id()}
             
-            depth_alpha = circuit[0][0].depth()
-            depth_beta = circuit[1][0].depth()
+            depth_alpha = isa_circuit[0][0].depth()
+            depth_beta = isa_circuit[1][0].depth()
             depth = max(depth_alpha, depth_beta)
             
             n_qubits = qc.num_qubits
             n_qubits_alpha = qc.num_qubits_alpha
             n_qubits_beta = qc.num_qubits_beta
             
-            two_qubit_depth_alpha = circuit[0][0].depth(lambda instr: len(instr.qubits)==2)
-            two_qubit_depth_beta = circuit[1][0].depth(lambda instr: len(instr.qubits)==2)
+            two_qubit_depth_alpha = isa_circuit[0][0].depth(lambda instr: len(instr.qubits)==2)
+            two_qubit_depth_beta = isa_circuit[1][0].depth(lambda instr: len(instr.qubits)==2)
             two_qubit_depth = max(two_qubit_depth_alpha, two_qubit_depth_beta)
 
-            two_qubit_count_alpha = circuit[0][0].num_nonlocal_gates()
-            two_qubit_count_beta = circuit[1][0].num_nonlocal_gates()
+            two_qubit_count_alpha = isa_circuit[0][0].num_nonlocal_gates()
+            two_qubit_count_beta = isa_circuit[1][0].num_nonlocal_gates()
             two_qubit_count = two_qubit_count_alpha + two_qubit_count_beta
             
             with open(f'./results/metadata/{jobid[0]}_meta.json', 'w') as file:
@@ -354,10 +357,10 @@ class ExperimentManager:
         else:
             gatecounts = dict(circuit.count_ops())
             jobid = job.job_id()
-            depth = circuit.depth()
+            depth = isa_circuit.depth()
             n_qubits = circuit.num_qubits
-            two_qubit_depth = circuit.depth(lambda instr: len(instr.qubits)==2)
-            two_qubit_count = circuit.num_nonlocal_gates()
+            two_qubit_depth = isa_circuit.depth(lambda instr: len(instr.qubits)==2)
+            two_qubit_count = isa_circuit.num_nonlocal_gates()
 
             with open(f'results/metadata/{jobid}_meta.json', 'w') as file:
                 json.dump({'circuit_params': {'jobid': jobid,
@@ -704,7 +707,8 @@ class ExperimentManager:
 
         if distributed:
             # TODO: Figure out how to combine bit arrays
-            pass
+            bit_array_a = job_results[0].data['observable_measurements']
+            bit_array_b = job_results[0].data['observable_measurements']
         else:
             bit_array = job_results[0].data.meas
         
@@ -756,27 +760,26 @@ class ExperimentManager:
 
         jax.config.update("jax_enable_x64", True)
         
-        # TODO: Figure out if we need to keep jax
         # tell JAX we are using CPU
         jax.config.update('jax_platform_name', 'gpu')
-        # configure jax to use 64 bit mode        
+        # configure jax to use 64 bit mode
         try:
             result = diagonalize_fermionic_hamiltonian(
                 hcore,
                 eri,
                 bit_array,
-                samples_per_batch=params['samples'],
                 norb=num_orbitals,
                 nelec=(num_elec_a, num_elec_b),
                 num_batches=params['batches'],
                 energy_tol=energy_tol,
                 occupancies_tol=occupancies_tol,
-                max_iterations=params['iterations'],
                 sci_solver=solve_sci_batch,
                 symmetrize_spin=False,
-                carryover_threshold=carryover_threshold,
                 callback=callback,
                 seed=rng,
+                samples_per_batch=params['samples'],
+                max_iterations=params['iterations'],
+                carryover_threshold=carryover_threshold,
             )
 
         except Exception as e:

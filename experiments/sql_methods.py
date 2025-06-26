@@ -232,13 +232,17 @@ class Write_SQL:
             if distributed:
                 job0 = job[0]
                 job1 = job[1]
-                cursor.execute("INSERT INTO Job VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", 
+                cursor.execute("""INSERT INTO Job (job, molecule, shots, layers, distributed, device, active_space_lower, active_space_upper, 
+                                depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, date_run) 
+                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""", 
                                [job0, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, datetime])
                 cursor.execute("INSERT INTO DistributedJob VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", [job0, job1, overhead, cuts, lowest_cost, alpha_depth, beta_depth, alpha_qubit_count, 
                                                                                                               beta_qubit_count, alpha_two_qubit_depth, beta_two_qubit_depth, alpha_two_qubit_count, beta_two_qubit_count])
             else:
 
-                cursor.execute("INSERT INTO Job VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", 
+                cursor.execute("""INSERT INTO Job (job, molecule, shots, layers, distributed, device, active_space_lower, active_space_upper, 
+                                depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, date_run) 
+                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""", 
                                [job, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, datetime])
             
             return True
@@ -554,7 +558,7 @@ class Write_SQL:
         finally:
             cursor.close()
 
-    def updatetables(self, channel='ibm_quantum',
+    def updatetables1(self, channel='ibm_quantum',
                  instance='pinq-quebec-hub/univ-toronto/pr-hans-arno-jac'):
         '''
         UPDATES TO SCHEMA/DATA SINCE IBM MEETING ON 6.4.2025
@@ -569,7 +573,6 @@ class Write_SQL:
             cursor.execute("ALTER TABLE DistributedJob ADD alpha_two_qubit_count INT;")
             cursor.execute("ALTER TABLE DistributedJob ADD beta_two_qubit_count INT;")
             cursor.execute("ALTER TABLE Job ADD date_run DATETIME;")
-            cursor.execute("ALTER TABLE Job ADD notes VARCHAR(400);")
 
             cursor.execute("SELECT job0 FROM DistributedJob;")
             jobs = cursor.fetchall()
@@ -588,6 +591,10 @@ class Write_SQL:
                 print("Issue updating jobs. All other operations successfully commited. Try running .addjobtimes() again.")
                 return False
             self.commit()
+
+            if not self.updatetables2(channel, instance):
+                print("Issue updating jobs. All other operations successfully commited. Try running .addjobtimes() again.")
+                return False
             return True
         except Exception as e:
             print(e)
@@ -595,6 +602,113 @@ class Write_SQL:
             self.connection.rollback()
             return False
 
+    def updatedepth(self, channel, instance, verbose=False):
+        try:
+            cursor = self.connection.cursor()
+
+            # Update single QPU jobs
+            cursor.execute("SELECT job FROM Job WHERE distributed=0;")
+            res = cursor.fetchall()
+
+            service = QiskitRuntimeService(
+                channel='ibm_quantum',
+                instance='pinq-quebec-hub/univ-toronto/pr-hans-arno-jac')
+            
+            for i, item in enumerate(res):
+                if verbose:
+                    print(f"{i} OUT OF {len(res)} (single qpu)")
+                job = service.job(item[0])
+                # TODO: Check output from single qpu
+                circuit = job.inputs['pubs'][0][0]
+                two_qubit_depth = circuit.depth(lambda instr: len(instr.qubits)==2)
+                two_qubit_count = circuit.num_nonlocal_gates()
+                depth = circuit.depth() 
+
+                # Update SQL database
+                cursor.execute("UPDATE Job SET two_qubit_depth=?, two_qubit_count=?, depth=? WHERE job=?;", 
+                               [two_qubit_depth, two_qubit_count, depth, item[0]])
+                
+                # Update json file
+                with open(f"results/metadata/{item[0]}_meta.json", "r") as f:
+                    params = json.load(f)
+                
+                params['circuit_params']['depth'] = depth
+                params['circuit_params']['two_qubit_depth'] = two_qubit_depth
+                params['circuit_params']['two_qubit_count'] = two_qubit_count
+
+                with open(f"results/metadata/{item[0]}_meta.json", "w") as f:
+                    json.dump(params, f)
+
+            # Update distributed jobs
+            cursor.execute("SELECT job0, job1 FROM DistributedJob;")
+            res = cursor.fetchall()
+            
+            for i, item in enumerate(res):
+                if verbose:
+                    print(f"{i} OUT OF {len(res)} (distributed)")
+                job0 = service.job(item[0])
+                circuit0 = job.inputs['pubs'][0][0]
+                two_qubit_depth_alpha = circuit.depth(lambda instr: len(instr.qubits)==2)
+                two_qubit_count_alpha = circuit.num_nonlocal_gates()
+                depth_alpha = circuit.depth() 
+
+                job1 = service.job(item[1])
+                circuit1 = job.inputs['pubs'][0][0]
+                two_qubit_depth_beta = circuit.depth(lambda instr: len(instr.qubits)==2)
+                two_qubit_count_beta = circuit.num_nonlocal_gates()
+                depth_beta = circuit.depth() 
+
+                depth = max(depth_alpha, depth_beta)
+                two_qubit_count = two_qubit_count_alpha + two_qubit_count_beta
+                two_qubit_depth = max(two_qubit_depth_alpha, two_qubit_depth_beta)
+
+                # Update SQL database
+                cursor.execute("UPDATE Job SET two_qubit_depth=?, two_qubit_count=?, depth=? WHERE job=?;", 
+                               [two_qubit_depth, two_qubit_count, depth, item[0]])
+                cursor.execute("""UPDATE DistributedJob SET alpha_two_qubit_depth=?, beta_two_qubit_depth=?, 
+                               alpha_two_qubit_count=?, beta_two_qubit_count=?, alpha_depth=?, beta_depth=? WHERE job0=?;""", 
+                               [two_qubit_depth_alpha, two_qubit_depth_beta, two_qubit_count_alpha, two_qubit_count_beta, depth_alpha, depth_beta, item[0]])
+
+                # Update json file
+                with open(f"results/metadata/{item[0]}_meta.json", "r") as f:
+                    params = json.load(f)
+                
+                params['circuit_params']['depth'] = depth
+                params['circuit_params']['two_qubit_depth'] = two_qubit_depth
+                params['circuit_params']['two_qubit_count'] = two_qubit_count
+                params['circuit_params']['two_qubit_count_alpha'] = two_qubit_count_alpha
+                params['circuit_params']['two_qubit_count_beta'] = two_qubit_count_beta
+
+                with open(f"results/metadata/{item[0]}_meta.json", "w") as f:
+                    json.dump(params, f)
+                
+                cursor.close()
+                self.commit()
+                return True
+        except Exception as e:
+            print(e)
+            cursor.close()
+            self.connection.rollback()
+            return False
+
+    def updatetables2(self, channel='ibm_quantum',
+                 instance='pinq-quebec-hub/univ-toronto/pr-hans-arno-jac'):
+        try:
+            cursor = self.connection.cursor()
+            cursor.execute("ALTER TABLE Job ADD notes VARCHAR(400);")
+
+            cursor.close()
+            self.commit()
+
+            if not self.updatedepth(channel, instance):
+                print("Issue updating transpiled parameters. All other operations successfully commited. Try running .updatedepth() again.")
+                return False
+            return True
+        except Exception as e:
+            print(e)
+            cursor.close()
+            self.connection.rollback()
+            return False
 
     def mergedatabases(self, dbnames: list[str], merged: str):
         '''
@@ -733,7 +847,9 @@ class Write_SQL:
                                 #     print(f"Mid for {job[0]} was changed from {job[1]} to {duplicatejob[1]}")
                         else:
                             print(f"Inserting job {job[0]} into db")
-                            cursor.execute("INSERT INTO Job VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", [j for j in job])
+                            cursor.execute("""INSERT INTO Job (job, molecule, shots, layers, distributed, device, active_space_lower, active_space_upper, 
+                                           depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, date_run) 
+                                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""", [j for j in job])
 
                     for dist in distributed:
                         print(f"Checking distributed job {dist[0]}, {dist[1]}")
