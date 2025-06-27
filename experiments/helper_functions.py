@@ -38,6 +38,7 @@ import pyscf.cc
 import pyscf.mcscf
 try:
     from qiskit_addon_dice_solver import solve_sci_batch
+    from qiskit_addon_dice_solver import solve_fermion as solve_fermion_dice
     from qiskit_addon_sqd.fermion import diagonalize_fermionic_hamiltonian, SCIResult
 except Exception as e:
     print(e)
@@ -692,6 +693,150 @@ class ExperimentManager:
         return pid
 
     def post_process_dice(self, jobid, params):
+        job_query = self.get_job(jobid)
+        if job_query is False:
+            print('Job Not Found')
+            return False
+        job_data, job_results, counts = job_query
+
+        	
+        if counts is None:
+            print("Couldn't retrieve counts")
+            return False
+    
+        # Check if distributed job and find relevant path
+        distributed = job_data['distributed']
+        
+        # Get Post Processing Parameters from intial circuit compiliation
+        with open(f'./results/metadata/{jobid}_meta.json') as f:
+            meta = json.load(f)
+        
+        num_elec_a = int(np.array(meta['postprocessing_params']['num_elec_a']))
+        num_elec_b = int(np.array(meta['postprocessing_params']['num_elec_b']))
+        hcore = np.array(meta['postprocessing_params']['hcore'])
+        eri = np.array(meta['postprocessing_params']['eri'])
+        open_shell = bool(meta['postprocessing_params']['open_shell'])
+        spin_sq = int(meta['postprocessing_params']['spin_sq'])
+        nuclear_repulsion_energy = float(meta['postprocessing_params']['nuclear_repulsion_energy'])
+        
+        # Extract counts within post_processing loop
+        if distributed:
+            bit_prob_full = []
+            for i in counts:
+                bit_prob_full.append(counts_to_arrays(i))
+            bitstring_matrix_full,probs_arr_full = bit_prob_full[0]
+
+        else:
+
+            bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)
+        
+        rng = np.random.default_rng(12345)
+        jax.config.update("jax_enable_x64", True)
+        
+        # tell JAX we are using CPU
+        jax.config.update('jax_platform_name', 'gpu')
+        # configure jax to use 64 bit mode        
+        # Self-consistent configuration recovery loop
+        
+        # energy (e) and spin (s) history
+        e_hist = np.zeros((params['iterations'], params['batches']))
+        s_hist = np.zeros((params['iterations'], params['batches']))
+        occupancy_hist = []
+        avg_occupancy = None
+        for i in tqdm(range(params['iterations'])):
+            # print(f"Starting configuration recovery iteration {i}")
+            # On the first iteration, we have no orbital occupancy information from the
+            # solver, so we just post-select from the full bitstring set based on hamming weight.
+            if avg_occupancy is None:
+                bs_mat_tmp = bitstring_matrix_full
+                probs_arr_tmp = probs_arr_full
+        
+            # If we have average orbital occupancy information, we use it to refine the full set of noisy configurations
+            else:
+                bs_mat_tmp, probs_arr_tmp = recover_configurations(
+                    bitstring_matrix_full,
+                    probs_arr_full,
+                    avg_occupancy,
+                    num_elec_a,
+                    num_elec_b,
+                    rand_seed=rng,
+                )
+        
+            # Throw out configurations with incorrect particle number in either the spin-up or spin-down systems
+            batches = postselect_and_subsample(
+                bs_mat_tmp,
+                probs_arr_tmp,
+                hamming_right=num_elec_a,
+                hamming_left=num_elec_b,
+                samples_per_batch=params['samples'],
+                num_batches=params['batches'],
+                rand_seed=rng,)
+
+            # Run 8 parallel slots in quiet mode
+            mpirun_opts = "-quiet -n 2"
+
+            # Run eiegnstate solvers in a loop. This loop should be parallelized for larger problems.
+            try:
+                e_tmp = []
+                s_tmp = []
+                occs_tmp = []
+                coeffs = []
+                for j in range(params['batches']):
+                    energy_sci, coeffs_sci, avg_occs, spin = solve_fermion_dice(
+                        batches[j],
+                        hcore,
+                        eri,
+                        open_shell=open_shell,
+                        spin_sq=spin_sq,
+                        max_davidson=params['davidson'],
+                        mpirun_options=mpirun_opts
+                    )
+                    energy_sci += nuclear_repulsion_energy
+                    e_tmp.append(energy_sci)
+                    s_tmp.append(spin)
+                    occs_tmp.append(avg_occs)
+                    coeffs.append(coeffs_sci)
+
+                # Combine batch results
+                avg_occupancy = np.mean(occs_tmp, axis=0)
+            
+                # Track optimization history
+                e_hist[i, :] = e_tmp
+                s_hist[i, :] = s_tmp
+                occupancy_hist.append(avg_occupancy)
+                
+            except Exception as e:
+                raise Exception("Invalid results from noisy data. Try using more shots")
+                
+            finally:
+                pass
+
+        # Now we must save these results
+        db = Write_SQL()
+        db.connect(self.db_path)
+        
+        pid = db.writeresultprocessed(jobid, 
+                                      params['iterations'],
+                                      params['batches'], 
+                                      params['samples'], 
+                                      params['davidson'])
+        
+        db.commit()
+        db.disconnect()
+        
+        # Save final results
+        with open(f'./results/results/{pid}_result.json', "w") as file:
+            occupancy_hist = [o.tolist() for o in occupancy_hist]
+            final_result = {'counts' : counts,
+                      'e_hist' : e_hist.tolist(),
+                      's_hist' : s_hist.tolist(),
+                      'occupancy_hist' : occupancy_hist}
+            
+            json.dump(final_result, file)
+        
+        return pid
+
+    def post_process_dice_old(self, jobid, params):
         job_query = self.get_job(jobid)
         if job_query is False:
             print('Job Not Found')

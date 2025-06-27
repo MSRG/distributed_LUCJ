@@ -602,23 +602,23 @@ class Write_SQL:
             self.connection.rollback()
             return False
 
-    def updatedepth(self, channel, instance, verbose=False):
+    def updatedepth(self, channel, instance, verbose=True):
         try:
             cursor = self.connection.cursor()
-
-            # Update single QPU jobs
-            cursor.execute("SELECT job FROM Job WHERE distributed=0;")
-            res = cursor.fetchall()
 
             service = QiskitRuntimeService(
                 channel='ibm_quantum',
                 instance='pinq-quebec-hub/univ-toronto/pr-hans-arno-jac')
+
+            # Update single QPU jobs
+            cursor.execute("SELECT job FROM Job WHERE distributed=0;")
+            res = cursor.fetchall()
             
             for i, item in enumerate(res):
                 if verbose:
                     print(f"{i} OUT OF {len(res)} (single qpu)")
                 job = service.job(item[0])
-                # TODO: Check output from single qpu
+
                 circuit = job.inputs['pubs'][0][0]
                 two_qubit_depth = circuit.depth(lambda instr: len(instr.qubits)==2)
                 two_qubit_count = circuit.num_nonlocal_gates()
@@ -626,15 +626,18 @@ class Write_SQL:
 
                 # Update SQL database
                 cursor.execute("UPDATE Job SET two_qubit_depth=?, two_qubit_count=?, depth=? WHERE job=?;", 
-                               [two_qubit_depth, two_qubit_count, depth, item[0]])
+                            [two_qubit_depth, two_qubit_count, depth, item[0]])
                 
                 # Update json file
                 with open(f"results/metadata/{item[0]}_meta.json", "r") as f:
                     params = json.load(f)
                 
-                params['circuit_params']['depth'] = depth
-                params['circuit_params']['two_qubit_depth'] = two_qubit_depth
-                params['circuit_params']['two_qubit_count'] = two_qubit_count
+                if params['circuit_params']['depth'] == depth and params['circuit_params']['two_qubit_depth'] == two_qubit_depth and params['circuit_params']['two_qubit_count'] == two_qubit_count:
+                    print("File already changed")
+                else:
+                    params['circuit_params']['depth'] = depth
+                    params['circuit_params']['two_qubit_depth'] = two_qubit_depth
+                    params['circuit_params']['two_qubit_count'] = two_qubit_count
 
                 with open(f"results/metadata/{item[0]}_meta.json", "w") as f:
                     json.dump(params, f)
@@ -642,21 +645,21 @@ class Write_SQL:
             # Update distributed jobs
             cursor.execute("SELECT job0, job1 FROM DistributedJob;")
             res = cursor.fetchall()
-            
+            skipped = []
             for i, item in enumerate(res):
                 if verbose:
                     print(f"{i} OUT OF {len(res)} (distributed)")
                 job0 = service.job(item[0])
-                circuit0 = job.inputs['pubs'][0][0]
-                two_qubit_depth_alpha = circuit.depth(lambda instr: len(instr.qubits)==2)
-                two_qubit_count_alpha = circuit.num_nonlocal_gates()
-                depth_alpha = circuit.depth() 
+                circuit0 = job0.inputs['pubs'][0][0]
+                two_qubit_depth_alpha = circuit0.depth(lambda instr: len(instr.qubits)==2)
+                two_qubit_count_alpha = circuit0.num_nonlocal_gates()
+                depth_alpha = circuit0.depth() 
 
                 job1 = service.job(item[1])
-                circuit1 = job.inputs['pubs'][0][0]
-                two_qubit_depth_beta = circuit.depth(lambda instr: len(instr.qubits)==2)
-                two_qubit_count_beta = circuit.num_nonlocal_gates()
-                depth_beta = circuit.depth() 
+                circuit1 = job1.inputs['pubs'][0][0]
+                two_qubit_depth_beta = circuit1.depth(lambda instr: len(instr.qubits)==2)
+                two_qubit_count_beta = circuit1.num_nonlocal_gates()
+                depth_beta = circuit1.depth() 
 
                 depth = max(depth_alpha, depth_beta)
                 two_qubit_count = two_qubit_count_alpha + two_qubit_count_beta
@@ -668,23 +671,29 @@ class Write_SQL:
                 cursor.execute("""UPDATE DistributedJob SET alpha_two_qubit_depth=?, beta_two_qubit_depth=?, 
                                alpha_two_qubit_count=?, beta_two_qubit_count=?, alpha_depth=?, beta_depth=? WHERE job0=?;""", 
                                [two_qubit_depth_alpha, two_qubit_depth_beta, two_qubit_count_alpha, two_qubit_count_beta, depth_alpha, depth_beta, item[0]])
+                try:
+                    # Update json file
+                    with open(f"results/metadata/{item[0]}_meta.json", "r") as f:
+                        params = json.load(f)
+                    
+                    if params['circuit_params']['depth'] == depth and params['circuit_params']['two_qubit_depth'] == two_qubit_depth and params['circuit_params']['two_qubit_count'] == two_qubit_count and params['circuit_params']['two_qubit_count_alpha'] == two_qubit_count_alpha and params['circuit_params']['two_qubit_count_beta'] == two_qubit_count_beta:
+                        print("File already updated")
+                    else:
+                        params['circuit_params']['depth'] = depth
+                        params['circuit_params']['two_qubit_depth'] = two_qubit_depth
+                        params['circuit_params']['two_qubit_count'] = two_qubit_count
+                        params['circuit_params']['two_qubit_count_alpha'] = two_qubit_count_alpha
+                        params['circuit_params']['two_qubit_count_beta'] = two_qubit_count_beta
 
-                # Update json file
-                with open(f"results/metadata/{item[0]}_meta.json", "r") as f:
-                    params = json.load(f)
-                
-                params['circuit_params']['depth'] = depth
-                params['circuit_params']['two_qubit_depth'] = two_qubit_depth
-                params['circuit_params']['two_qubit_count'] = two_qubit_count
-                params['circuit_params']['two_qubit_count_alpha'] = two_qubit_count_alpha
-                params['circuit_params']['two_qubit_count_beta'] = two_qubit_count_beta
+                        with open(f"results/metadata/{item[0]}_meta.json", "w") as f:
+                            json.dump(params, f)
+                except Exception as e:
+                    print(e)
+                    skipped.append(item)
 
-                with open(f"results/metadata/{item[0]}_meta.json", "w") as f:
-                    json.dump(params, f)
-                
-                cursor.close()
-                self.commit()
-                return True
+            cursor.close()
+            self.commit()
+            return skipped
         except Exception as e:
             print(e)
             cursor.close()
