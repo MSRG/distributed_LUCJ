@@ -857,8 +857,8 @@ class Write_SQL:
                         else:
                             print(f"Inserting job {job[0]} into db")
                             cursor.execute("""INSERT INTO Job (job, molecule, shots, layers, distributed, device, active_space_lower, active_space_upper, 
-                                           depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, date_run) 
-                                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""", [j for j in job])
+                                           depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, date_run, notes) 
+                                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""", [j for j in job])
 
                     for dist in distributed:
                         print(f"Checking distributed job {dist[0]}, {dist[1]}")

@@ -1114,6 +1114,78 @@ class ExperimentVisualizer:
                 res_fig.plot(layers2, energy2, '-o', ls='--', label='Local Operations',
                              color='xkcd:reddish orange')
 
+    def plot_energy_difference(self, dbname, group='diatomics', basis='STO-3G', layers=5, ordering=None, title='Diatomics Energy Difference Between LO and Single QPU - STO-3G', mapping = {'BB': 'B2', 'BeBe': 'Be2', 'CC': 'C2', 'HLi': 'LiH', 'HN': 'NH', 'HO': 'OH', 'LiLi': 'Li2', 'NN': 'N2', 'FF': 'F2', 'OO': 'O2'}):
+        writer = Write_SQL()
+        writer.connect(dbname)
+        
+        groupmapping = {
+            'diatomics': 'updated_diatomics_parameters.xlsx',
+            'hydrogen chains': 'h2n_parameters.xlsx'
+        }
+
+        infodict = {}
+        mols = [item[0] for item in writer.raw_sql_query(f"SELECT distinct name FROM molecule WHERE file='{groupmapping[group]}';")]
+
+        for m in mols:
+            res = writer.raw_sql_query(f"SELECT pid, name, basis, layers, device, layout, distributed FROM moleculebasis, job, processedresult p WHERE mid=molecule and name='{m}' and basis ='{basis}' and layers = {layers} and job.job=p.job;")
+            infodict[m] = res
+
+        writer.disconnect()
+
+        temp = {}
+        for m in mols:
+            temp[m] = [None, None]
+            for item in infodict[m]:
+                try: 
+                    with open(f'./results/results/{item[0]}_result.json', 'r') as f:
+                        data = json.load(f)
+                    temp[m][item[-1]] = float(np.average(data['e_hist'][-1]))
+                except Exception as e:
+                    print(f"Error: {e}")
+
+        energydict = {}
+        for item in temp.keys():
+            single = temp[item][0]
+            dist = temp[item][1]
+            if single is not None and dist is not None:
+                energydict[item] = [single, dist]
+            else:
+                print(f"Molecule {item} missing energy value(s). Removing from plot.")
+        
+        for item in mapping.keys():
+            if item in energydict.keys():
+                energydict[mapping[item]] = energydict.pop(item)
+
+        molecule_names = list(energydict.keys())
+        energies_method1 = [energydict[mol][0] for mol in molecule_names]
+        energies_method2 = [energydict[mol][1] for mol in molecule_names]
+
+        # Sort by method1 energy descending
+        if ordering is not None:
+            ind = [molecule_names.index(s) for s in ordering]
+            energies_method1 = [energies_method1[i] for i in ind]
+            energies_method2 = [energies_method2[i] for i in ind]
+            molecule_names = [molecule_names[i] for i in ind]
+
+        # Compute differences
+        energy_diff = [np.log10(np.abs(m2 - m1)) for m1, m2 in zip(energies_method1, energies_method2)]
+
+        x = np.arange(len(molecule_names))
+        width = 0.35
+
+        # Create two vertically stacked subplots
+        plt.plot()
+
+        # Energy difference as scatter plot
+        plt.axhline(0, color='black', linewidth=0.8, linestyle='--')
+        plt.bar(x, energy_diff)
+        plt.ylabel(r'$\log_{10}(|\Delta$Energy$|)$')
+        plt.xticks(x, molecule_names, rotation=45, ha='right')
+        plt.title(title)
+
+        plt.tight_layout()
+        plt.show()
+
 
 def arrays_to_bit_array(bitstrings: np.ndarray, probs: np.ndarray) -> BitArray:
     """Reconstruct a BitArray from a bitstring matrix and a probability array.
