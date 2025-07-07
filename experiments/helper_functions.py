@@ -339,7 +339,7 @@ class ExperimentManager:
                            optimization_level = optimization_level,
                            layout = pattern,
                            device = qc.backend_name,
-                           cuts = sum([cut[1] for cut in cuts]),
+                           cuts = len(cuts),
                            lowest_cost = lowest_cost, 
                            alpha_depth = depth_alpha,
                            beta_depth = depth_beta, 
@@ -552,7 +552,7 @@ class ExperimentManager:
             eri,
             open_shell=open_shell,
             spin_sq=spin_sq,
-            max_davidson=max_davidson_cycles,
+            max_cycle=max_davidson_cycles,
         )
         energy_sci += nuclear_repulsion_energy
 
@@ -788,7 +788,7 @@ class ExperimentManager:
                         eri,
                         open_shell=open_shell,
                         spin_sq=spin_sq,
-                        max_davidson=params['davidson'],
+                        max_cycle=params['davidson'],
                         mpirun_options=mpirun_opts
                     )
                     energy_sci += nuclear_repulsion_energy

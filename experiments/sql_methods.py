@@ -676,6 +676,10 @@ class Write_SQL:
                     with open(f"results/metadata/{item[0]}_meta.json", "r") as f:
                         params = json.load(f)
                     
+                    cuts = params['circuit_params']['cuts']
+
+                    cursor.execute("UPDATE DistributedJob SET cuts = ? WHERE job =?;", [len(cuts), item[0]])
+
                     if params['circuit_params']['depth'] == depth and params['circuit_params']['two_qubit_depth'] == two_qubit_depth and params['circuit_params']['two_qubit_count'] == two_qubit_count and params['circuit_params']['two_qubit_count_alpha'] == two_qubit_count_alpha and params['circuit_params']['two_qubit_count_beta'] == two_qubit_count_beta:
                         print("File already updated")
                     else:
