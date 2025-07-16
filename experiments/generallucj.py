@@ -572,9 +572,7 @@ class LUCJ:
             else:
                 service = QiskitRuntimeService(name=self.instance)
                 try:
-                    
-                    backend = service.backend(self.backend_name, 
-                                              name=self.instance)
+                    backend = service.backend(self.backend_name)
                     self.backend = backend
                     self.backend_name = backend.name
                     
