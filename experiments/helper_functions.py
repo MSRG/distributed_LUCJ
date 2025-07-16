@@ -595,11 +595,20 @@ class ExperimentManager:
         
         # Extract counts within post_processing loop
         if distributed:
-            bit_prob_full = []
-            for i in counts:
-                bit_prob_full.append(counts_to_arrays(i))
-            bitstring_matrix_full,probs_arr_full = bit_prob_full[0]
+            coefficients = meta['circuit_params']['coefficients']
+            counts_compiled = {}
+            for i, coeff in enumerate(coefficients):
+                for key, value in counts[i].items():
+                    if key in counts_compiled.keys():
+                        counts_compiled[key] += coeff*value
+                    else:
+                        counts_compiled[key] = coeff*value
+            # bit_prob_full = []
+            # for i in counts:
+            #     bit_prob_full.append(counts_to_arrays(i))
+            # bitstring_matrix_full,probs_arr_full = bit_prob_full[0]
 
+            bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts_compiled)
         else:
 
             bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)
@@ -721,11 +730,20 @@ class ExperimentManager:
         
         # Extract counts within post_processing loop
         if distributed:
-            bit_prob_full = []
-            for i in counts:
-                bit_prob_full.append(counts_to_arrays(i))
-            bitstring_matrix_full,probs_arr_full = bit_prob_full[0]
+            coefficients = meta['circuit_params']['coefficients']
+            counts_compiled = {}
+            for i, coeff in enumerate(coefficients):
+                for key, value in counts[i].items():
+                    if key in counts_compiled.keys():
+                        counts_compiled[key] += coeff*value
+                    else:
+                        counts_compiled[key] = coeff*value
+            # bit_prob_full = []
+            # for i in counts:
+            #     bit_prob_full.append(counts_to_arrays(i))
+            # bitstring_matrix_full,probs_arr_full = bit_prob_full[0]
 
+            bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts_compiled)
         else:
 
             bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)

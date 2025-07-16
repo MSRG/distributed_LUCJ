@@ -31,7 +31,7 @@ from qiskit_addon_cutting.automated_cut_finding import (
     OptimizationParameters,
     DeviceConstraints,
 )
-from qiskit_addon_cutting import cut_wires, expand_observables, partition_problem, generate_cutting_experiments
+from qiskit_addon_cutting import cut_wires, expand_observables, partition_problem, generate_cutting_experiments, reconstruct_expectation_values
 
 from qiskit.quantum_info import SparsePauliOp
 
@@ -42,7 +42,7 @@ class LUCJ:
                  save_molden = False, device = 'statevector', shots = 10_000, 
                  optimization_level = 3, channel='ibm_quantum',
                  instance='ibm-q/open/main', basis_gates = 'real', 
-                 distributed=False, backend_name='default'):
+                 distributed=False, backend_name='default', shot_scaling=True):
         """
         Initialize PySCF, ffsim, and Qiskit parameters
         
@@ -111,6 +111,7 @@ class LUCJ:
         self.spin_sq=spin_sq
         self.charge=charge
         self.save_molden=save_molden
+        self.shot_scaling = shot_scaling
 
         # ffsim arguments
         self.pattern=pattern
@@ -520,6 +521,8 @@ class LUCJ:
                 print(f"Subobservables: {subobservables[c]}")
                 subcircuits[c].draw('mpl')
             
+        if self.shot_scaling:
+            self.shots = self.shots*overhead
         self.coefficients = coefficients
         self.overhead = overhead
         return subexperiments
@@ -552,8 +555,7 @@ class LUCJ:
             self.backend = backend
             
         else:
-            service = QiskitRuntimeService(channel=self.channel,
-                                           instance=self.instance)
+            service = QiskitRuntimeService(name=self.instance)
             
             if self.device == 'real' and self.backend_name == 'default':
                 #print('Default Backend')
@@ -567,11 +569,11 @@ class LUCJ:
                 print(f'Default ({self.backend_name}) Backend')
                 
             else:
-                service = QiskitRuntimeService(channel=self.channel,instance=self.instance)
+                service = QiskitRuntimeService(name=self.instance)
                 try:
                     
                     backend = service.backend(self.backend_name, 
-                                              instance=self.instance)
+                                              name=self.instance)
                     self.backend = backend
                     self.backend_name = backend.name
                     
