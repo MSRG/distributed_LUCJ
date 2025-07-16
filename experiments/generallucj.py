@@ -555,7 +555,8 @@ class LUCJ:
             self.backend = backend
             
         else:
-            service = QiskitRuntimeService(name=self.instance)
+            service = QiskitRuntimeService(channel=self.channel,
+                instance=self.instance)
             
             if self.device == 'real' and self.backend_name == 'default':
                 #print('Default Backend')
