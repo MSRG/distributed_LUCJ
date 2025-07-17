@@ -22,6 +22,8 @@ from matplotlib import gridspec
 from itertools import product
 
 from qiskit_ibm_runtime import QiskitRuntimeService, RuntimeEncoder, RuntimeDecoder
+from qiskit.visualization import circuit_drawer
+
 from qiskit_addon_sqd.counts import counts_to_arrays
 from qiskit_addon_sqd.configuration_recovery import recover_configurations
 from qiskit_addon_sqd.fermion import solve_fermion
@@ -189,14 +191,15 @@ class ExperimentManager:
             print(e)
             return False
 
-    def prepate_job(self, molecule, basis, layers=1, shots=1000, distributed=False, 
+    def prepare_job(self, molecule, basis, layers=1, shots=1000, distributed=False, 
                  optimization_level=3, pattern='heavyhex',
-                 device=None, show_circuit=False):
+                 device=None, show_circuit=False,):
         return NotImplementedError
 
     def send_job(self, molecule, basis, layers=1, shots=1000, distributed=False, 
                  optimization_level=3, pattern='heavyhex',
-                 device=None, show_circuit=False):
+                 device=None, show_circuit=False, structure=None, cas=None,
+                 nfroz=None, shot_scaling=False):
         db = Write_SQL()
         db.connect(self.db_path)
         
@@ -216,16 +219,34 @@ class ExperimentManager:
         
         spin_sq = params['spin_sq']
         open_shell = (spin_sq != 0)
-        active_space = [int(x) for x in 
+        
+        if structure is None:
+            structure = params['structure']
+        
+        if cas is None:
+            nelectrons = None
+            norbits = None
+            
+            active_space = [int(x) for x in 
                 re.findall(r'\d+', params['active_space'])]
-        active_space_rng = range(active_space[0], active_space[1])
-
-        qc = LUCJ(structure = params['structure'],
+            active_space_rng = range(active_space[0], active_space[1])
+            
+        else:
+            nelectrons = cas[0]
+            norbits = cas[1]
+            
+            active_space = None
+            active_space_rng = None
+            
+        if nfroz is None:
+            nfroz = params['n_froz']
+        
+        qc = LUCJ(structure = structure,
                   basisset = params['basis'],
                   sym = params['sym'],
                   spin_sq = params['spin_sq'],
                   charge = params['charge'],
-                  n_froz = params['n_froz'],
+                  n_froz = nfroz,
                   device = device,
                   backend_name = self.backend_name,
                   active_space = active_space_rng,
@@ -234,14 +255,19 @@ class ExperimentManager:
                   instance = self.instance,
                   distributed = distributed,
                   open_shell = open_shell,
-                  channel = self.channel)
+                  channel = self.channel,
+                  n_electrons = nelectrons,
+                  n_orbitals = norbits,)
         
         # Get raw circuit to extract meta data
         circuit = qc.circuitsetup()
         
         if show_circuit:
-            print(circuit.decompose(reps=3).draw(output='text',fold=-1))
-
+            print(circuit.decompose(reps=2).draw(output='latex',fold=-1))
+            circuit_drawer(circuit.decompose(reps=2), output="latex")
+            #circuit.decompose(reps=2).draw(output='latex',fold=-1)
+            print(circuit.decompose(reps=2).draw(output='latex',fold=-1))
+            
         # pass this circuit though to transpile and send the job
         job = qc.setupjob(circuit)
 
@@ -277,6 +303,11 @@ class ExperimentManager:
             depth_beta = circuit[1][0].depth()
             depth = max(depth_alpha, depth_beta)
             
+            if shot_scaling:
+                shots_ = (shots*overhead)//len(circuit)
+                
+            print('shots:', shots_)
+                
             n_qubits = qc.num_qubits
             n_qubits_alpha = qc.num_qubits_alpha
             n_qubits_beta = qc.num_qubits_beta
@@ -704,7 +735,6 @@ class ExperimentManager:
         # distributed = db.raw_sql_query(f"SELECT distributed FROM Job WHERE job='{jobid}';")
 
         db.disconnect()
-        
         
         with open(f'./results/results/{pid}_result.json', "r") as file:
             results = json.load(file)
