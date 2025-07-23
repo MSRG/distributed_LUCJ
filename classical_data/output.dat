@@ -1,0 +1,143 @@
+
+     ____  _
+    |  _ \(_) ___ ___
+    | | | | |/ __/ _ \
+    | |_| | | (_|  __/
+    |____/|_|\___\___|   v1.0
+
+
+**************************************************************
+Dice  Copyright (C) 2017  Sandeep Sharma
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+See the GNU General Public License for more details.
+
+Author:       Sandeep Sharma
+Contributors: James E Smith, Adam A Holmes, Bastien Mussard
+For detailed documentation on Dice please visit
+https://sanshar.github.io/Dice/
+and our group page for up to date information on other projects
+http://www.colorado.edu/lab/sharmagroup/
+**************************************************************
+
+User:             grierjones
+Date:             Wed Jul 23 18:02:23 2025
+PID:              923233
+
+Path:             /home/grierjones/Dice/bin/Dice
+Commit:           f0f0850de73f2f02953ff6552315889d47255b6f
+Branch:           master
+Compilation Date: Jul 23 2025 17:10:29
+
+
+**************************************************************
+INPUT FILE
+**************************************************************
+#system
+nocc 12
+0 2 4 6 8 10 1 3 5 7 9 11 
+orbitals ./FCIDUMP
+nroots 1
+
+#variational
+schedule
+0	0.005
+end
+davidsonTol 5e-05
+dE 1e-08
+maxiter 6
+
+#pt
+deterministic
+epsilon2 1e-08
+epsilon2Large 1000
+targetError 0.0001
+sampleN 200
+
+#misc
+io
+prefix /tmp/
+DoOneRDM
+DoSpinOneRDM
+DoRDM
+
+
+
+
+**************************************************************
+SELECTING REFERENCE DETERMINANT(S)
+**************************************************************
+2 2 2 2 2   2 0 0  Given Ref. Energy:       -149.5358885524
+
+
+**************************************************************
+VARIATIONAL STEP  
+**************************************************************
+Iter Root       Eps1   #Var. Det.               Energy   #Davidson     Time(s)
+   0    0    5.00e-03          27      -149.6638470898         10        0.00
+   1    0    5.00e-03          64      -149.6766157292         12        0.00
+   2    0    5.00e-03          78      -149.6782840279         10        0.00
+   3    0    5.00e-03          78      -149.6782840279          1        0.00
+Performing final tight davidson with tol: 5e-05
+Exiting variational iterations
+
+Calculating 1-RDM
+
+Calculating 2-RDM
+E(one-body) from 2RDM:     -83.6153217779
+E(two-body) from 2RDM:      36.2763661188
+E from 2RDM:              -149.6782840279
+
+Variational calculation result
+Root             Energy     Time(s)
+   0     -149.6782840279        0.00
+
+Printing most important determinants
+ Det     weight  Determinant string
+State :   0
+   0      -0.6825445979  2 2 2 2 2   2 0 0 
+   1       0.6770463323  2 2 2 2 2   0 2 0 
+   2       0.1515522395  2 2 2 2 0   2 2 0 
+   3      -0.1501988873  2 2 0 2 2   2 2 0 
+   4      -0.0502514380  2 2 2 b a   2 b a 
+   5      -0.0502514380  2 2 2 a b   2 a b 
+
+
+**************************************************************
+CALCULATING RDMs
+**************************************************************
+
+
+**************************************************************
+PERTURBATION THEORY STEP  
+**************************************************************
+Deterministic PT calculation converged
+PTEnergy:    -149.6786296833
+Time(s):        0.00
+
+Now calculating PT RDM
+terminate called after throwing an instance of 'boost::archive::archive_exception'
+  what():  input stream error
+[debian:923233] *** Process received signal ***
+[debian:923233] Signal: Aborted (6)
+[debian:923233] Signal code:  (-6)
+[debian:923233] [ 0] /usr/lib/x86_64-linux-gnu/libc.so.6(+0x3fdb0) [0x7f36ec41cdb0]
+[debian:923233] [ 1] /usr/lib/x86_64-linux-gnu/libc.so.6(+0x948ac) [0x7f36ec4718ac]
+[debian:923233] [ 2] /usr/lib/x86_64-linux-gnu/libc.so.6(gsignal+0x12) [0x7f36ec41cc82]
+[debian:923233] [ 3] /usr/lib/x86_64-linux-gnu/libc.so.6(abort+0x22) [0x7f36ec4054ac]
+[debian:923233] [ 4] /usr/lib/x86_64-linux-gnu/libstdc++.so.6(+0xa1a3d) [0x7f36ec6a1a3d]
+[debian:923233] [ 5] /usr/lib/x86_64-linux-gnu/libstdc++.so.6(+0xb2fca) [0x7f36ec6b2fca]
+[debian:923233] [ 6] /usr/lib/x86_64-linux-gnu/libstdc++.so.6(_ZSt10unexpectedv+0x0) [0x7f36ec6a15e9]
+[debian:923233] [ 7] /usr/lib/x86_64-linux-gnu/libstdc++.so.6(+0xb3248) [0x7f36ec6b3248]
+[debian:923233] [ 8] /usr/lib/x86_64-linux-gnu/libboost_serialization.so.1.74.0(+0x14ad2) [0x7f36ecb47ad2]
+[debian:923233] [ 9] /usr/lib/x86_64-linux-gnu/libboost_serialization.so.1.74.0(_ZN5boost7archive21basic_binary_iarchiveINS0_15binary_iarchiveEE4initEv+0x22e) [0x7f36ecb4ed0e]
+[debian:923233] [10] /home/grierjones/Dice/bin/Dice(+0xc66f0) [0x5646cefdf6f0]
+[debian:923233] [11] /home/grierjones/Dice/bin/Dice(+0x47bf4) [0x5646cef60bf4]
+[debian:923233] [12] /home/grierjones/Dice/bin/Dice(+0x31df0) [0x5646cef4adf0]
+[debian:923233] [13] /usr/lib/x86_64-linux-gnu/libc.so.6(+0x29ca8) [0x7f36ec406ca8]
+[debian:923233] [14] /usr/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x85) [0x7f36ec406d65]
+[debian:923233] [15] /home/grierjones/Dice/bin/Dice(+0x35f91) [0x5646cef4ef91]
+[debian:923233] *** End of error message ***
+Aborted
