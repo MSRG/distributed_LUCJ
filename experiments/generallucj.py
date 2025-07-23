@@ -523,7 +523,7 @@ class LUCJ:
             circuits=subcircuits, observables={0:['Z'*num_orbitals],1:['Z'*num_orbitals]}, num_samples=self.cut_samples
         )
         
-        self.overhead = metadata['sampling_overhead']
+        overhead = metadata['sampling_overhead']
         self.cuts = metadata['cuts']
         self.lowest_cost = metadata['minimum_reached']
 
