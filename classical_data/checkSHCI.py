@@ -54,7 +54,7 @@ mc.fcisolver.sweep_epsilon = [5e-3]
 e_noPT = mc.mc1step()[0]
 
 # Run a single SHCI iteration with perturbative correction.
-mc.fcisolver.stochastic = False  # Turns on deterministic PT calc.
+# mc.fcisolver.stochastic = False  # Turns on deterministic PT calc.
 mc.fcisolver.epsilon2 = 1e-8
 shci.writeSHCIConfFile(mc.fcisolver, [nelecas / 2, nelecas / 2], False)
 shci.executeSHCI(mc.fcisolver)
