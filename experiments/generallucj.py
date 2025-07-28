@@ -394,48 +394,6 @@ class LUCJ:
         # Find longest diagnonal path. Note that this will be the shortest path
         # between the first and last node
         nodes = list(G.nodes)
-    
-        # First the default alpha and beta paths may be found immediately
-        # from the first and last nodes in the graph
-        alpha_default = nx.shortest_path(G, 0, nodes[-3])
-        beta_default = nx.shortest_path(G, 2, nodes[-1])
-    
-        # Finding the diagonal is more convoluted. Any node that is connected
-        # both the alpha and beta paths is a checkpoint on the diagonal. Since nodes
-        # are index sequentially, taking the average of the alpha and beta paths
-        # will contain all midpoints, but also some numericals which are not valid
-        # nodes in the graph. These will be culled when checking if there is an edge
-        # between the alpha and beta paths at the midpoint.
-        midpoints = (np.array(alpha_default) + np.array(beta_default))/2
-        checkpoints = []
-        
-        for a, b, m in zip(alpha_default, beta_default, midpoints):
-            if (a, m) and (b, m) in G.edges:
-                checkpoints.append(int(m))
-        
-        # Old method (hardcoded checkpoints)
-        # alpha_cpoints = [x-1 for x in checkpoints]
-        # beta_cpoints = [x+1 for x in checkpoints]
-        
-        # remove the checkpoints two partion the graph into two connected
-        # components
-        for node in checkpoints:
-            wG.remove_node(node)
-    
-        # Canvas is a list of our two subgraphs (our canvases to paint our
-        # layouts on)
-        canvas = [wG.subgraph(c).copy() for c in nx.connected_components(wG)]
-        alpha_canvas = canvas[0]
-        beta_canvas = canvas[1]
-        
-        # Generate the default path which maximimizes the number of intereaction
-        # terms. If the system is too big to fit on this path, the algorithm
-        # will step back checkpoint to checkpoint to find a path that fits
-        # the number of orbitals
-        # This is removed as a newer method is used to find this default path
-        # alpha_default = nx.shortest_path(alpha_canvas, alpha_cpoints[0], alpha_cpoints[-1])
-        # beta_default = nx.shortest_path(beta_canvas, beta_cpoints[0], beta_cpoints[-1])
-        
         # Finds the longest path on a given canvas
         def longest_path(canvas, start, cutoff):
             available = canvas.copy()
@@ -488,11 +446,88 @@ class LUCJ:
                 
                 return find_mapping(canvas, num_qubits, starting_path)
     
-        # Only taking the first norbitals (we don't need to use an excess)
-        alpha_layout = find_mapping(alpha_canvas, norbs, alpha_default)[:norbs]
-        beta_layout = find_mapping(beta_canvas, norbs, beta_default)[:norbs]
+    
+        def find_longest_path(G, cm):
+            canvas = [G.subgraph(c).copy() for c in nx.connected_components(G)]
+            top_line = []
+            nd = 0
+            while True:
+                if ((nd, nd+1) in list(cm.get_edges())) or ((nd+1, nd) in list(cm.get_edges())):
+                    top_line.append(nd)
+                    nd+=1
+                else:
+                    break
+            top_line.append(nd)
+            top = [max(top_line), min(top_line)]
+
+    
+            bottom_line = []
+            nd = max(G.nodes)
+            while True:
+                if ((nd, nd-1) in list(cm.get_edges())) or ((nd-1, nd) in list(cm.get_edges())):
+                    bottom_line.append(nd)
+                    nd-=1
+                else:
+                    break
+            bottom_line.append(nd)
+            bottom = [max(bottom_line), min(bottom_line)]
+            
+            available = canvas.copy()
+            long_path_len = 0
+            long_path = None
+            for st in top:
+                for path in nx.all_simple_paths(available, source=st, target=bottom):
+                    if len(path)>long_path_len:
+                        long_path_len = len(path)
+                        long_path = path
+            
+            return long_path
         
-        return alpha_layout, beta_layout
+        if self.distributed:
+            # First the default alpha and beta paths may be found immediately
+            # from the first and last nodes in the graph
+            alpha_default = nx.shortest_path(G, 0, nodes[-3])
+            beta_default = nx.shortest_path(G, 2, nodes[-1])
+        
+            # Finding the diagonal is more convoluted. Any node that is connected
+            # both the alpha and beta paths is a checkpoint on the diagonal. Since nodes
+            # are index sequentially, taking the average of the alpha and beta paths
+            # will contain all midpoints, but also some numericals which are not valid
+            # nodes in the graph. These will be culled when checking if there is an edge
+            # between the alpha and beta paths at the midpoint.
+            midpoints = (np.array(alpha_default) + np.array(beta_default))/2
+            checkpoints = []
+            
+            for a, b, m in zip(alpha_default, beta_default, midpoints):
+                if (a, m) and (b, m) in G.edges:
+                    checkpoints.append(int(m))
+            
+            # Old method (hardcoded checkpoints)
+            # alpha_cpoints = [x-1 for x in checkpoints]
+            # beta_cpoints = [x+1 for x in checkpoints]
+            
+            # remove the checkpoints two partion the graph into two connected
+            # components
+            for node in checkpoints:
+                wG.remove_node(node)
+        
+            # Canvas is a list of our two subgraphs (our canvases to paint our
+            # layouts on)
+            canvas = [wG.subgraph(c).copy() for c in nx.connected_components(wG)]
+            alpha_canvas = canvas[0]
+            beta_canvas = canvas[1]
+            
+            # Only taking the first norbitals (we don't need to use an excess)
+            alpha_layout = find_mapping(alpha_canvas, norbs, alpha_default)[:norbs]
+            beta_layout = find_mapping(beta_canvas, norbs, beta_default)[:norbs]
+            
+            return alpha_layout, beta_layout
+        
+        else:
+            layout = find_longest_path(wG, cm)
+            
+            return layout
+        
     
     
     def cutcircuit(self, circuit, verbose=False):
