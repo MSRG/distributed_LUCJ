@@ -42,7 +42,7 @@ class LUCJ:
                  save_molden = False, device = 'statevector', shots = 10_000, 
                  optimization_level = 3, channel='ibm_quantum',
                  instance='ibm-q/open/main', basis_gates = 'real', 
-                 distributed=False, backend_name='default', shot_scaling=True,cut_samples=1_000,precision=1.6e-6):
+                 distributed=False, backend_name='default', shot_scaling=True):
         """
         Initialize PySCF, ffsim, and Qiskit parameters
         
@@ -97,13 +97,6 @@ class LUCJ:
 
         distributed: bool (default = False)
             Use distributed LUCJ
-
-        cut_samples: int|float (default = 1_000)
-            From Qiskit Circuit Cutting documentation: 'The number of samples to draw from the quasi-probability distribution. If set to infinity, the weights will be generated rigorously rather than by sampling from the distribution.'
-
-        precision: float 
-            Desired precision for QPD
-
         """
 
         # PySCF arguments
@@ -118,8 +111,7 @@ class LUCJ:
         self.spin_sq=spin_sq
         self.charge=charge
         self.save_molden=save_molden
-
-        
+        self.shot_scaling = shot_scaling
 
         # ffsim arguments
         self.pattern=pattern
@@ -133,9 +125,7 @@ class LUCJ:
         self.instance=instance
         self.distributed=distributed
         self.backend_name = backend_name
-        self.cut_samples = cut_samples
-        self.shot_scaling = shot_scaling
-        self.precision = precision
+
     def toJSON(self): 
         return {
             'structure': self.structure,
@@ -388,7 +378,7 @@ class LUCJ:
         G = nx.Graph(list(cm.get_edges()))
         # Create a copy of the graph to work with
         wG = G.copy()
-    
+
         # Checkpoints (ancilla qubit positions)
         
         # Find longest diagnonal path. Note that this will be the shortest path
@@ -526,7 +516,7 @@ class LUCJ:
         else:
             layout = find_longest_path(wG, cm)
             
-            return layout
+            return layout, layout
         
     
     
@@ -540,22 +530,19 @@ class LUCJ:
         cut_circuit, metadata = find_cuts(circuit.decompose(reps=2), optimization_settings, device_constraints)
 
         # observable.paulis needs to be measure_all() aka classical bits, not Paulis... 
-        
+        qc_w_ancilla = cut_wires(cut_circuit)
         observable = SparsePauliOp(['Z'*2*self.num_orbitals])
-                
 
-        # GMJ 7/23/25: Removed because it's not required
-        # qc_w_ancilla = cut_wires(cut_circuit)
-        # observables_expanded = expand_observables(observable.paulis, cut_circuit, qc_w_ancilla)
+        observables_expanded = expand_observables(observable.paulis, cut_circuit, qc_w_ancilla)
 
         partitioned_problem = partition_problem(
-            circuit=cut_circuit, # Not required: observables=observables_expanded
+            circuit=qc_w_ancilla, observables=observables_expanded
         )
         subcircuits = partitioned_problem.subcircuits
         subobservables = partitioned_problem.subobservables
 
         subexperiments, coefficients = generate_cutting_experiments(
-            circuits=subcircuits, observables={0:['Z'*num_orbitals],1:['Z'*num_orbitals]}, num_samples=self.cut_samples
+            circuits=subcircuits, observables=subobservables, num_samples=1_000
         )
         
         overhead = metadata['sampling_overhead']
@@ -570,13 +557,7 @@ class LUCJ:
                 subcircuits[c].draw('mpl')
             
         if self.shot_scaling:
-            # Old
-            # self.shots = self.shots*overhead
-            # GMJ 7/23/25: New shot scaling 
-            # Defined as the sampling overhead devided by the precision, 
-            #    all of which is divided by the number of subexperiments
-            self.shots = (overhead / self.precision**2) / (len(subexperiments[0])+len(subexperiments[1]))
-            
+            self.shots = self.shots*overhead
         self.coefficients = coefficients
         self.overhead = overhead
         return subexperiments
