@@ -415,7 +415,7 @@ class LUCJ:
                 return start
     
         # Finds the optimal mapping of the orbitals to the qubits.
-        # Note that this is recursive
+        # Note that thilayouts is recursive
         def find_mapping(canvas, num_qubits, starting_path):
             # print(len(starting_path))
             # print(num_qubits)
@@ -473,7 +473,7 @@ class LUCJ:
             
             return long_path
         
-        if self.distributed:
+        if not self.distributed:
             # First the default alpha and beta paths may be found immediately
             # from the first and last nodes in the graph
             alpha_default = nx.shortest_path(G, 0, nodes[-3])

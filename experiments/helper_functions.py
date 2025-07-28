@@ -203,7 +203,7 @@ class ExperimentManager:
             print(e)
             return False
 
-    def prepate_job(self, molecule, basis, layers=1, shots=1000, distributed=False, 
+    def prepare_job(self, molecule, basis, layers=1, shots=1000, distributed=False, 
                  optimization_level=3, pattern='heavyhex',
                  device=None, show_circuit=False):
         return NotImplementedError
