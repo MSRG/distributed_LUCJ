@@ -38,7 +38,8 @@ max_davidson_cycles = 200
 
 for job in res[:1]:
     with open(f'results/metadata/{job}_meta.json', 'r') as f:
-        processing_params = json.load(f)['postprocessing_params']
+        params = json.load(f)
+        processing_params = params['postprocessing_params']
 
         num_elec_a = processing_params['num_elec_a']
         num_elec_b = processing_params['num_elec_b']
@@ -53,8 +54,20 @@ for job in res[:1]:
     with open(f'results/counts/{job}_counts.pkl', 'rb') as f:
         counts = pickle.load(f)
 
+    # Assuming distributed is true
+    coefficients = params['circuit_params']['coefficients']
+    counts_compiled = {}
+    for i, coeff in enumerate(coefficients):
+        for key, value in counts[i].items():
+            if key in counts_compiled.keys():
+                counts_compiled[key] += coeff*value
+            else:
+                counts_compiled[key] = coeff*value
+
+    bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts_compiled)
+
     # Convert counts into bitstring and probability arrays
-    bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)
+    # bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)
 
     from qiskit.visualization import plot_histogram
     plot_histogram(dict(sorted(counts.items(),key=lambda x: x[1])[-50:]), sort='value', target_string=max(counts.items(),key=lambda x: x[1])[0])
