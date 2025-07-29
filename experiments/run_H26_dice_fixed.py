@@ -49,7 +49,13 @@ for job in res[:1]:
         nuclear_repulsion_energy = processing_params['nuclear_repulsion_energy']
         open_shell = processing_params['open_shell']
         spin_sq = processing_params['spin_sq']
-        num_orbitals = processing_params['num_orbitals']
+        try:
+            num_orbitals = processing_params['num_orbitals']
+        except Exception as e:
+            print(e)
+            writer.connect('jrm_diatomics.db')
+            tmp = writer.raw_sql_query(f"SELECT active_space_upper, active_space_lower FROM Job WHERE job='{job}';")
+            num_orbitals = int(tmp[0]) - int(tmp[1])
 
     with open(f'results/counts/{job}_counts.pkl', 'rb') as f:
         counts = pickle.load(f)
