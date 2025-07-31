@@ -54,7 +54,7 @@ for job in res[:1]:
         except Exception as e:
             print(e)
             writer.connect('jrm_diatomics.db')
-            tmp = writer.raw_sql_query(f"SELECT active_space_upper, active_space_lower FROM Job WHERE job='{job}';")
+            tmp = writer.raw_sql_query(f"SELECT active_space_upper, active_space_lower FROM Job WHERE job='{job}';", 1)
             num_orbitals = int(tmp[0]) - int(tmp[1])
 
     with open(f'results/counts/{job}_counts.pkl', 'rb') as f:
