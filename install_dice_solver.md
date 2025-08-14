@@ -12,3 +12,8 @@ module use boost-mpi
 ```bash
 make LDFLAGS="-L$EBROOTBOOST/lib" CXXFLAGS="-I$EBROOTBOOST/include" -j$(nproc) Dice
 ```
+
+- Use `--no-index` flag
+```bash
+pip install -e . --no-index
+```
