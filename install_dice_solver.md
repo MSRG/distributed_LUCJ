@@ -6,6 +6,7 @@ Tips for Digital Research Alliance of Canada (the Alliance) clusters:
 - Do not use their boost
 ```
 module use boost-mpi
+module use open-mpi
 ```
 
 - Make Dice
@@ -40,4 +41,5 @@ scipy
 seaborn
 sympy
 tqdm
+h5py
 ```
