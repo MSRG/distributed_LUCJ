@@ -504,7 +504,14 @@ class Write_SQL:
                 self.writebasis(molec, 'cc-pVTZ')
                 self.writebasis(molec, 'cc-pVQZ')
 
-            # TODO: Load in n-acenes
+            # Load in n-acenes
+            n_acenes = ['anthracene', 'decacene', 'dodecacene', 'heptacene', 'hexacene', 'naphthalene', 'nonacene', 'octacene', 'pentacene', 'tetracene', 'undecacene']
+            for molec in n_acenes:
+                self.writemolecule(molec, 'nacenes_parameters.xlsx')
+                self.writebasis(molec, 'STO-3G')
+                self.writebasis(molec, 'cc-pVDZ')
+                self.writebasis(molec, 'cc-pVTZ')
+                self.writebasis(molec, 'cc-pVQZ')
 
             self.writemolecule('benzene', 'misc_parameters.xlsx')
             self.writebasis('benzene', '6-31G*')
