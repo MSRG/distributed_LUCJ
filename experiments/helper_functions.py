@@ -349,7 +349,8 @@ class ExperimentManager:
                            beta_two_qubit_depth = two_qubit_depth_beta,
                            alpha_two_qubit_count = two_qubit_count_alpha,
                            beta_two_qubit_count = two_qubit_count_beta,
-                           two_qubit_count= two_qubit_count
+                           two_qubit_count= two_qubit_count,
+                           subexperiments = len(coefficients)
                 ): db.commit()
             
             else:
@@ -610,7 +611,6 @@ class ExperimentManager:
 
             bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts_compiled)
         else:
-
             bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)
         
         rng = np.random.default_rng(12345)

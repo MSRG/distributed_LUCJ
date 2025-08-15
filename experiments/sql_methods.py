@@ -210,7 +210,7 @@ class Write_SQL:
     def writejob(self, molecule: str, basis: str, shots: int, layers: int, job: str | dict, active_space: list[int], device:str='real', overhead:float=None, 
                  depth:int=None, qubit_count:int=None, two_qubit_depth:int=None, optimization_level:int=None, layout:str=None, two_qubit_count: int = None, cuts:int=None,
                  lowest_cost: bool=None, alpha_depth: int = None, beta_depth: int = None, alpha_qubit_count: int = None, beta_qubit_count: int = None, alpha_two_qubit_depth: int = None, 
-                 beta_two_qubit_depth: int = None, alpha_two_qubit_count: int = None, beta_two_qubit_count: int = None, datetime = datetime.now()):
+                 beta_two_qubit_depth: int = None, alpha_two_qubit_count: int = None, beta_two_qubit_count: int = None, datetime = datetime.now(), subexperiments=None):
         try:
             cursor = self.connection.cursor()
 
@@ -236,8 +236,8 @@ class Write_SQL:
                                 depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, date_run) 
                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""", 
                                [job0, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, datetime])
-                cursor.execute("INSERT INTO DistributedJob VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", [job0, job1, overhead, cuts, lowest_cost, alpha_depth, beta_depth, alpha_qubit_count, 
-                                                                                                              beta_qubit_count, alpha_two_qubit_depth, beta_two_qubit_depth, alpha_two_qubit_count, beta_two_qubit_count])
+                cursor.execute("INSERT INTO DistributedJob VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", [job0, job1, overhead, cuts, lowest_cost, alpha_depth, beta_depth, alpha_qubit_count, 
+                                                                                                              beta_qubit_count, alpha_two_qubit_depth, beta_two_qubit_depth, alpha_two_qubit_count, beta_two_qubit_count, subexperiments])
             else:
 
                 cursor.execute("""INSERT INTO Job (job, molecule, shots, layers, distributed, device, active_space_lower, active_space_upper, 
@@ -253,7 +253,7 @@ class Write_SQL:
             cursor.close()
 
 
-    def writeresultprocessed(self, job: str | dict, iterations: int, batches: int, samples_per_batch: int, max_davidson_cycles: int):
+    def writeresultprocessed(self, job: str | dict, iterations: int, batches: int, samples_per_batch: int, max_davidson_cycles: int, subspace_dimension: int = None):
         try:
             cursor = self.connection.cursor()
 
@@ -269,8 +269,8 @@ class Write_SQL:
             
             pid = str(hex(hash(time.time()))).upper()
 
-            cursor.execute("INSERT INTO ProcessedResult VALUES (?, ?, ?, ?, ?, ?);",
-                            [pid, tempjob, iterations, batches, samples_per_batch, max_davidson_cycles])
+            cursor.execute("INSERT INTO ProcessedResult VALUES (?, ?, ?, ?, ?, ?, ?);",
+                            [pid, tempjob, iterations, batches, samples_per_batch, max_davidson_cycles, subspace_dimension])
             return pid
         
         except Exception as e: 
@@ -723,6 +723,32 @@ class Write_SQL:
             self.connection.rollback()
             return False
 
+    def updatetables3(self):
+        try:
+            cursor = self.connection.cursor()
+            cursor.execute("ALTER TABLE DistributedJob ADD subexperiments INT;")
+            
+            cursor.execute("SELECT job0 FROM DistributedJob;")
+            jobs = cursor.fetchall()
+            skipped = []
+            for i, job in enumerate(jobs):
+                print(f"UPDATING JOB {i} OUT OF {len(jobs)}")
+                try:
+                    with open(f'results/metadata/{job[0]}_meta.json') as f:
+                        coeffs = json.load(f)['circuit_params']['coefficients']
+                        cursor.execute("UPDATE DistributedJob SET subexperiments = ? WHERE job0 = ?;", [len(coeffs), job[0]])
+                except Exception as e:
+                    print(e)
+                    skipped.append(job[0])
+
+            cursor.execute("ALTER TABLE ProcessedResult ADD subspace_dimension INT;")
+            return skipped
+        except Exception as e:
+            print(e)
+            cursor.close()
+            self.connection.rollback()
+            return False
+
     def mergedatabases(self, dbnames: list[str], merged: str):
         '''
         Merge all of the databases in <dbnames> into the file <merged>
@@ -875,7 +901,7 @@ class Write_SQL:
                                 return False
                         else:
                             print(f"Inserting distributed job {dist[0]} into db")
-                            cursor.execute("INSERT INTO DistributedJob VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", [d for d in dist])
+                            cursor.execute("INSERT INTO DistributedJob VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", [d for d in dist])
 
                     for result in processed:
                         print(f"Checking result {result[0]}")
@@ -889,7 +915,7 @@ class Write_SQL:
                                 # result[0] = hex(hash(time.time()))
                         if duplicateresult != result:
                             print("Inserting result")
-                            cursor.execute("INSERT INTO ProcessedResult VALUES (?, ?, ?, ?, ?, ?);", [r for r in result])
+                            cursor.execute("INSERT INTO ProcessedResult VALUES (?, ?, ?, ?, ?, ?, ?);", [r for r in result])
                 
                 except Exception as e:
                     print("Exception when running temporary cursor")
