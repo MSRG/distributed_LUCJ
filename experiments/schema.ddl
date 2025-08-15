@@ -58,7 +58,8 @@ CREATE TABLE DistributedJob (
     alpha_two_qubit_depth INT,
     beta_two_qubit_depth INT,
     alpha_two_qubit_count INT, 
-    beta_two_qubit_count INT
+    beta_two_qubit_count INT,
+    subexperiments INT
 );
 
 -- The paths to the files containing the results <e_hist>, <s_hist>, and <occupancy_hist>
@@ -70,5 +71,6 @@ CREATE TABLE ProcessedResult (
     iterations INT NOT NULL,
     batches INT NOT NULL,
     samples_per_batch INT NOT NULL,
-    max_davidson_cycles INT NOT NULL
+    max_davidson_cycles INT NOT NULL,
+    subspace_dimension INT
 );

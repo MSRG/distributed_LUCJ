@@ -654,7 +654,8 @@ class ExperimentManager:
                 samples_per_batch=params['samples'],
                 num_batches=params['batches'],
                 rand_seed=rng,)
-
+            
+            subspace_dimension = max([item.shape[0] for item in batches])
             # Run eiegnstate solvers in a loop. This loop should be parallelized for larger problems.
             try:
                 out = Parallel(n_jobs=num_jobs)(delayed(self._batch_helper)(hcore, eri, open_shell, spin_sq, nuclear_repulsion_energy, batches, params['davidson'], j) for j in range(params['batches']))
@@ -684,7 +685,8 @@ class ExperimentManager:
                                       params['iterations'],
                                       params['batches'], 
                                       params['samples'], 
-                                      params['davidson'])
+                                      params['davidson'],
+                                      subspace_dimension)
         
         db.commit()
         db.disconnect()
