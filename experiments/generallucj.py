@@ -462,10 +462,11 @@ class LUCJ:
             bottom_line.append(nd)
             bottom = [max(bottom_line), min(bottom_line)]
             
-            available = canvas.copy()
+            available = G.copy()
             long_path_len = 0
             long_path = None
             for st in top:
+                print(f"Start: {st}")
                 for path in nx.all_simple_paths(available, source=st, target=bottom):
                     if len(path)>long_path_len:
                         long_path_len = len(path)
@@ -514,7 +515,7 @@ class LUCJ:
             return alpha_layout, beta_layout
         
         else:
-            layout = find_longest_path(wG, cm)
+            layout = find_longest_path(G, cm)[:norbs]
             
             return layout, layout
         
@@ -557,7 +558,7 @@ class LUCJ:
                 subcircuits[c].draw('mpl')
             
         if self.shot_scaling:
-            self.shots = self.shots*overhead
+            self.shots = int(self.shots*overhead)
         self.coefficients = coefficients
         self.overhead = overhead
         return subexperiments
