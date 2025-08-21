@@ -210,7 +210,7 @@ class ExperimentManager:
 
     def send_job(self, molecule, basis, layers=1, shots=1000, distributed=False, 
                  optimization_level=3, pattern='heavyhex',
-                 device=None, show_circuit=False):
+                 device=None, show_circuit=False, verbose=False):
         db = Write_SQL()
         db.connect(self.db_path)
         
@@ -251,7 +251,7 @@ class ExperimentManager:
                   channel = self.channel)
         
         # Get raw circuit to extract meta data
-        circuit = qc.circuitsetup()
+        circuit = qc.circuitsetup(verbose)
         
         if show_circuit:
             print(circuit.decompose(reps=3).draw(output='text',fold=-1))
@@ -259,7 +259,9 @@ class ExperimentManager:
         # pass this circuit though to transpile and send the job
         if not distributed:
             circuit.measure_all()
-        isa_circuit = qc.transpile(circuit)
+        isa_circuit = qc.transpile(circuit, verbose)
+        if verbose:
+            print("About to run device")
         job = qc.run_device(isa_circuit)
 
         postprocessing_params = {

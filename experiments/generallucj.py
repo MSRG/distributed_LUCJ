@@ -164,7 +164,7 @@ class LUCJ:
             else:
                 print("No overhead found. Only available for distributed circuits.")
 
-    def circuitsetup(self):
+    def circuitsetup(self, verbose=False):
         """
         Set the HF and LUCJ Qiskit circuits up
         
@@ -176,6 +176,8 @@ class LUCJ:
         """
     
         # Build molecule
+        if verbose:
+            print("Building molecule")        
         mol = pyscf.gto.Mole()
         mol.build(
             atom=self.structure,
@@ -185,9 +187,13 @@ class LUCJ:
             charge=self.charge
         )
         # Define active space
+        if verbose:
+            print("Defining active space")
         n_frozen = self.n_froz
             
         # Get molecular integrals
+        if verbose:
+            print("Getting molecular orbitals (scf)")
         if self.open_shell:
             scf = pyscf.scf.UHF(mol).run()
         else:
@@ -229,6 +235,8 @@ class LUCJ:
         self.num_elec_b = num_elec_b
 
         # Get CAS information
+        if verbose:
+            print("Getting CAS information (from CASCI)")
         cas = pyscf.mcscf.CASCI(scf, num_orbitals, n_electrons)
         # active_space = range(cas.ncore, cas.ncore+cas.ncas)
         
@@ -249,6 +257,8 @@ class LUCJ:
     
     
         # Get CCSD t2 amplitudes for initializing the ansatz
+        if verbose:
+            print("Getting t2 amplitudes (CCSD)")
         if self.open_shell:
             ccsd = pyscf.cc.UCCSD(
                 scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]
@@ -262,6 +272,8 @@ class LUCJ:
         t2 = ccsd.t2
 
         # Set ffsim parameters
+        if verbose:
+            print("Setting ffsim parameters")
         n_reps = self.layers 
         alpha_alpha_indices = [(p, p + 1) for p in range(num_orbitals - 1)]
     
@@ -277,6 +289,8 @@ class LUCJ:
             # Custom
             alpha_beta_indices = [(p, p) for p in range(0, num_orbitals, self.pattern)]
         
+        if verbose:
+            print("Running ffsim")
         if self.open_shell:
             beta_beta_indices = [(p, p + 1) for p in range(num_orbitals - 2)]
             ucj_op = ffsim.UCJOpSpinUnbalanced.from_t_amplitudes(
@@ -297,25 +311,37 @@ class LUCJ:
         nelec = (num_elec_a, num_elec_b)
     
         # create an empty quantum circuit
+        if verbose:
+            print("Creating empty circuit")
         qubits = QuantumRegister(2 * num_orbitals, name="q")
         circuit = QuantumCircuit(qubits)
         
         # prepare Hartree-Fock state as the reference state and append it to the quantum circuit
+        if verbose:
+            print("Preparing HF reference state")
         circuit.append(ffsim.qiskit.PrepareHartreeFockJW(num_orbitals, nelec), qubits)
         
         # apply the UCJ operator to the reference state
+        if verbose:
+            print("Applying UCJ operator")
         if self.open_shell:
             circuit.append(ffsim.qiskit.UCJOpSpinUnbalancedJW(ucj_op), qubits)
         else:
             circuit.append(ffsim.qiskit.UCJOpSpinBalancedJW(ucj_op), qubits)
         if self.distributed:
+            if verbose:
+                print("Cutting circuit")
             # Cut circuit
             subexperiments = self.cutcircuit(circuit)
             self.num_qubits_alpha = subexperiments[0][0].num_qubits
             self.num_qubits_beta = subexperiments[1][0].num_qubits
             self.num_qubits = self.num_qubits_alpha + self.num_qubits_beta
+            if verbose:
+                print("Circuit setup complete")
             return subexperiments
         self.num_qubits = circuit.num_qubits
+        if verbose:
+            print("Circuit setup complete")
         return circuit
 
     def heavy_hex_layout(self, cm, norbs):
@@ -465,13 +491,14 @@ class LUCJ:
             available = G.copy()
             long_path_len = 0
             long_path = None
-            for st in top:
+            for i, st in enumerate(top):
                 print(f"Start: {st}")
+                print(f"{i+1} OUT OF {len(top)}")
                 for path in nx.all_simple_paths(available, source=st, target=bottom):
                     if len(path)>long_path_len:
                         long_path_len = len(path)
                         long_path = path
-            
+            print("Path found")
             return long_path
         
         if not self.distributed:
@@ -523,25 +550,37 @@ class LUCJ:
     
     def cutcircuit(self, circuit, verbose=False):
         # Specify settings for the cut-finding optimizer
+        if verbose:
+            print("Specifying optimization settings")
         optimization_settings = OptimizationParameters(seed=111)
 
         # Specify the size of the QPUs available
+        if verbose:
+            print("Specifying QPU size")
         device_constraints = DeviceConstraints(qubits_per_subcircuit=self.num_orbitals)
 
+        if verbose:
+            print("Finding cuts")
         cut_circuit, metadata = find_cuts(circuit.decompose(reps=2), optimization_settings, device_constraints)
 
         # observable.paulis needs to be measure_all() aka classical bits, not Paulis... 
         qc_w_ancilla = cut_wires(cut_circuit)
         observable = SparsePauliOp(['Z'*2*self.num_orbitals])
 
+        if verbose:
+            print("Expanding observables")
         observables_expanded = expand_observables(observable.paulis, cut_circuit, qc_w_ancilla)
 
+        if verbose:
+            print("Partitioning")
         partitioned_problem = partition_problem(
             circuit=qc_w_ancilla, observables=observables_expanded
         )
         subcircuits = partitioned_problem.subcircuits
         subobservables = partitioned_problem.subobservables
 
+        if verbose:
+            print("Generating cutting experiments")
         subexperiments, coefficients = generate_cutting_experiments(
             circuits=subcircuits, observables=subobservables, num_samples=1_000
         )
@@ -556,14 +595,14 @@ class LUCJ:
             for c in subobservables.keys():
                 print(f"Subobservables: {subobservables[c]}")
                 subcircuits[c].draw('mpl')
-            
+
         if self.shot_scaling:
             self.shots = int(self.shots*overhead)
         self.coefficients = coefficients
         self.overhead = overhead
         return subexperiments
 
-    def transpile(self, circuit):
+    def transpile(self, circuit, verbose=False):
         '''
         Transpile circuit to backend
 
@@ -578,6 +617,8 @@ class LUCJ:
             Qiskit quantum circuit transpiled to backend
         '''
         # Set the device backend
+        if verbose:
+            print("Setting backend")
         if self.device == 'statevector':
             print('Statevector Backend')
             self.backend_name = 'statevector'
@@ -591,8 +632,7 @@ class LUCJ:
             self.backend = backend
             
         else:
-            service = QiskitRuntimeService(channel=self.channel,
-                instance=self.instance)
+            service = QiskitRuntimeService(channel = self.channel, name=self.instance)
             
             if self.device == 'real' and self.backend_name == 'default':
                 #print('Default Backend')
@@ -606,7 +646,7 @@ class LUCJ:
                 print(f'Default ({self.backend_name}) Backend')
                 
             else:
-                service = QiskitRuntimeService(name=self.instance)
+                service = QiskitRuntimeService(channel = self.channel, name=self.instance)
                 try:
                     backend = service.backend(self.backend_name)
                     self.backend = backend
@@ -623,24 +663,42 @@ class LUCJ:
         # TODO: Make sure this substitution works. We also need to make this 
         # general to other circuit topologies, currently, find_layout only works
         # for heavy-hex
+        if verbose:
+            print("Finding layout")
         spin_a_layout, spin_b_layout = self.find_layout(self.backend.coupling_map, self.num_orbitals)
         initial_layout = spin_a_layout + spin_b_layout
         
-
+        if verbose:
+            print("Transpiling")
         if self.distributed:
             # Transpile
+            if verbose:
+                print("Generating preset pass managers") 
             a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=spin_a_layout)
             b_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=spin_b_layout)
 
+            if verbose:
+                print("Running qiskit.PRE_INIT")
             a_pass_manager.pre_init = ffsim.qiskit.PRE_INIT
             b_pass_manager.pre_init = ffsim.qiskit.PRE_INIT
 
             pass_managers = {0:a_pass_manager,1:b_pass_manager}
 
-            isa_subexperiments = {label: pass_managers[label].run(partition_subexpts)
-                for label, partition_subexpts in circuit.items()
-            }
+            if verbose:
+                print("Defining subexperiments")
+                isa_subexperiments = {}
+                def callback_fn():
+                    print("Pass complete")
+                for label, partition_subexpts in circuit.items():
+                    print(f"Running {label} with {len(partition_subexpts)} circuits")
+                    isa_subexperiments[label] = pass_managers[label].run(partition_subexpts, callback=callback_fn)
+            else:
+                isa_subexperiments = {label: pass_managers[label].run(partition_subexpts)
+                    for label, partition_subexpts in circuit.items()
+                }
             # print(f"Gate counts (w/ pre-init passes): {[isa_circuit.count_ops() for isa_circuit in isa_subexperiments.values()]}")
+            if verbose:
+                print("Returning subexperiments")
             return isa_subexperiments
         
         else:
@@ -653,6 +711,8 @@ class LUCJ:
             pass_manager.pre_init = ffsim.qiskit.PRE_INIT
             isa_circuit = pass_manager.run(circuit)
             # print(f"Gate counts (w/ pre-init passes): {isa_circuit.count_ops()}")
+            if verbose:
+                print("Returning subexperiments")
             return isa_circuit
 
     def run_device(self, circuit):
