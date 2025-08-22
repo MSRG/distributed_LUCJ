@@ -296,7 +296,7 @@ class ExperimentManager:
             depth_alpha = isa_circuit[0][0].depth()
             depth_beta = isa_circuit[1][0].depth()
             depth = max(depth_alpha, depth_beta)
-            
+
             n_qubits = qc.num_qubits
             n_qubits_alpha = qc.num_qubits_alpha
             n_qubits_beta = qc.num_qubits_beta
@@ -309,6 +309,12 @@ class ExperimentManager:
             two_qubit_count_beta = isa_circuit[1][0].num_nonlocal_gates()
             two_qubit_count = two_qubit_count_alpha + two_qubit_count_beta
             
+            if verbose:
+                print(f"Alpha circuit depth: {depth_alpha}")
+                print(f"Beta circuit depth: {depth_beta}")
+                print(f"Alpha two qubit depth: {two_qubit_depth_alpha}")
+                print(f"Beta two qubit depth: {two_qubit_depth_beta}")
+
             with open(f'./results/metadata/{jobid[0]}_meta.json', 'w') as file:
 
                 json.dump({'circuit_params': {'jobid': jobid,
@@ -330,7 +336,7 @@ class ExperimentManager:
             
             if db.writejob(molecule = name, 
                            basis = basis, 
-                           shots = shots, 
+                           shots = qc.shots, 
                            layers = layers, 
                            job = jobid, 
                            active_space = active_space,
