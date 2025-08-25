@@ -597,7 +597,7 @@ class LUCJ:
                 subcircuits[c].draw('mpl')
 
         if self.shot_scaling:
-            self.shots = int(self.shots*overhead)/len(subcircuits)
+            self.shots = int((self.shots*overhead)/len(subcircuits))
         self.coefficients = coefficients
         self.overhead = overhead
         return subexperiments

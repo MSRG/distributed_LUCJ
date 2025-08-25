@@ -733,8 +733,8 @@ class Write_SQL:
     def updatetables3(self):
         try:
             cursor = self.connection.cursor()
-            cursor.execute("ALTER TABLE DistributedJob ADD subexperiments INT;")
-            
+            # cursor.execute("ALTER TABLE DistributedJob ADD subexperiments INT;")
+            self.commit()
             cursor.execute("SELECT job0 FROM DistributedJob;")
             jobs = cursor.fetchall()
             skipped = []
@@ -747,8 +747,9 @@ class Write_SQL:
                 except Exception as e:
                     print(e)
                     skipped.append(job[0])
-
+            self.commit()
             cursor.execute("ALTER TABLE ProcessedResult ADD subspace_dimension INT;")
+            self.commit()
             return skipped
         except Exception as e:
             print(e)
