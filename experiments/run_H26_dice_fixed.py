@@ -134,7 +134,8 @@ for job in res[:1]:
                 hcore,
                 eri,
                 open_shell=open_shell,
-                mpirun_options=mpirun_opts
+                mpirun_options=mpirun_opts,
+                temp_dir='~/'
             )
             energy_sci += nuclear_repulsion_energy
             e_tmp[j] = energy_sci
