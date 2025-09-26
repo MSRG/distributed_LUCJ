@@ -12,7 +12,7 @@ import json
 from joblib import Parallel, delayed
 
 from qiskit import QuantumCircuit, QuantumRegister
-from qiskit.primitives import StatevectorSampler
+from qiskit.primitives import StatevectorSampler, BitArray
 from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
 
 from qiskit_aer import AerSimulator
@@ -580,7 +580,7 @@ class LUCJ:
             print("Specifying QPU size")
         device_constraints = DeviceConstraints(qubits_per_subcircuit=self.num_orbitals)
 
-        # Remove global phase from new version of qiskit
+        # Remove global phase (RGP) from new version of qiskit
         if verbose:
             print("Removing global phase")
         
