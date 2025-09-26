@@ -31,7 +31,10 @@ from qiskit_addon_cutting.automated_cut_finding import (
     OptimizationParameters,
     DeviceConstraints,
 )
-from qiskit_addon_cutting import cut_wires, expand_observables, partition_problem, generate_cutting_experiments, reconstruct_expectation_values
+
+from qiskit.converters import circuit_to_dag, dag_to_circuit
+
+from qiskit_addon_cutting import partition_problem, generate_cutting_experiments, reconstruct_expectation_values
 
 from qiskit.quantum_info import SparsePauliOp
 
@@ -163,7 +166,25 @@ class LUCJ:
                 print("No overhead found. Please call .circuitsetup().")
             else:
                 print("No overhead found. Only available for distributed circuits.")
+    
+    def remove_global_phase(self,circuit: QuantumCircuit):
+        '''
+        Remove the global phase from the newest version of ffsim
 
+        parameters
+        ----------
+        circuit: QuantumCircuit
+
+        returns
+        -------
+        new_circuit: QuantumCircuit
+        
+        '''
+        dag = circuit_to_dag(circuit)
+        dag.remove_all_ops_named("global_phase")
+        new_circuit = dag_to_circuit(dag)
+        return new_circuit
+    
     def circuitsetup(self, verbose=False):
         """
         Set the HF and LUCJ Qiskit circuits up
@@ -559,23 +580,32 @@ class LUCJ:
             print("Specifying QPU size")
         device_constraints = DeviceConstraints(qubits_per_subcircuit=self.num_orbitals)
 
+        # Remove global phase from new version of qiskit
+        if verbose:
+            print("Removing global phase")
+        
+        CircuitRGP = self.remove_global_phase(circuit.decompose(reps=2))
+
         if verbose:
             print("Finding cuts")
-        cut_circuit, metadata = find_cuts(circuit.decompose(reps=2), optimization_settings, device_constraints)
+        cut_circuit, metadata = find_cuts(CircuitRGP, optimization_settings, device_constraints)
 
         # observable.paulis needs to be measure_all() aka classical bits, not Paulis... 
-        qc_w_ancilla = cut_wires(cut_circuit)
+        # qc_w_ancilla = cut_wires(cut_circuit)
         observable = SparsePauliOp(['Z'*2*self.num_orbitals])
 
         if verbose:
             print("Expanding observables")
-        observables_expanded = expand_observables(observable.paulis, cut_circuit, qc_w_ancilla)
+        # observables_expanded = expand_observables(observable.paulis, cut_circuit, qc_w_ancilla)
 
         if verbose:
             print("Partitioning")
-        partitioned_problem = partition_problem(
-            circuit=qc_w_ancilla, observables=observables_expanded
-        )
+        # partitioned_problem = partition_problem(
+        #     circuit=qc_w_ancilla, observables=observables_expanded
+        # )
+
+        partitioned_problem = partition_problem(circuit=cut_circuit,
+                                                observables=observable.paulis)        
         subcircuits = partitioned_problem.subcircuits
         subobservables = partitioned_problem.subobservables
 
