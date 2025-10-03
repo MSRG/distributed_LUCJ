@@ -10,6 +10,7 @@ import jax
 import matplotlib.pyplot as plt
 import json
 from joblib import Parallel, delayed
+from functools import partial
 
 from qiskit import QuantumCircuit, QuantumRegister
 from qiskit.primitives import StatevectorSampler, BitArray
@@ -20,6 +21,11 @@ from qiskit_aer import AerSimulator
 from qiskit_addon_sqd.counts import counts_to_arrays
 from qiskit_addon_sqd.configuration_recovery import recover_configurations
 from qiskit_addon_sqd.fermion import solve_fermion
+from qiskit_addon_sqd.fermion import (
+    SCIResult,
+    diagonalize_fermionic_hamiltonian,
+    solve_sci_batch,
+)
 from qiskit_addon_sqd.subsampling import postselect_and_subsample
 
 from qiskit_ibm_runtime.fake_provider import FakeQuebec
@@ -45,7 +51,8 @@ class LUCJ:
                  save_molden = False, device = 'statevector', shots = 10_000, 
                  optimization_level = 3, channel='ibm_quantum',
                  instance='ibm-q/open/main', basis_gates = 'real', 
-                 distributed=False, backend_name='default', shot_scaling=True):
+                 distributed=False, backend_name='default', shot_scaling=True, fractional_gates=False):
+        # TODO: Implement use fractional gates
         """
         Initialize PySCF, ffsim, and Qiskit parameters
         
@@ -693,19 +700,15 @@ class LUCJ:
         # TODO: Make sure this substitution works. We also need to make this 
         # general to other circuit topologies, currently, find_layout only works
         # for heavy-hex
-        if verbose:
-            print("Finding layout")
-        spin_a_layout, spin_b_layout = self.find_layout(self.backend.coupling_map, self.num_orbitals)
-        initial_layout = spin_a_layout + spin_b_layout
-        
+        #         
         if verbose:
             print("Transpiling")
         if self.distributed:
             # Transpile
             if verbose:
                 print("Generating preset pass managers") 
-            a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=spin_a_layout)
-            b_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=spin_b_layout)
+            a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=None)
+            b_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=None)
 
             if verbose:
                 print("Running qiskit.PRE_INIT")
@@ -723,6 +726,7 @@ class LUCJ:
                     print(f"Running {label} with {len(partition_subexpts)} circuits")
                     isa_subexperiments[label] = pass_managers[label].run(partition_subexpts, callback=callback_fn)
             else:
+
                 isa_subexperiments = {label: pass_managers[label].run(partition_subexpts)
                     for label, partition_subexpts in circuit.items()
                 }
@@ -732,6 +736,10 @@ class LUCJ:
             return isa_subexperiments
         
         else:
+            if verbose:
+                print("Finding layout")
+            spin_a_layout, spin_b_layout = self.find_layout(self.backend.coupling_map, self.num_orbitals)
+            initial_layout = spin_a_layout + spin_b_layout
             # Transpile
             pass_manager = generate_preset_pass_manager(backend=self.backend, 
                                                         optimization_level=self.optimization_level,
@@ -814,68 +822,66 @@ class LUCJ:
             bit_prob_full = []
             for i in counts:
                 bit_prob_full.append(counts_to_arrays(i))
-            bitstring_matrix_full,probs_arr_full = bit_prob_full[0]
+            bitstring_matrix_full, probs_arr_full = bit_prob_full[0]
         else:
             bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)
-        
+
         rng = np.random.default_rng(12345)
         jax.config.update("jax_enable_x64", True)
-        
+
         # tell JAX we are using CPU
         jax.config.update('jax_platform_name', 'gpu')
         # configure jax to use 64 bit mode        
-        # Self-consistent configuration recovery loop
-        e_hist = np.zeros((iterations, n_batches))  # energy history
-        s_hist = np.zeros((iterations, n_batches))  # spin history
-        occupancy_hist = []
-        avg_occupancy = None
-        for i in range(iterations):
-            # print(f"Starting configuration recovery iteration {i}")
-            # On the first iteration, we have no orbital occupancy information from the
-            # solver, so we just post-select from the full bitstring set based on hamming weight.
-            if avg_occupancy is None:
-                bs_mat_tmp = bitstring_matrix_full
-                probs_arr_tmp = probs_arr_full
-        
-            # If we have average orbital occupancy information, we use it to refine the full set of noisy configurations
-            else:
-                bs_mat_tmp, probs_arr_tmp = recover_configurations(
-                    bitstring_matrix_full,
-                    probs_arr_full,
-                    avg_occupancy,
-                    self.num_elec_a,
-                    self.num_elec_b,
-                    rand_seed=rng,
+        # SQD options
+        energy_tol = 1e-3
+        occupancies_tol = 1e-3
+
+        # Eigenstate solver options
+        # TODO: Double check this
+        symmetrize_spin = not self.open_shell
+        carryover_threshold = 1e-4
+
+        # Pass options to the built-in eigensolver. If you just want to use the defaults,
+        # you can omit this step, in which case you would not specify the sci_solver argument
+        # in the call to diagonalize_fermionic_hamiltonian below.
+        # TODO: Make sure mpi_opts are fine
+        sci_solver = partial(solve_sci_batch, spin_sq=0.0)
+
+        # List to capture intermediate results
+        result_history = []
+
+        def callback(results: list[SCIResult]):
+            result_history.append(results)
+            iteration = len(result_history)
+            print(f"Iteration {iteration}")
+            for i, result in enumerate(results):
+                print(f"\tSubsample {i}")
+                print(f"\t\tEnergy: {result.energy + self.nuclear_repulsion_energy}")
+                print(
+                    f"\t\tSubspace dimension: {np.prod(result.sci_state.amplitudes.shape)}"
                 )
-        
-            # Throw out configurations with incorrect particle number in either the spin-up or spin-down systems
-            batches = postselect_and_subsample(
-                bs_mat_tmp,
-                probs_arr_tmp,
-                hamming_right=self.num_elec_a,
-                hamming_left=self.num_elec_b,
-                samples_per_batch=samples_per_batch,
-                num_batches=n_batches,
-                rand_seed=rng,
-            )
 
-            # Run eiegnstate solvers in a loop. This loop should be parallelized for larger problems.
-            try:
-                out = Parallel(n_jobs=num_jobs)(delayed(self._batch_helper)(batches, max_davidson_cycles, j) for j in range(n_batches))
-                e_tmp, s_tmp, occs_tmp, coeffs = zip(*out)
+        bit_array = BitArray.from_bool_array(bitstring_matrix_full)
 
-                # Combine batch results
-                avg_occupancy = np.mean(occs_tmp, axis=0)
-            
-                # Track optimization history
-                e_hist[i, :] = e_tmp
-                s_hist[i, :] = s_tmp
-                occupancy_hist.append(avg_occupancy)
-            except Exception as e:
-                raise Exception("Invalid results from noisy data. Try using more shots")
-            finally:
-                pass
-        return counts, e_hist, s_hist, occupancy_hist
+        result = diagonalize_fermionic_hamiltonian(
+            self.hcore,
+            self.eri,
+            bit_array,
+            samples_per_batch=samples_per_batch,
+            norb=self.num_orbitals,
+            nelec=(self.num_elec_a, self.num_elec_b), 
+            num_batches=n_batches,
+            energy_tol=energy_tol,
+            occupancies_tol=occupancies_tol,
+            max_iterations=iterations,
+            sci_solver=sci_solver,
+            symmetrize_spin=symmetrize_spin,
+            carryover_threshold=carryover_threshold,
+            callback=callback,
+            seed=12345,
+        )
+
+        return counts, result
 
     def setupjob(self, circuit=None):
         if circuit is None:

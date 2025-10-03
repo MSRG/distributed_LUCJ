@@ -21,11 +21,17 @@ from matplotlib import gridspec
 
 from itertools import product
 from joblib import Parallel, delayed
+from functools import partial
 
 from qiskit_ibm_runtime import QiskitRuntimeService, RuntimeEncoder, RuntimeDecoder
 from qiskit_addon_sqd.counts import counts_to_arrays
 from qiskit_addon_sqd.configuration_recovery import recover_configurations
 from qiskit_addon_sqd.fermion import solve_fermion
+from qiskit_addon_sqd.fermion import (
+    SCIResult,
+    diagonalize_fermionic_hamiltonian,
+    solve_sci_batch,
+)
 from qiskit_addon_sqd.subsampling import postselect_and_subsample
 from qiskit.primitives import BitArray
 
@@ -210,7 +216,7 @@ class ExperimentManager:
 
     def send_job(self, molecule, basis, layers=1, shots=1000, distributed=False, 
                  optimization_level=3, pattern='heavyhex',
-                 device=None, show_circuit=False, verbose=False):
+                 device=None, show_circuit=False, verbose=False, fractional_gates=False, note=None, n_electrons=None, n_orbitals=None):
         db = Write_SQL()
         db.connect(self.db_path)
         
@@ -230,9 +236,11 @@ class ExperimentManager:
         
         spin_sq = params['spin_sq']
         open_shell = (spin_sq != 0)
-        active_space = [int(x) for x in 
-                re.findall(r'\d+', params['active_space'])]
-        active_space_rng = range(active_space[0], active_space[1])
+        if n_orbitals is None:
+            active_space_rng = eval(params['active_space'])
+        else:
+            active_space_rng = None
+        print(active_space_rng)
 
         qc = LUCJ(structure = params['structure'],
                   basisset = params['basis'],
@@ -248,7 +256,10 @@ class ExperimentManager:
                   instance = self.instance,
                   distributed = distributed,
                   open_shell = open_shell,
-                  channel = self.channel)
+                  channel = self.channel,
+                  n_electrons=n_electrons,
+                  n_orbitals=n_orbitals, 
+                  fractional_gates=fractional_gates)
         
         # Get raw circuit to extract meta data
         circuit = qc.circuitsetup(verbose)
@@ -333,13 +344,15 @@ class ExperimentManager:
                             'two_qubit_count_beta': two_qubit_count_beta},
                             'postprocessing_params': postprocessing_params
                             }, file)
-            
+            if active_space_rng is None:
+                active_space_rng = qc.active_space
+            print(f"Active space: {active_space_rng}")
             if db.writejob(molecule = name, 
                            basis = basis, 
                            shots = qc.shots, 
                            layers = layers, 
                            job = jobid, 
-                           active_space = active_space,
+                           active_space = list(active_space_rng),
                            overhead = overhead,
                            depth = depth,
                            two_qubit_depth=two_qubit_depth,
@@ -358,12 +371,16 @@ class ExperimentManager:
                            alpha_two_qubit_count = two_qubit_count_alpha,
                            beta_two_qubit_count = two_qubit_count_beta,
                            two_qubit_count= two_qubit_count,
-                           subexperiments = len(coefficients)
+                           subexperiments = len(coefficients),
                 ): db.commit()
             
             else:
                 print("Something went wrong. Aborting; changes not commited.")
-            
+
+            if note is not None:
+                if db.addnote(jobid[0], note): db.commit()
+                else:
+                    print("Something went wrong when adding a note. Aborting; changes not commited.")
         else:
             gatecounts = dict(circuit.count_ops())
             jobid = job.job_id()
@@ -380,13 +397,15 @@ class ExperimentManager:
                     'two_qubit_depth': two_qubit_depth,
                     'two_qubit_count': two_qubit_count}, 
                     'postprocessing_params': postprocessing_params}, file)
+            if active_space_rng is None:
+                active_space_rng = qc.active_space
 
             if db.writejob(molecule = name, 
                            basis = basis, 
                            shots = shots, 
                            layers = layers, 
                            job = jobid, 
-                           active_space = active_space,
+                           active_space = active_space_rng,
                            depth = depth,
                            two_qubit_depth=two_qubit_depth,
                            qubit_count = n_qubits,
@@ -397,6 +416,11 @@ class ExperimentManager:
                           ): db.commit()
             else:
                 print("Something went wrong. Aborting; changes not commited.")
+
+            if note is not None:
+                if db.addnote(jobid, note): db.commit()
+                else:
+                    print("Something went wrong when adding a note. Aborting; changes not commited.")
         if device == 'fake':
             if distributed:
                 with open(f'./results/raw/{jobid[0]}_raw.json', "w") as file:
@@ -589,7 +613,8 @@ class ExperimentManager:
     
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
-        
+        num_orbitals = job_data['active_space_upper'] - job_data['active_space_lower']
+
         # Get Post Processing Parameters from intial circuit compiliation
         with open(f'./results/metadata/{jobid}_meta.json') as f:
             meta = json.load(f)
@@ -620,70 +645,68 @@ class ExperimentManager:
             bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts_compiled)
         else:
             bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)
-        
+
         rng = np.random.default_rng(12345)
         jax.config.update("jax_enable_x64", True)
-        
+
         # tell JAX we are using CPU
         jax.config.update('jax_platform_name', 'gpu')
         # configure jax to use 64 bit mode        
-        # Self-consistent configuration recovery loop
-        
-        # energy (e) and spin (s) history
-        e_hist = np.zeros((params['iterations'], params['batches']))
-        s_hist = np.zeros((params['iterations'], params['batches']))
-        occupancy_hist = []
-        avg_occupancy = None
-        for i in tqdm(range(params['iterations'])):
-            # print(f"Starting configuration recovery iteration {i}")
-            # On the first iteration, we have no orbital occupancy information from the
-            # solver, so we just post-select from the full bitstring set based on hamming weight.
-            if avg_occupancy is None:
-                bs_mat_tmp = bitstring_matrix_full
-                probs_arr_tmp = probs_arr_full
-        
-            # If we have average orbital occupancy information, we use it to refine the full set of noisy configurations
-            else:
-                bs_mat_tmp, probs_arr_tmp = recover_configurations(
-                    bitstring_matrix_full,
-                    probs_arr_full,
-                    avg_occupancy,
-                    num_elec_a,
-                    num_elec_b,
-                    rand_seed=rng,
-                )
-        
-            # Throw out configurations with incorrect particle number in either the spin-up or spin-down systems
-            batches = postselect_and_subsample(
-                bs_mat_tmp,
-                probs_arr_tmp,
-                hamming_right=num_elec_a,
-                hamming_left=num_elec_b,
-                samples_per_batch=params['samples'],
-                num_batches=params['batches'],
-                rand_seed=rng,)
-            
-            subspace_dimension = max([item.shape[0] for item in batches])
-            # Run eiegnstate solvers in a loop. This loop should be parallelized for larger problems.
-            try:
-                out = Parallel(n_jobs=num_jobs)(delayed(self._batch_helper)(hcore, eri, open_shell, spin_sq, nuclear_repulsion_energy, batches, params['davidson'], j) for j in range(params['batches']))
-                e_tmp, s_tmp, occs_tmp, coeffs = zip(*out)
+        # SQD options
+        energy_tol = 1e-3
+        occupancies_tol = 1e-3
 
-                # Combine batch results
-                avg_occupancy = np.mean(occs_tmp, axis=0)
-                # Combine batch results
-                avg_occupancy = np.mean(occs_tmp, axis=0)
-            
-                # Track optimization history
-                e_hist[i, :] = e_tmp
-                s_hist[i, :] = s_tmp
-                occupancy_hist.append(avg_occupancy)
-                
-            except Exception as e:
-                raise Exception("Invalid results from noisy data. Try using more shots")
-                
-            finally:
-                pass
+        # Eigenstate solver options
+        # TODO: Double check this
+        symmetrize_spin = not open_shell
+        carryover_threshold = 1e-4
+
+        # Pass options to the built-in eigensolver. If you just want to use the defaults,
+        # you can omit this step, in which case you would not specify the sci_solver argument
+        # in the call to diagonalize_fermionic_hamiltonian below.
+        # TODO: Make sure mpi_opts are fine
+        sci_solver = partial(solve_sci_batch, spin_sq=0.0)
+
+        # List to capture intermediate results
+        result_history = []
+
+        def callback(results: list[SCIResult]):
+            result_history.append(results)
+            iteration = len(result_history)
+            print(f"Iteration {iteration}")
+            for i, result in enumerate(results):
+                print(f"\tSubsample {i}")
+                print(f"\t\tEnergy: {result.energy + nuclear_repulsion_energy}")
+                print(
+                    f"\t\tSubspace dimension: {np.prod(result.sci_state.amplitudes.shape)}"
+                )
+
+        bit_array = BitArray.from_bool_array(bitstring_matrix_full)
+
+        result = diagonalize_fermionic_hamiltonian(
+            hcore,
+            eri,
+            bit_array,
+            samples_per_batch=params['samples'],
+            norb=num_orbitals,
+            nelec=(num_elec_a, num_elec_b), 
+            num_batches=params['batches'],
+            energy_tol=energy_tol,
+            occupancies_tol=occupancies_tol,
+            max_iterations=params['iterations'],
+            sci_solver=sci_solver,
+            symmetrize_spin=symmetrize_spin,
+            carryover_threshold=carryover_threshold,
+            callback=callback,
+            seed=12345,
+        )
+
+        subspace_dimension = 0
+        for item in result:
+            for i, res in enumerate(item):
+                temp_dimn = np.prod(res.sci_state.amplitudes.shape)
+                if temp_dimn > subspace_dimension:
+                    subspace_dimension = temp_dimn
 
         # Now we must save these results
         db = Write_SQL()
@@ -700,15 +723,17 @@ class ExperimentManager:
         db.disconnect()
         
         # Save final results
-        with open(f'./results/results/{pid}_result.json', "w") as file:
-            occupancy_hist = [o.tolist() for o in occupancy_hist]
-            final_result = {'counts' : counts,
-                      'e_hist' : e_hist.tolist(),
-                      's_hist' : s_hist.tolist(),
-                      'occupancy_hist' : occupancy_hist}
-            
-            json.dump(final_result, file)
-        
+        try:
+            with open(f'./results/results/{pid}_result.json', "w") as file:
+                occupancy_hist = [o.tolist() for o in occupancy_hist]
+                final_result = {'counts' : counts,
+                        'results': result}
+                
+                json.dump(final_result, file)
+        except Exception as e:
+            print(f"ERROR WRITING TO JSON FILE: {e}")
+            print("Returning pid, counts, results")
+            return pid, counts, result
         return pid
 
     def post_process_dice(self, jobid, params):
