@@ -669,9 +669,22 @@ class ExperimentManager:
 
         # List to capture intermediate results
         result_history = []
-
+        def listify(item):
+            if item is None: 
+                return None
+            else: 
+                return item.tolist()
+            
         def callback(results: list[SCIResult]):
-            result_history.append(results)
+            result_history.append([{'energy': res.energy, 
+                                    'sci_state': {
+                                        'amplitudes': res.sci_state.amplitudes.tolist(),
+                                        'ci_strs_a': res.sci_state.ci_strs_a.tolist(),
+                                        'ci_strs_b': res.sci_state.ci_strs_b.tolist(),
+                                        'norb': res.sci_state.norb,
+                                        'nelec': res.sci_state.nelec}, 
+                                'orbital_occupancies': (res.orbital_occupancies[0].tolist(), res.orbital_occupancies[1].tolist()), 
+                                'rdm1': listify(res.rdm1), 'rdm2': listify(res.rdm2)} for res in results])
             iteration = len(result_history)
             print(f"Iteration {iteration}")
             for i, result in enumerate(results):
@@ -702,9 +715,9 @@ class ExperimentManager:
         )
 
         subspace_dimension = 0
-        for item in result:
+        for item in result_history:
             for i, res in enumerate(item):
-                temp_dimn = np.prod(res.sci_state.amplitudes.shape)
+                temp_dimn = np.prod(np.array(res['sci_state']['amplitudes']).shape)
                 if temp_dimn > subspace_dimension:
                     subspace_dimension = temp_dimn
 
@@ -725,14 +738,14 @@ class ExperimentManager:
         # Save final results
         try:
             with open(f'./results/results/{pid}_result.json', "w") as file:
-                occupancy_hist = [o.tolist() for o in occupancy_hist]
                 final_result = {'counts' : counts,
-                        'results': result}
+                        'results': result_history}
                 
                 json.dump(final_result, file)
         except Exception as e:
             print(f"ERROR WRITING TO JSON FILE: {e}")
             print("Returning pid, counts, results")
+            return False
             return pid, counts, result
         return pid
 

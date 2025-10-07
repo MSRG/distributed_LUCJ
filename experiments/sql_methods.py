@@ -211,46 +211,48 @@ class Write_SQL:
                  depth:int=None, qubit_count:int=None, two_qubit_depth:int=None, optimization_level:int=None, layout:str=None, two_qubit_count: int = None, cuts:int=None,
                  lowest_cost: bool=None, alpha_depth: int = None, beta_depth: int = None, alpha_qubit_count: int = None, beta_qubit_count: int = None, alpha_two_qubit_depth: int = None, 
                  beta_two_qubit_depth: int = None, alpha_two_qubit_count: int = None, beta_two_qubit_count: int = None, datetime = datetime.now(), subexperiments=None):
-        try:
-            cursor = self.connection.cursor()
+        # try:
+        cursor = self.connection.cursor()
 
-            active_space.sort()
-            active_start = active_space[0]
-            active_stop = active_space[-1]
+        active_space = list(active_space)
+        active_space.sort()
+        active_start = active_space[0]
+        active_stop = active_space[-1]
 
+        cursor.execute("""SELECT mid FROM MoleculeBasis WHERE name = ? and basis = ?;""", [molecule, basis])
+        mid = cursor.fetchone()
+        if mid is None:
+            result = self.writebasis(molecule, basis)
+            if not result:
+                print("Could not find molecule in specified basis within the database. Please add it with writemolecule.")
+                return False
             cursor.execute("""SELECT mid FROM MoleculeBasis WHERE name = ? and basis = ?;""", [molecule, basis])
             mid = cursor.fetchone()
-            if mid is None:
-                result = self.writebasis(molecule, basis)
-                if not result:
-                    print("Could not find molecule in specified basis within the database. Please add it with writemolecule.")
-                    return False
-                cursor.execute("""SELECT mid FROM MoleculeBasis WHERE name = ? and basis = ?;""", [molecule, basis])
-                mid = cursor.fetchone()
 
-            distributed = (type(job) == dict)
-            if distributed:
-                job0 = job[0]
-                job1 = job[1]
-                cursor.execute("""INSERT INTO Job (job, molecule, shots, layers, distributed, device, active_space_lower, active_space_upper, 
-                                depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, date_run) 
-                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""", 
-                               [job0, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, datetime])
-                cursor.execute("INSERT INTO DistributedJob VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", [job0, job1, overhead, cuts, lowest_cost, alpha_depth, beta_depth, alpha_qubit_count, 
-                                                                                                              beta_qubit_count, alpha_two_qubit_depth, beta_two_qubit_depth, alpha_two_qubit_count, beta_two_qubit_count, subexperiments])
-            else:
+        distributed = (type(job) == dict)
+        if distributed:
+            job0 = job[0]
+            job1 = job[1]
+            cursor.execute("""INSERT INTO Job (job, molecule, shots, layers, distributed, device, active_space_lower, active_space_upper, 
+                            depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, date_run) 
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""", 
+                            [job0, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, datetime])
+            cursor.execute("INSERT INTO DistributedJob VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);", [job0, job1, overhead, cuts, lowest_cost, alpha_depth, beta_depth, alpha_qubit_count, 
+                                                                                                            beta_qubit_count, alpha_two_qubit_depth, beta_two_qubit_depth, alpha_two_qubit_count, beta_two_qubit_count, subexperiments])
+        else:
 
-                cursor.execute("""INSERT INTO Job (job, molecule, shots, layers, distributed, device, active_space_lower, active_space_upper, 
-                                depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, date_run) 
-                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""", 
-                               [job, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, datetime])
-            
-            return True
-        except Exception as e: 
-            print(e)
-            return False
-        finally:
-            cursor.close()
+            cursor.execute("""INSERT INTO Job (job, molecule, shots, layers, distributed, device, active_space_lower, active_space_upper, 
+                            depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, date_run) 
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""", 
+                            [job, mid[0], shots, layers, distributed, device, active_start, active_stop, depth, qubit_count, two_qubit_depth, optimization_level, layout, two_qubit_count, datetime])
+
+        cursor.close()        
+        return True
+        # except Exception as e: 
+        #     print(e)
+        #     return False
+        # finally:
+        #     cursor.close()
 
 
     def writeresultprocessed(self, job: str | dict, iterations: int, batches: int, samples_per_batch: int, max_davidson_cycles: int, subspace_dimension: int = None):

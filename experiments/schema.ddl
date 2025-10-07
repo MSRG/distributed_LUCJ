@@ -67,7 +67,7 @@ CREATE TABLE DistributedJob (
 -- <samples_per_batch> samples per batch, and <max_davidson_cycles> max davidson cycles.
 CREATE TABLE ProcessedResult (
     pid FLOAT PRIMARY KEY,
-    job INT NOT NULL REFERENCES Result(job),
+    job INT NOT NULL REFERENCES Job(job),
     iterations INT NOT NULL,
     batches INT NOT NULL,
     samples_per_batch INT NOT NULL,
