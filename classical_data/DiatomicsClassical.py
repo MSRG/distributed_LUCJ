@@ -189,9 +189,9 @@ for row in dfDiatomics.itertuples(index=False):
     Spin=structure_dict['spin_sq']
     Charge=structure_dict['charge']
     NFroz=structure_dict['n_froz']
-    active_space = str_to_range(Checkdict['active_space'])
+    active_space = str_to_range(structure_dict['active_space'])
     StructPath = os.path.join("../experiments/molecules/diatomics",Struct)
-    print(StructPath,BasisSet,Symmetry,Spin,Charge,NElec,NOrb,NFroz)
+    print(StructPath,BasisSet,Symmetry,Spin,Charge,NFroz)
     if os.path.exists(StructPath):
         energies.append((Struct.replace('.xyz',''),BasisSet,RunClassical(StructPath,BasisSet,Symmetry,Spin,Charge,active_space,NFroz,verbose=True)))
         
