@@ -20,7 +20,7 @@ t0 = time.time()
 # Build molecule
 mol = gto.Mole()
 mol.build(
-    atom='/home/ubuntu/distributed_LUCJ/experiments/hydrogen_chains/H16.xyz',
+    atom='/home/ubuntu/distributed_LUCJ/experiments/molecules/hydrogen_chains/H16.xyz',
     basis='cc-pVTZ',
     symmetry='Dooh',
     spin=0,
