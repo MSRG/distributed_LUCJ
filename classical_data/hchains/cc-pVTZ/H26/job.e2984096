@@ -1,0 +1,25 @@
+<class 'pyscf.cc.ccsd.CCSD'> does not have attributes  converged
+Traceback (most recent call last):
+  File "/lustre09/project/6004825/gjones/distributed_LUCJ/classical_data/hchains/cc-pVTZ/H26/input.py", line 35, in <module>
+    CCSD_energy = ccsd.run().e_tot  
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/lib/misc.py", line 638, in run
+    self.kernel(*args)
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/cc/ccsd.py", line 1076, in kernel
+    return self.ccsd(t1, t2, eris)
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/cc/ccsd.py", line 1091, in ccsd
+    kernel(self, eris, t1, t2, max_cycle=self.max_cycle,
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/cc/ccsd.py", line 85, in kernel
+    t1, t2 = mycc.run_diis(t1, t2, istep, normt, eccsd-eold, adiis)
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/cc/ccsd.py", line 1203, in run_diis
+    t1, t2 = self.vector_to_amplitudes(adiis.update(vec))
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/lib/diis.py", line 237, in update
+    self._xprev = xnew = self.extrapolate(nd)
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/lib/diis.py", line 264, in extrapolate
+    raise e
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/lib/diis.py", line 261, in extrapolate
+    c = numpy.linalg.solve(h, g)
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/numpy/linalg/linalg.py", line 409, in solve
+    r = gufunc(a, b, signature=signature, extobj=extobj)
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/numpy/linalg/linalg.py", line 112, in _raise_linalgerror_singular
+    raise LinAlgError("Singular matrix")
+numpy.linalg.LinAlgError: Singular matrix

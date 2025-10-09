@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/lustre09/project/6004825/gjones/distributed_LUCJ/classical_data/hchains/cc-pVTZ/H42/input.py", line 22, in <module>
+    mol.build(
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/gto/mole.py", line 2550, in build
+    self._atom = self.format_atom(self.atom, unit=self.unit)
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/gto/mole.py", line 385, in format_atom
+    fmt_atoms = from_zmatrix('\n'.join(fmt_atoms))
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/gto/mole.py", line 3962, in from_zmatrix
+    atoms = list(zip([_atom_symbol(x) for x in symbols], coord))
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/gto/mole.py", line 3962, in <listcomp>
+    atoms = list(zip([_atom_symbol(x) for x in symbols], coord))
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/data/elements.py", line 1218, in _atom_symbol
+    raise RuntimeError('Unsupported atom symbol %s' % a)
+RuntimeError: Unsupported atom symbol ../../EXPERIMENTS/MOLECULES/HYDROGEN_CHAINS/H42.XYZ

@@ -20,7 +20,7 @@ t0 = time.time()
 # Build molecule
 mol = gto.Mole()
 mol.build(
-    atom='/home/ubuntu/distributed_LUCJ/experiments/molecules/n_acenes/hexacene.xyz',
+    atom='../../../../experiments/molecules/n_acenes/hexacene.xyz',
     basis='cc-pVTZ',
     symmetry='D2h',
     spin=0,

@@ -1,0 +1,22 @@
+<class 'pyscf.cc.ccsd.CCSD'> does not have attributes  converged
+ERROR:  /home/gjones/links/projects/rrg-jacobsen-ab/gjones/Dice/bin/Dice ./input.dat > ./output.dat 2>&1
+Traceback (most recent call last):
+  File "/lustre09/project/6004825/gjones/distributed_LUCJ/classical_data/nacenes/STO-3G/anthracene/input.py", line 69, in <module>
+    mc.kernel()
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/mcscf/mc1step_symm.py", line 73, in kernel
+    _kern(self, mo_coeff,
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/mcscf/mc1step.py", line 403, in kernel
+    casscf.update_casdm(mo, u, fcivec, e_cas, eris, locals())
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/mcscf/mc1step.py", line 1076, in update_casdm
+    ci1, g = self.solve_approx_ci(h1, h2, fcivec, ecore, e_cas, envs)
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/mcscf/mc1step.py", line 1100, in solve_approx_ci
+    e, ci1 = fn(h1, h2, ncas, nelecas, ecore=ecore, ci0=ci0,
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/shciscf/shci.py", line 999, in approx_kernel
+    executeSHCI(self)
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/shciscf/shci.py", line 1422, in executeSHCI
+    raise err
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/shciscf/shci.py", line 1418, in executeSHCI
+    check_call(cmd, shell=True)
+  File "/cvmfs/soft.computecanada.ca/easybuild/software/2023/x86-64-v4/Compiler/gcccore/python/3.10.13/lib/python3.10/subprocess.py", line 369, in check_call
+    raise CalledProcessError(retcode, cmd)
+subprocess.CalledProcessError: Command ' /home/gjones/links/projects/rrg-jacobsen-ab/gjones/Dice/bin/Dice ./input.dat > ./output.dat 2>&1' returned non-zero exit status 134.

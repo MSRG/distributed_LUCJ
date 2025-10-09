@@ -1,0 +1,25 @@
+Traceback (most recent call last):
+  File "/lustre09/project/6004825/gjones/distributed_LUCJ/classical_data/hchains/cc-pVQZ/H42/input.py", line 32, in <module>
+    RHF_energy = RHF.run().e_tot
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/lib/misc.py", line 638, in run
+    self.kernel(*args)
+  File "<string>", line 2, in kernel
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/scf/hf.py", line 2000, in scf
+    kernel(self, self.conv_tol, self.conv_tol_grad,
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/scf/hf.py", line 175, in kernel
+    fock = mf.get_fock(h1e, s1e, vhf, dm, cycle, mf_diis, fock_last=fock_last)
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/scf/hf.py", line 1108, in get_fock
+    f = diis.update(s1e, dm, f, mf, h1e, vhf, f_prev=fock_last)
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/scf/diis.py", line 53, in update
+    xnew = lib.diis.DIIS.update(self, f, xerr=errvec)
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/lib/diis.py", line 234, in update
+    xnew = self.extrapolate(nd)
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/lib/diis.py", line 264, in extrapolate
+    raise e
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/pyscf/lib/diis.py", line 261, in extrapolate
+    c = numpy.linalg.solve(h, g)
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/numpy/linalg/linalg.py", line 409, in solve
+    r = gufunc(a, b, signature=signature, extobj=extobj)
+  File "/lustre09/project/6004825/gjones/ENV/lib/python3.10/site-packages/numpy/linalg/linalg.py", line 112, in _raise_linalgerror_singular
+    raise LinAlgError("Singular matrix")
+numpy.linalg.LinAlgError: Singular matrix
