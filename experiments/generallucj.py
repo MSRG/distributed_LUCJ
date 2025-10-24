@@ -669,7 +669,7 @@ class LUCJ:
             self.backend = backend
             
         else:
-            service = QiskitRuntimeService(channel = self.channel, name=self.instance)
+            service = QiskitRuntimeService(channel = self.channel, instance=self.instance)
             
             if self.device == 'real' and self.backend_name == 'default':
                 #print('Default Backend')
@@ -683,7 +683,7 @@ class LUCJ:
                 print(f'Default ({self.backend_name}) Backend')
                 
             else:
-                service = QiskitRuntimeService(channel = self.channel, name=self.instance)
+                service = QiskitRuntimeService(channel = self.channel, instance=self.instance)
                 try:
                     backend = service.backend(self.backend_name)
                     self.backend = backend
@@ -751,6 +751,13 @@ class LUCJ:
             # print(f"Gate counts (w/ pre-init passes): {isa_circuit.count_ops()}")
             if verbose:
                 print("Returning subexperiments")
+                from qiskit.visualization import plot_coupling_map, plot_circuit_layout
+                 
+                
+                plot_circuit_layout(isa_circuit, backend,'physical')
+                plt.tight_layout()
+                plt.savefig("test_couplingmap.png",dpi=300,bbox_inches='tight')
+                plt.show()                
             return isa_circuit
 
     def run_device(self, circuit):
