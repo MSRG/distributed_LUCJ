@@ -42,13 +42,13 @@ from sql_methods import Write_SQL
 import pyscf
 import pyscf.cc
 import pyscf.mcscf
-try:
-    from qiskit_addon_dice_solver import solve_sci_batch
-    from qiskit_addon_dice_solver import solve_fermion as solve_fermion_dice
-    from qiskit_addon_sqd.fermion import diagonalize_fermionic_hamiltonian, SCIResult
-except Exception as e:
-    print(e)
-    print("Unable to install packages needed for post_process_dice. Please use post_process instead.")
+# try:
+#     from qiskit_addon_dice_solver import solve_sci_batch
+#     from qiskit_addon_dice_solver import solve_fermion as solve_fermion_dice
+#     from qiskit_addon_sqd.fermion import diagonalize_fermionic_hamiltonian, SCIResult
+# except Exception as e:
+#     print(e)
+#     print("Unable to install packages needed for post_process_dice. Please use post_process instead.")
 
 class ExperimentManager:
     def __init__(self, db_path,
@@ -171,8 +171,11 @@ class ExperimentManager:
             except Exception as e:
                 print(f'Could not get post processed result, please ensure it exists | {e}')
                 return False
+
+            # GMJ 10/27/25 updated e_hist
+            e_hist = np.array([[j['energy'] for j in iters] for iters in final[1]['results']]).flatten()
             
-            e_hist = np.array(final[1]['e_hist'])
+            # Old sqd: e_hist = np.array(final[1]['e_hist'])
         
             new_row = []
             for i, v in enumerate(e_hist):
@@ -230,17 +233,16 @@ class ExperimentManager:
     
         key, name, basis, entry = db.readbasis(molecule, basis)[0]
         name, file = db.readmolecule(name)[0]
-
+        
         df = pd.read_excel(file)
         params = df.iloc[entry].to_dict()
-        
         spin_sq = params['spin_sq']
         open_shell = (spin_sq != 0)
         if n_orbitals is None:
             active_space_rng = eval(params['active_space'])
         else:
             active_space_rng = None
-        print(active_space_rng)
+        print(f"Active space 1: {active_space_rng}")
 
         qc = LUCJ(structure = params['structure'],
                   basisset = params['basis'],
@@ -346,7 +348,7 @@ class ExperimentManager:
                             }, file)
             if active_space_rng is None:
                 active_space_rng = qc.active_space
-            print(f"Active space: {active_space_rng}")
+            print(f"Active space 2: {active_space_rng}")
             if db.writejob(molecule = name, 
                            basis = basis, 
                            shots = qc.shots, 
@@ -472,7 +474,7 @@ class ExperimentManager:
         db.connect(self.db_path)
         
         job_data = db.getjobinfo(jobid)
-        
+
         service = QiskitRuntimeService(
             channel=self.channel,
             instance=self.instance)
@@ -614,7 +616,7 @@ class ExperimentManager:
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
         num_orbitals = job_data['active_space_upper'] - job_data['active_space_lower']
-
+        
         # Get Post Processing Parameters from intial circuit compiliation
         with open(f'./results/metadata/{jobid}_meta.json') as f:
             meta = json.load(f)
@@ -626,7 +628,7 @@ class ExperimentManager:
         open_shell = bool(meta['postprocessing_params']['open_shell'])
         spin_sq = int(meta['postprocessing_params']['spin_sq'])
         nuclear_repulsion_energy = float(meta['postprocessing_params']['nuclear_repulsion_energy'])
-        
+        print(eri.shape,hcore.shape,num_elec_a,num_elec_b,num_orbitals)
         # Extract counts within post_processing loop
         if distributed:
             coefficients = meta['circuit_params']['coefficients']

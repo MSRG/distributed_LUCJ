@@ -270,12 +270,14 @@ class LUCJ:
         
         
         arr = np.mean(scf.mo_energy,axis=0)
-        # print(cas.ncore,cas.ncore+cas.ncas)
+
+        
         
         active_space = self.active_space
         if active_space is None:
             active_space = list(range(cas.ncore,cas.ncore+cas.ncas))
             self.active_space = active_space
+       
 
         mo = cas.sort_mo(active_space, base=0)
         self.hcore, self.nuclear_repulsion_energy = cas.get_h1cas(mo)
@@ -726,7 +728,7 @@ class LUCJ:
                     print(f"Running {label} with {len(partition_subexpts)} circuits")
                     isa_subexperiments[label] = pass_managers[label].run(partition_subexpts, callback=callback_fn)
             else:
-
+                print(circuit.items())
                 isa_subexperiments = {label: pass_managers[label].run(partition_subexpts)
                     for label, partition_subexpts in circuit.items()
                 }

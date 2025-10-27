@@ -8,4 +8,4 @@ layers=1
 nelec=42
 norb=nelec
 
-handler.send_job(mol, 'STO-3G', layers, shots=100000, distributed=True, pattern='alltoall', device='real', verbose=False, n_electrons=nelec, n_orbitals=norb, optimization_level=2)
+handler.send_job(mol, 'STO-3G', layers, shots=100000, distributed=True, pattern='alltoall', device='statevector', verbose=False, n_electrons=nelec, n_orbitals=norb, optimization_level=2)
