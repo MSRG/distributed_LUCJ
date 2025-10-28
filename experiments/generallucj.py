@@ -746,7 +746,7 @@ class LUCJ:
         else:
             if verbose:
                 print("Finding layout")
-            spin_a_layout, spin_b_layout = self.find_layout(self.backend_name.coupling_map, self.num_orbitals)
+            spin_a_layout, spin_b_layout = self.find_layout(self.backend.coupling_map, self.num_orbitals)
             initial_layout = spin_a_layout + spin_b_layout
             # Transpile
             pass_manager = generate_preset_pass_manager(backend=self.backend_name, 

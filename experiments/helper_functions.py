@@ -346,7 +346,7 @@ class ExperimentManager:
                             }, file)
             if active_space_rng is None:
                 active_space_rng = qc.active_space
-            print(f"Active space 2: {active_space_rng}")
+            
             if db.writejob(molecule = name, 
                            basis = basis, 
                            shots = qc.shots, 
