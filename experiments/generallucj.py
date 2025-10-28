@@ -587,24 +587,25 @@ class LUCJ:
         # Specify the size of the QPUs available
         if verbose:
             print("Specifying QPU size")
+        
         device_constraints = DeviceConstraints(qubits_per_subcircuit=self.num_orbitals)
 
         # Remove global phase (RGP) from new version of qiskit
         if verbose:
             print("Removing global phase")
-        
+        # circuit.decompose(reps=2).draw(output='mpl', filename='my_circuit1.png')
         CircuitRGP = self.remove_global_phase(circuit.decompose(reps=2))
-
+        # CircuitRGP.draw(output='mpl', filename='my_circuit.png')
         if verbose:
             print("Finding cuts")
         cut_circuit, metadata = find_cuts(CircuitRGP, optimization_settings, device_constraints)
-
+        print(metadata['cuts'])
         # observable.paulis needs to be measure_all() aka classical bits, not Paulis... 
         # qc_w_ancilla = cut_wires(cut_circuit)
         observable = SparsePauliOp(['Z'*2*self.num_orbitals])
 
-        if verbose:
-            print("Expanding observables")
+        # if verbose:
+        #     print("Expanding observables")
         # observables_expanded = expand_observables(observable.paulis, cut_circuit, qc_w_ancilla)
 
         if verbose:
@@ -617,7 +618,7 @@ class LUCJ:
                                                 observables=observable.paulis)        
         subcircuits = partitioned_problem.subcircuits
         subobservables = partitioned_problem.subobservables
-
+        
         if verbose:
             print("Generating cutting experiments")
         subexperiments, coefficients = generate_cutting_experiments(
@@ -627,7 +628,7 @@ class LUCJ:
         overhead = metadata['sampling_overhead']
         self.cuts = metadata['cuts']
         self.lowest_cost = metadata['minimum_reached']
-
+        print("GMJ CUTSZ",self.cuts)
         if verbose:
             print(f"Sampling overhead: {overhead}")
             
@@ -728,7 +729,7 @@ class LUCJ:
                     print(f"Running {label} with {len(partition_subexpts)} circuits")
                     isa_subexperiments[label] = pass_managers[label].run(partition_subexpts, callback=callback_fn)
             else:
-                print(circuit.items())
+                
                 isa_subexperiments = {label: pass_managers[label].run(partition_subexpts)
                     for label, partition_subexpts in circuit.items()
                 }
@@ -740,10 +741,10 @@ class LUCJ:
         else:
             if verbose:
                 print("Finding layout")
-            spin_a_layout, spin_b_layout = self.find_layout(self.backend.coupling_map, self.num_orbitals)
+            spin_a_layout, spin_b_layout = self.find_layout(self.backend_name.coupling_map, self.num_orbitals)
             initial_layout = spin_a_layout + spin_b_layout
             # Transpile
-            pass_manager = generate_preset_pass_manager(backend=self.backend, 
+            pass_manager = generate_preset_pass_manager(backend=self.backend_name, 
                                                         optimization_level=self.optimization_level,
                                                         initial_layout=initial_layout)
             # with PRE_INIT passes
@@ -772,6 +773,7 @@ class LUCJ:
                 }
 
             else:
+                
                 with Batch(backend=self.backend) as batch:
                     sampler = Sampler(mode=batch)
                     jobs = {
@@ -788,7 +790,7 @@ class LUCJ:
                 job = sampler.run([circuit])
                 
             else:
-                sampler = Sampler(mode=self.backend)
+                sampler = Sampler(mode=self.backend_name)
                 job = sampler.run([circuit],shots=self.shots)#,shots=200_000)
             return job
 
