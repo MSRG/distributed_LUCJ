@@ -749,6 +749,7 @@ class LUCJ:
                 print("Finding layout")
             # spin_a_layout, spin_b_layout = self.find_layout(self.backend.coupling_map, self.num_orbitals)
             # initial_layout = spin_a_layout + spin_b_layout
+            
             # GMJ 10/28/25: implement ibm's version
             initial_layout, _ = get_zigzag_physical_layout(self.num_orbitals, backend=self.backend)
             # Transpile

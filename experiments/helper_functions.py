@@ -720,6 +720,7 @@ class ExperimentManager:
                 temp_dimn = np.prod(np.array(res['sci_state']['amplitudes']).shape)
                 if temp_dimn > subspace_dimension:
                     subspace_dimension = temp_dimn
+                    print("GMJ dim",subspace_dimension)
 
         # Now we must save these results
         db = Write_SQL()
