@@ -265,6 +265,7 @@ class LUCJ:
         # Get CAS information
         if verbose:
             print("Getting CAS information (from CASCI)")
+            # print(f"CAS({num_elec_a+num_elec_b},{num_orbitals})\nalpha={num_elec_a}\nbeta={num_elec_b}")
         cas = pyscf.mcscf.CASCI(scf, num_orbitals, n_electrons)
         # active_space = range(cas.ncore, cas.ncore+cas.ncas)
         
@@ -277,13 +278,13 @@ class LUCJ:
         if active_space is None:
             active_space = list(range(cas.ncore,cas.ncore+cas.ncas))
             self.active_space = active_space
-       
+
 
         mo = cas.sort_mo(active_space, base=0)
         self.hcore, self.nuclear_repulsion_energy = cas.get_h1cas(mo)
         self.eri = pyscf.ao2mo.restore(1, cas.get_h2cas(mo), num_orbitals)        
         
-        # print(f"CAS({num_elec_a+num_elec_b},{num_orbitals})\nalpha={num_elec_a}\nbeta={num_elec_b}")
+        
     
     
         # Get CCSD t2 amplitudes for initializing the ansatz
@@ -300,7 +301,7 @@ class LUCJ:
         
         t1 = ccsd.t1
         t2 = ccsd.t2
-
+        
         # Set ffsim parameters
         if verbose:
             print("Setting ffsim parameters")
@@ -358,6 +359,10 @@ class LUCJ:
             circuit.append(ffsim.qiskit.UCJOpSpinUnbalancedJW(ucj_op), qubits)
         else:
             circuit.append(ffsim.qiskit.UCJOpSpinBalancedJW(ucj_op), qubits)
+        
+        
+        
+
         if self.distributed:
             if verbose:
                 print("Cutting circuit")
@@ -593,13 +598,13 @@ class LUCJ:
         # Remove global phase (RGP) from new version of qiskit
         if verbose:
             print("Removing global phase")
-        # circuit.decompose(reps=2).draw(output='mpl', filename='my_circuit1.png')
+        
         CircuitRGP = self.remove_global_phase(circuit.decompose(reps=2))
-        # CircuitRGP.draw(output='mpl', filename='my_circuit.png')
+        
         if verbose:
             print("Finding cuts")
         cut_circuit, metadata = find_cuts(CircuitRGP, optimization_settings, device_constraints)
-        print(metadata['cuts'])
+        
         # observable.paulis needs to be measure_all() aka classical bits, not Paulis... 
         # qc_w_ancilla = cut_wires(cut_circuit)
         observable = SparsePauliOp(['Z'*2*self.num_orbitals])
@@ -628,7 +633,7 @@ class LUCJ:
         overhead = metadata['sampling_overhead']
         self.cuts = metadata['cuts']
         self.lowest_cost = metadata['minimum_reached']
-        print("GMJ CUTSZ",self.cuts)
+        
         if verbose:
             print(f"Sampling overhead: {overhead}")
             

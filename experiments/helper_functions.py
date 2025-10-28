@@ -233,7 +233,6 @@ class ExperimentManager:
     
         key, name, basis, entry = db.readbasis(molecule, basis)[0]
         name, file = db.readmolecule(name)[0]
-        
         df = pd.read_excel(file)
         params = df.iloc[entry].to_dict()
         spin_sq = params['spin_sq']
@@ -242,7 +241,6 @@ class ExperimentManager:
             active_space_rng = eval(params['active_space'])
         else:
             active_space_rng = None
-        print(f"Active space 1: {active_space_rng}")
 
         qc = LUCJ(structure = params['structure'],
                   basisset = params['basis'],
