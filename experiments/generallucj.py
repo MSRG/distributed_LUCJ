@@ -37,6 +37,7 @@ from qiskit_addon_cutting.automated_cut_finding import (
     OptimizationParameters,
     DeviceConstraints,
 )
+from ibm_layout_finder import get_zigzag_physical_layout
 
 from qiskit.converters import circuit_to_dag, dag_to_circuit
 
@@ -746,10 +747,12 @@ class LUCJ:
         else:
             if verbose:
                 print("Finding layout")
-            spin_a_layout, spin_b_layout = self.find_layout(self.backend.coupling_map, self.num_orbitals)
-            initial_layout = spin_a_layout + spin_b_layout
+            # spin_a_layout, spin_b_layout = self.find_layout(self.backend.coupling_map, self.num_orbitals)
+            # initial_layout = spin_a_layout + spin_b_layout
+            # GMJ 10/28/25: implement ibm's version
+            initial_layout, _ = get_zigzag_physical_layout(self.num_orbitals, backend=self.backend)
             # Transpile
-            pass_manager = generate_preset_pass_manager(backend=self.backend_name, 
+            pass_manager = generate_preset_pass_manager(backend=self.backend, 
                                                         optimization_level=self.optimization_level,
                                                         initial_layout=initial_layout)
             # with PRE_INIT passes
