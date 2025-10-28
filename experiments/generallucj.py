@@ -798,7 +798,7 @@ class LUCJ:
                 job = sampler.run([circuit])
                 
             else:
-                sampler = Sampler(mode=self.backend_name)
+                sampler = Sampler(mode=self.backend)
                 job = sampler.run([circuit],shots=self.shots)#,shots=200_000)
             return job
 
