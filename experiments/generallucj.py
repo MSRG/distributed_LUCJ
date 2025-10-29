@@ -37,6 +37,7 @@ from qiskit_addon_cutting.automated_cut_finding import (
     OptimizationParameters,
     DeviceConstraints,
 )
+from ibm_layout_finder import get_zigzag_physical_layout
 
 from qiskit.converters import circuit_to_dag, dag_to_circuit
 
@@ -265,23 +266,26 @@ class LUCJ:
         # Get CAS information
         if verbose:
             print("Getting CAS information (from CASCI)")
+            # print(f"CAS({num_elec_a+num_elec_b},{num_orbitals})\nalpha={num_elec_a}\nbeta={num_elec_b}")
         cas = pyscf.mcscf.CASCI(scf, num_orbitals, n_electrons)
         # active_space = range(cas.ncore, cas.ncore+cas.ncas)
         
         
         arr = np.mean(scf.mo_energy,axis=0)
-        # print(cas.ncore,cas.ncore+cas.ncas)
+
+        
         
         active_space = self.active_space
         if active_space is None:
             active_space = list(range(cas.ncore,cas.ncore+cas.ncas))
             self.active_space = active_space
 
+
         mo = cas.sort_mo(active_space, base=0)
         self.hcore, self.nuclear_repulsion_energy = cas.get_h1cas(mo)
         self.eri = pyscf.ao2mo.restore(1, cas.get_h2cas(mo), num_orbitals)        
         
-        # print(f"CAS({num_elec_a+num_elec_b},{num_orbitals})\nalpha={num_elec_a}\nbeta={num_elec_b}")
+        
     
     
         # Get CCSD t2 amplitudes for initializing the ansatz
@@ -298,7 +302,7 @@ class LUCJ:
         
         t1 = ccsd.t1
         t2 = ccsd.t2
-
+        
         # Set ffsim parameters
         if verbose:
             print("Setting ffsim parameters")
@@ -356,6 +360,10 @@ class LUCJ:
             circuit.append(ffsim.qiskit.UCJOpSpinUnbalancedJW(ucj_op), qubits)
         else:
             circuit.append(ffsim.qiskit.UCJOpSpinBalancedJW(ucj_op), qubits)
+        
+        
+        
+
         if self.distributed:
             if verbose:
                 print("Cutting circuit")
@@ -585,6 +593,7 @@ class LUCJ:
         # Specify the size of the QPUs available
         if verbose:
             print("Specifying QPU size")
+        
         device_constraints = DeviceConstraints(qubits_per_subcircuit=self.num_orbitals)
 
         # Remove global phase (RGP) from new version of qiskit
@@ -592,17 +601,17 @@ class LUCJ:
             print("Removing global phase")
         
         CircuitRGP = self.remove_global_phase(circuit.decompose(reps=2))
-
+        
         if verbose:
             print("Finding cuts")
         cut_circuit, metadata = find_cuts(CircuitRGP, optimization_settings, device_constraints)
-
+        
         # observable.paulis needs to be measure_all() aka classical bits, not Paulis... 
         # qc_w_ancilla = cut_wires(cut_circuit)
         observable = SparsePauliOp(['Z'*2*self.num_orbitals])
 
-        if verbose:
-            print("Expanding observables")
+        # if verbose:
+        #     print("Expanding observables")
         # observables_expanded = expand_observables(observable.paulis, cut_circuit, qc_w_ancilla)
 
         if verbose:
@@ -615,7 +624,7 @@ class LUCJ:
                                                 observables=observable.paulis)        
         subcircuits = partitioned_problem.subcircuits
         subobservables = partitioned_problem.subobservables
-
+        
         if verbose:
             print("Generating cutting experiments")
         subexperiments, coefficients = generate_cutting_experiments(
@@ -625,7 +634,7 @@ class LUCJ:
         overhead = metadata['sampling_overhead']
         self.cuts = metadata['cuts']
         self.lowest_cost = metadata['minimum_reached']
-
+        
         if verbose:
             print(f"Sampling overhead: {overhead}")
             
@@ -669,7 +678,7 @@ class LUCJ:
             self.backend = backend
             
         else:
-            service = QiskitRuntimeService(channel = self.channel, name=self.instance)
+            service = QiskitRuntimeService(channel = self.channel, instance=self.instance)
             
             if self.device == 'real' and self.backend_name == 'default':
                 #print('Default Backend')
@@ -683,7 +692,7 @@ class LUCJ:
                 print(f'Default ({self.backend_name}) Backend')
                 
             else:
-                service = QiskitRuntimeService(channel = self.channel, name=self.instance)
+                service = QiskitRuntimeService(channel = self.channel, instance=self.instance)
                 try:
                     backend = service.backend(self.backend_name)
                     self.backend = backend
@@ -726,7 +735,7 @@ class LUCJ:
                     print(f"Running {label} with {len(partition_subexpts)} circuits")
                     isa_subexperiments[label] = pass_managers[label].run(partition_subexpts, callback=callback_fn)
             else:
-
+                
                 isa_subexperiments = {label: pass_managers[label].run(partition_subexpts)
                     for label, partition_subexpts in circuit.items()
                 }
@@ -738,8 +747,11 @@ class LUCJ:
         else:
             if verbose:
                 print("Finding layout")
-            spin_a_layout, spin_b_layout = self.find_layout(self.backend.coupling_map, self.num_orbitals)
-            initial_layout = spin_a_layout + spin_b_layout
+            # spin_a_layout, spin_b_layout = self.find_layout(self.backend.coupling_map, self.num_orbitals)
+            # initial_layout = spin_a_layout + spin_b_layout
+            
+            # GMJ 10/28/25: implement ibm's version
+            initial_layout, _ = get_zigzag_physical_layout(self.num_orbitals, backend=self.backend)
             # Transpile
             pass_manager = generate_preset_pass_manager(backend=self.backend, 
                                                         optimization_level=self.optimization_level,
@@ -751,6 +763,13 @@ class LUCJ:
             # print(f"Gate counts (w/ pre-init passes): {isa_circuit.count_ops()}")
             if verbose:
                 print("Returning subexperiments")
+                from qiskit.visualization import plot_coupling_map, plot_circuit_layout
+                 
+                
+                plot_circuit_layout(isa_circuit, backend,'physical')
+                plt.tight_layout()
+                plt.savefig("test_couplingmap.png",dpi=300,bbox_inches='tight')
+                plt.show()                
             return isa_circuit
 
     def run_device(self, circuit):
@@ -763,6 +782,7 @@ class LUCJ:
                 }
 
             else:
+                
                 with Batch(backend=self.backend) as batch:
                     sampler = Sampler(mode=batch)
                     jobs = {

@@ -42,13 +42,13 @@ from sql_methods import Write_SQL
 import pyscf
 import pyscf.cc
 import pyscf.mcscf
-try:
-    from qiskit_addon_dice_solver import solve_sci_batch
-    from qiskit_addon_dice_solver import solve_fermion as solve_fermion_dice
-    from qiskit_addon_sqd.fermion import diagonalize_fermionic_hamiltonian, SCIResult
-except Exception as e:
-    print(e)
-    print("Unable to install packages needed for post_process_dice. Please use post_process instead.")
+# try:
+#     from qiskit_addon_dice_solver import solve_sci_batch
+#     from qiskit_addon_dice_solver import solve_fermion as solve_fermion_dice
+#     from qiskit_addon_sqd.fermion import diagonalize_fermionic_hamiltonian, SCIResult
+# except Exception as e:
+#     print(e)
+#     print("Unable to install packages needed for post_process_dice. Please use post_process instead.")
 
 class ExperimentManager:
     def __init__(self, db_path,
@@ -171,8 +171,11 @@ class ExperimentManager:
             except Exception as e:
                 print(f'Could not get post processed result, please ensure it exists | {e}')
                 return False
+
+            # GMJ 10/27/25 updated e_hist
+            e_hist = np.array([[j['energy'] for j in iters] for iters in final[1]['results']]).flatten()
             
-            e_hist = np.array(final[1]['e_hist'])
+            # Old sqd: e_hist = np.array(final[1]['e_hist'])
         
             new_row = []
             for i, v in enumerate(e_hist):
@@ -230,17 +233,14 @@ class ExperimentManager:
     
         key, name, basis, entry = db.readbasis(molecule, basis)[0]
         name, file = db.readmolecule(name)[0]
-
         df = pd.read_excel(file)
         params = df.iloc[entry].to_dict()
-        
         spin_sq = params['spin_sq']
         open_shell = (spin_sq != 0)
         if n_orbitals is None:
             active_space_rng = eval(params['active_space'])
         else:
             active_space_rng = None
-        print(active_space_rng)
 
         qc = LUCJ(structure = params['structure'],
                   basisset = params['basis'],
@@ -346,7 +346,7 @@ class ExperimentManager:
                             }, file)
             if active_space_rng is None:
                 active_space_rng = qc.active_space
-            print(f"Active space: {active_space_rng}")
+            
             if db.writejob(molecule = name, 
                            basis = basis, 
                            shots = qc.shots, 
@@ -472,7 +472,7 @@ class ExperimentManager:
         db.connect(self.db_path)
         
         job_data = db.getjobinfo(jobid)
-        
+
         service = QiskitRuntimeService(
             channel=self.channel,
             instance=self.instance)
@@ -614,7 +614,7 @@ class ExperimentManager:
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
         num_orbitals = job_data['active_space_upper'] - job_data['active_space_lower']
-
+        
         # Get Post Processing Parameters from intial circuit compiliation
         with open(f'./results/metadata/{jobid}_meta.json') as f:
             meta = json.load(f)
@@ -665,7 +665,7 @@ class ExperimentManager:
         # you can omit this step, in which case you would not specify the sci_solver argument
         # in the call to diagonalize_fermionic_hamiltonian below.
         # TODO: Make sure mpi_opts are fine
-        sci_solver = partial(solve_sci_batch, spin_sq=0.0)
+        sci_solver = partial(solve_sci_batch, spin_sq=spin_sq)
 
         # List to capture intermediate results
         result_history = []
@@ -720,6 +720,7 @@ class ExperimentManager:
                 temp_dimn = np.prod(np.array(res['sci_state']['amplitudes']).shape)
                 if temp_dimn > subspace_dimension:
                     subspace_dimension = temp_dimn
+                    print("GMJ dim",subspace_dimension)
 
         # Now we must save these results
         db = Write_SQL()
@@ -749,7 +750,10 @@ class ExperimentManager:
             return pid, counts, result
         return pid
 
-    def post_process_dice(self, jobid, params):
+    def post_process_dice(self, jobid, params,mpiprocess=None,temp_dir=os.path.getcwd(),clean_temp_dir=True):
+        from qiskit_addon_dice_solver import solve_sci_batch
+
+        
         job_query = self.get_job(jobid)
         if job_query is False:
             print('Job Not Found')
@@ -763,6 +767,7 @@ class ExperimentManager:
     
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
+        num_orbitals = job_data['active_space_upper'] - job_data['active_space_lower']
         
         # Get Post Processing Parameters from intial circuit compiliation
         with open(f'./results/metadata/{jobid}_meta.json') as f:
@@ -793,89 +798,83 @@ class ExperimentManager:
 
             bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts_compiled)
         else:
-
             bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)
-        
+
         rng = np.random.default_rng(12345)
         jax.config.update("jax_enable_x64", True)
-        
+
         # tell JAX we are using CPU
         jax.config.update('jax_platform_name', 'gpu')
         # configure jax to use 64 bit mode        
-        # Self-consistent configuration recovery loop
-        
-        # energy (e) and spin (s) history
-        e_hist = np.zeros((params['iterations'], params['batches']))
-        s_hist = np.zeros((params['iterations'], params['batches']))
-        occupancy_hist = []
-        avg_occupancy = None
-        for i in tqdm(range(params['iterations'])):
-            # print(f"Starting configuration recovery iteration {i}")
-            # On the first iteration, we have no orbital occupancy information from the
-            # solver, so we just post-select from the full bitstring set based on hamming weight.
-            if avg_occupancy is None:
-                bs_mat_tmp = bitstring_matrix_full
-                probs_arr_tmp = probs_arr_full
-        
-            # If we have average orbital occupancy information, we use it to refine the full set of noisy configurations
-            else:
-                bs_mat_tmp, probs_arr_tmp = recover_configurations(
-                    bitstring_matrix_full,
-                    probs_arr_full,
-                    avg_occupancy,
-                    num_elec_a,
-                    num_elec_b,
-                    rand_seed=rng,
-                )
-        
-            # Throw out configurations with incorrect particle number in either the spin-up or spin-down systems
-            batches = postselect_and_subsample(
-                bs_mat_tmp,
-                probs_arr_tmp,
-                hamming_right=num_elec_a,
-                hamming_left=num_elec_b,
-                samples_per_batch=params['samples'],
-                num_batches=params['batches'],
-                rand_seed=rng,)
+        # SQD options
+        energy_tol = 1e-3
+        occupancies_tol = 1e-3
 
-            # Run 8 parallel slots in quiet mode
-            mpirun_opts = "-quiet -n 2"
+        # Eigenstate solver options
+        # TODO: Double check this
+        symmetrize_spin = not open_shell
+        carryover_threshold = 1e-4
 
-            # Run eiegnstate solvers in a loop. This loop should be parallelized for larger problems.
-            try:
-                e_tmp = []
-                s_tmp = []
-                occs_tmp = []
-                coeffs = []
-                for j in range(params['batches']):
-                    energy_sci, coeffs_sci, avg_occs, spin = solve_fermion_dice(
-                        batches[j],
-                        hcore,
-                        eri,
-                        open_shell=open_shell,
-                        spin_sq=spin_sq,
-                        max_cycle=params['davidson'],
-                        mpirun_options=mpirun_opts
-                    )
-                    energy_sci += nuclear_repulsion_energy
-                    e_tmp.append(energy_sci)
-                    s_tmp.append(spin)
-                    occs_tmp.append(avg_occs)
-                    coeffs.append(coeffs_sci)
-
-                # Combine batch results
-                avg_occupancy = np.mean(occs_tmp, axis=0)
+        # Pass options to the built-in eigensolver. If you just want to use the defaults,
+        # you can omit this step, in which case you would not specify the sci_solver argument
+        # in the call to diagonalize_fermionic_hamiltonian below.
+        # TODO: Make sure mpi_opts are fine
+        # sci_solver = partial(solve_sci_batch, spin_sq=spin_sq)
+        sci_solver = partial(solve_sci_batch, spin_sq=spin_sq, mpirun_options= ["-quiet", "-n", f"{mpiprocess}"],temp_dir=temp_dir,clean_temp_dir=clean_temp_dir)
+        # List to capture intermediate results
+        result_history = []
+        def listify(item):
+            if item is None: 
+                return None
+            else: 
+                return item.tolist()
             
-                # Track optimization history
-                e_hist[i, :] = e_tmp
-                s_hist[i, :] = s_tmp
-                occupancy_hist.append(avg_occupancy)
-                
-            except Exception as e:
-                raise Exception("Invalid results from noisy data. Try using more shots")
-                
-            finally:
-                pass
+        def callback(results: list[SCIResult]):
+            result_history.append([{'energy': res.energy, 
+                                    'sci_state': {
+                                        'amplitudes': res.sci_state.amplitudes.tolist(),
+                                        'ci_strs_a': res.sci_state.ci_strs_a.tolist(),
+                                        'ci_strs_b': res.sci_state.ci_strs_b.tolist(),
+                                        'norb': res.sci_state.norb,
+                                        'nelec': res.sci_state.nelec}, 
+                                'orbital_occupancies': (res.orbital_occupancies[0].tolist(), res.orbital_occupancies[1].tolist()), 
+                                'rdm1': listify(res.rdm1), 'rdm2': listify(res.rdm2)} for res in results])
+            iteration = len(result_history)
+            print(f"Iteration {iteration}")
+            for i, result in enumerate(results):
+                print(f"\tSubsample {i}")
+                print(f"\t\tEnergy: {result.energy + nuclear_repulsion_energy}")
+                print(
+                    f"\t\tSubspace dimension: {np.prod(result.sci_state.amplitudes.shape)}"
+                )
+
+        bit_array = BitArray.from_bool_array(bitstring_matrix_full)
+
+        result = diagonalize_fermionic_hamiltonian(
+            hcore,
+            eri,
+            bit_array,
+            samples_per_batch=params['samples'],
+            norb=num_orbitals,
+            nelec=(num_elec_a, num_elec_b), 
+            num_batches=params['batches'],
+            energy_tol=energy_tol,
+            occupancies_tol=occupancies_tol,
+            max_iterations=params['iterations'],
+            sci_solver=sci_solver,
+            symmetrize_spin=symmetrize_spin,
+            carryover_threshold=carryover_threshold,
+            callback=callback,
+            seed=12345,
+        )
+
+        subspace_dimension = 0
+        for item in result_history:
+            for i, res in enumerate(item):
+                temp_dimn = np.prod(np.array(res['sci_state']['amplitudes']).shape)
+                if temp_dimn > subspace_dimension:
+                    subspace_dimension = temp_dimn
+                    print("GMJ dim",subspace_dimension)
 
         # Now we must save these results
         db = Write_SQL()
@@ -885,21 +884,24 @@ class ExperimentManager:
                                       params['iterations'],
                                       params['batches'], 
                                       params['samples'], 
-                                      params['davidson'])
+                                      params['davidson'],
+                                      subspace_dimension)
         
         db.commit()
         db.disconnect()
         
         # Save final results
-        with open(f'./results/results/{pid}_result.json', "w") as file:
-            occupancy_hist = [o.tolist() for o in occupancy_hist]
-            final_result = {'counts' : counts,
-                      'e_hist' : e_hist.tolist(),
-                      's_hist' : s_hist.tolist(),
-                      'occupancy_hist' : occupancy_hist}
-            
-            json.dump(final_result, file)
-        
+        try:
+            with open(f'./results/results/{pid}_result.json', "w") as file:
+                final_result = {'counts' : counts,
+                        'results': result_history}
+                
+                json.dump(final_result, file)
+        except Exception as e:
+            print(f"ERROR WRITING TO JSON FILE: {e}")
+            print("Returning pid, counts, results")
+            return False
+            return pid, counts, result
         return pid
 
     def post_process_dice_old(self, jobid, params):
