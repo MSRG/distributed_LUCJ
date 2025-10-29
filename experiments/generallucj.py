@@ -292,14 +292,24 @@ class LUCJ:
         if verbose:
             print("Getting t2 amplitudes (CCSD)")
         if self.open_shell:
-            ccsd = pyscf.cc.UCCSD(
-                scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]
-            ).run()            
+            try:
+                ccsd = pyscf.cc.UCCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).run()
+            except np.linalg.LinAlgError:
+                print("DIIS failed, retrying with DIIS disabled.")
+                ccsd = pyscf.cc.UCCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).set(diis=False).run()            
+            # ccsd = pyscf.cc.UCCSD(
+            #     scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]
+            # ).run()            
         else:
-            ccsd = pyscf.cc.CCSD(
-                scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]
-            ).run()
-        
+            # ccsd = pyscf.cc.CCSD(
+            #     scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]
+            # ).run()
+            try:
+                ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).run()
+            except np.linalg.LinAlgError:
+                print("DIIS failed, retrying with DIIS disabled.")
+                ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).set(diis=False).run()
+ 
         t1 = ccsd.t1
         t2 = ccsd.t2
         

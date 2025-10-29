@@ -171,11 +171,13 @@ class ExperimentManager:
             except Exception as e:
                 print(f'Could not get post processed result, please ensure it exists | {e}')
                 return False
-
-            # GMJ 10/27/25 updated e_hist
-            e_hist = np.array([[j['energy'] for j in iters] for iters in final[1]['results']]).flatten()
             
-            # Old sqd: e_hist = np.array(final[1]['e_hist'])
+            # GMJ 10/27/25 updated e_hist
+            try:
+                e_hist = np.array([[j['energy'] for j in iters] for iters in final[1]['results']]).flatten()
+            except:
+            # Old sqd: 
+                e_hist = np.array(final[1]['e_hist'])
         
             new_row = []
             for i, v in enumerate(e_hist):
@@ -750,7 +752,7 @@ class ExperimentManager:
             return pid, counts, result
         return pid
 
-    def post_process_dice(self, jobid, params,mpiprocess=None,temp_dir=os.path.getcwd(),clean_temp_dir=True):
+    def post_process_dice(self, jobid, params,mpiprocess=None,temp_dir='./',clean_temp_dir=True):
         from qiskit_addon_dice_solver import solve_sci_batch
 
         
