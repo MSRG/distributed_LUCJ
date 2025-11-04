@@ -1,0 +1,2 @@
+- [ ] Find geometries (online, python, papers, etc.)
+- [ ] Determine level of theory to optimize each with DFT

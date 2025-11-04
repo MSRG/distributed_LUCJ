@@ -1,0 +1,710 @@
+#!/usr/bin/env python
+# coding: utf-8
+
+# In[1]:
+
+
+import sys
+# !{sys.executable} -m pip install networkx
+import pyscf
+import pyscf.cc
+import pyscf.mcscf
+import ffsim
+from qiskit import QuantumCircuit, QuantumRegister
+from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
+from qiskit import QuantumCircuit, transpile
+from qiskit.providers.fake_provider import GenericBackendV2
+from qiskit.primitives import StatevectorSampler
+from qiskit_ibm_runtime import SamplerV2 as Sampler
+from qiskit.visualization import plot_circuit_layout
+from qiskit_aer import AerSimulator
+from qiskit.transpiler import CouplingMap
+from qiskit_ibm_runtime.fake_provider import FakeQuebec
+import matplotlib.pyplot as plt
+import numpy as np
+from itertools import combinations
+import pandas as pd
+import networkx as nx
+from pyscf.tools import molden
+
+
+# In[2]:
+
+
+system = "N2"
+basis = "6-31g"
+# basis = "STO-3G"
+
+# Specify molecule properties
+open_shell = False
+spin_sq = 0
+
+# Build N2 molecule
+mol = pyscf.gto.Mole()
+mol.build(
+    atom=[["N", (0, 0, 0)], ["N", (1.0, 0, 0)]],
+    basis="6-31g",
+    symmetry="Dooh",
+)
+
+# Define active space
+n_frozen = 2
+active_space = range(n_frozen, mol.nao_nr())
+
+# Get molecular integrals
+scf = pyscf.scf.RHF(mol).run()
+num_orbitals = len(active_space)
+n_electrons = int(sum(scf.mo_occ[active_space]))
+num_elec_a = (n_electrons + mol.spin) // 2
+num_elec_b = (n_electrons - mol.spin) // 2
+cas = pyscf.mcscf.CASCI(scf, num_orbitals, (num_elec_a, num_elec_b))
+mo = cas.sort_mo(active_space, base=0)
+hcore, nuclear_repulsion_energy = cas.get_h1cas(mo)
+eri = pyscf.ao2mo.restore(1, cas.get_h2cas(mo), num_orbitals)
+
+# Compute exact energy
+exact_energy = cas.run().e_tot
+
+
+# In[3]:
+
+
+# Get CCSD t2 amplitudes for initializing the ansatz
+ccsd = pyscf.cc.CCSD(
+    scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]
+).run()
+t1 = ccsd.t1
+t2 = ccsd.t2
+
+
+# In[4]:
+
+
+t1.shape,t2.shape
+
+
+# In[5]:
+
+
+n_reps = 2
+alpha_alpha_indices = [(p, p + 1) for p in range(num_orbitals - 1)]
+alpha_beta_indices = [(p, p) for p in range(0, num_orbitals, 4)]
+
+ucj_op = ffsim.UCJOpSpinBalanced.from_t_amplitudes(
+    t2=t2,
+    t1=t1,
+    n_reps=n_reps,
+    interaction_pairs=(alpha_alpha_indices, alpha_beta_indices),
+)
+
+nelec = (num_elec_a, num_elec_b)
+
+# create an empty quantum circuit
+qubits = QuantumRegister(2 * num_orbitals, name="q")
+circuit = QuantumCircuit(qubits)
+
+# prepare Hartree-Fock state as the reference state and append it to the quantum circuit
+circuit.append(ffsim.qiskit.PrepareHartreeFockJW(num_orbitals, nelec), qubits)
+
+# apply the UCJ operator to the reference state
+circuit.append(ffsim.qiskit.UCJOpSpinBalancedJW(ucj_op), qubits)
+circuit.measure_all()
+
+
+# In[6]:
+
+
+alpha_beta_indices
+
+
+# In[7]:
+
+
+# circuit.decompose(reps=2).draw('mpl',fold=-1,plot_barriers=True,filename='./images/heavy_hex_uncut.png')
+
+
+# In[8]:
+
+
+from qiskit_ibm_runtime import QiskitRuntimeService
+from qiskit_ibm_runtime.fake_provider import FakeQuebec
+service = QiskitRuntimeService(
+    channel='ibm_quantum',
+    instance='pinq-quebec-hub/univ-toronto/default'
+)
+# service = QiskitRuntimeService(
+#     channel='ibm_quantum',
+#     instance='ibm-q/open/main',
+# )
+
+backend = service.least_busy(operational=True, simulator=False, min_num_qubits=127)
+
+# backend = FakeQuebec()
+# backend = AerSimulator.from_backend(backend)
+print(backend)
+
+
+# In[9]:
+
+
+# qubit_coordinates_map =[
+#         [0, 0],
+#         [0, 1],
+#         [0, 2],
+#         [0, 3],
+#         [0, 4],
+#         [0, 5],
+#         [0, 6],
+#         [0, 7],
+#         [0, 8],
+#         [0, 9],
+#         [0, 10],
+#         [0, 11],
+#         [0, 12],
+#         [0, 13],
+#         [1, 0],
+#         [1, 4],
+#         [1, 8],
+#         [1, 12],
+#         [2, 0],
+#         [2, 1],
+#         [2, 2],
+#         [2, 3],
+#         [2, 4],
+#         [2, 5],
+#         [2, 6],
+#         [2, 7],
+#         [2, 8],
+#         [2, 9],
+#         [2, 10],
+#         [2, 11],
+#         [2, 12],
+#         [2, 13],
+#         [2, 14],
+#         [3, 2],
+#         [3, 6],
+#         [3, 10],
+#         [3, 14],
+#         [4, 0],
+#         [4, 1],
+#         [4, 2],
+#         [4, 3],
+#         [4, 4],
+#         [4, 5],
+#         [4, 6],
+#         [4, 7],
+#         [4, 8],
+#         [4, 9],
+#         [4, 10],
+#         [4, 11],
+#         [4, 12],
+#         [4, 13],
+#         [4, 14],
+#         [5, 0],
+#         [5, 4],
+#         [5, 8],
+#         [5, 12],
+#         [6, 0],
+#         [6, 1],
+#         [6, 2],
+#         [6, 3],
+#         [6, 4],
+#         [6, 5],
+#         [6, 6],
+#         [6, 7],
+#         [6, 8],
+#         [6, 9],
+#         [6, 10],
+#         [6, 11],
+#         [6, 12],
+#         [6, 13],
+#         [6, 14],
+#         [7, 2],
+#         [7, 6],
+#         [7, 10],
+#         [7, 14],
+#         [8, 0],
+#         [8, 1],
+#         [8, 2],
+#         [8, 3],
+#         [8, 4],
+#         [8, 5],
+#         [8, 6],
+#         [8, 7],
+#         [8, 8],
+#         [8, 9],
+#         [8, 10],
+#         [8, 11],
+#         [8, 12],
+#         [8, 13],
+#         [8, 14],
+#         [9, 0],
+#         [9, 4],
+#         [9, 8],
+#         [9, 12],
+#         [10, 0],
+#         [10, 1],
+#         [10, 2],
+#         [10, 3],
+#         [10, 4],
+#         [10, 5],
+#         [10, 6],
+#         [10, 7],
+#         [10, 8],
+#         [10, 9],
+#         [10, 10],
+#         [10, 11],
+#         [10, 12],
+#         [10, 13],
+#         [10, 14],
+#         [11, 2],
+#         [11, 6],
+#         [11, 10],
+#         [11, 14],
+#         [12, 1],
+#         [12, 2],
+#         [12, 3],
+#         [12, 4],
+#         [12, 5],
+#         [12, 6],
+#         [12, 7],
+#         [12, 8],
+#         [12, 9],
+#         [12, 10],
+#         [12, 11],
+#         [12, 12],
+#         [12, 13],
+#         [12, 14],
+#     ]
+
+
+# from qiskit.visualization import plot_coupling_map
+ 
+
+# coupling_map = backend.coupling_map.get_edges()
+
+# fig, ax = plt.subplots(1,1,figsize=(10,10))
+# plot_coupling_map(127,coupling_map=coupling_map,qubit_coordinates=qubit_coordinates_map,ax=ax)
+# plt.tight_layout()
+# # plt.savefig("./images/couplingmap.png",dpi=300,bbox_inches='tight')
+# plt.show()
+
+
+# In[10]:
+
+
+def heavy_hex_layout(cm,norbs):
+    '''
+    Maps to 127 heavy-hex device automatically given the number of orbitals
+
+    parameters
+    ----------
+    cm: qiskit.transpiler.coupling.CouplingMap
+        CouplingMap of the device
+    norbs: int
+        Number of spatial orbitals
+        
+    returns
+    -------
+    spin_a_layout: list
+        Qubits for the alpha orbitals
+
+    spin_b_layout: list
+        Qubits for the beta orbitals
+        
+    '''
+    G=nx.Graph(list(cm.get_edges()))
+    alpha_path = []
+    beta_path = []
+    connectors = []
+    # c: connector (coupling term)
+    # a: alpha
+    # b: beta
+    for c in np.arange(0, 127, 21):
+        if c == 0:
+            c = 1
+        edges = list(G.edges(c))
+        if len(edges) >= 2:
+            a = edges[0][1]
+            b = edges[1][1]
+            alpha_path.append(a)
+            beta_path.append(b)
+            connectors.append(c)
+        else:
+            print(f"Node {c} has fewer than 2 edges.")
+    
+    # (starting linker, ending linker)
+    alpha_pairs = [(alpha_path[i], alpha_path[i+1]) for i in range(len(alpha_path)-1)]
+    beta_pairs = [(beta_path[i], beta_path[i+1]) for i in range(len(beta_path)-1)]
+    
+    alpha_edge =[nx.shortest_path(G,u,v) for u,v in alpha_pairs]
+    beta_edge =[nx.shortest_path(G,u,v) for u,v in beta_pairs]
+    
+    alpha_path_set = list(set(sum(alpha_edge,[])))
+    beta_path_set = list(set(sum(beta_edge,[])))   
+    
+    # Need to include the number of spatial orbitals
+    spin_a_layout, spin_b_layout = alpha_path_set[:norbs], beta_path_set[:norbs]
+    return spin_a_layout, spin_b_layout
+
+spin_a_layout, spin_b_layout = heavy_hex_layout(backend.coupling_map,num_orbitals)
+initial_layout = spin_a_layout + spin_b_layout
+
+
+# In[11]:
+
+
+spin_a_layout = [0, 14, 18, 19, 20, 33, 39, 40, 41, 53, 60, 61, 62, 72, 81, 82]
+spin_b_layout = [2, 3, 4, 15, 22, 23, 24, 34, 43, 44, 45, 54, 64, 65, 66, 73]
+initial_layout = spin_a_layout + spin_b_layout
+
+pass_manager = generate_preset_pass_manager(
+    optimization_level=3, backend=backend, initial_layout=initial_layout
+)
+
+# without PRE_INIT passes
+isa_circuit = pass_manager.run(circuit)
+print(f"Gate counts (w/o pre-init passes): {isa_circuit.count_ops()}")
+
+# with PRE_INIT passes
+# We will use the circuit generated by this pass manager for hardware execution
+pass_manager.pre_init = ffsim.qiskit.PRE_INIT
+isa_circuit = pass_manager.run(circuit)
+print(f"Gate counts (w/ pre-init passes): {isa_circuit.count_ops()}")
+
+
+# In[12]:
+
+
+len(initial_layout)
+
+
+# In[13]:
+
+
+from qiskit.converters import circuit_to_dag
+from qiskit.visualization import dag_drawer
+
+
+# In[14]:
+
+
+len(initial_layout)
+
+
+# In[15]:
+
+
+def find_active_qubits(circuit):
+
+   dag = circuit_to_dag(circuit)
+   active_qubits = [qubit._index for qubit in dag.qubits if qubit not in dag.idle_wires()]
+
+   return active_qubits
+
+
+# In[16]:
+
+
+dag = circuit_to_dag(isa_circuit)
+
+
+# In[17]:
+
+
+set(find_active_qubits(isa_circuit))-set(initial_layout)
+
+
+# In[18]:
+
+
+len(find_active_qubits(isa_circuit))
+
+
+# In[19]:
+
+
+print(isa_circuit.depth())
+print(dict(isa_circuit.count_ops()))
+print(isa_circuit.depth(lambda instr: len(instr.qubits)==2))
+# Instantiate a new statevector simulation based sampler object.
+
+
+# In[20]:
+
+
+print(isa_circuit.decompose(reps=4).depth())
+print(dict(isa_circuit.decompose(reps=4).count_ops()))
+print(isa_circuit.decompose(reps=4).depth(lambda instr: len(instr.qubits)==2))
+# Instantiate a new statevector simulation based sampler object.
+
+
+# In[21]:
+
+
+plot_circuit_layout(isa_circuit, backend,'physical')
+
+
+# In[59]:
+
+
+ax = plot_circuit_layout(isa_circuit, backend,'physical')
+# ax = plot_circuit_layout(isa_circuit, backend,'physical')
+# ax.savefig("./images/N2631G_coupling.png",dpi=300,bbox_inches='tight')
+plt.tight_layout()
+ax.show()
+
+
+# In[ ]:
+
+
+from qiskit_ibm_runtime import Batch
+# Initialize ffsim Sampler
+# Statevector
+sampler = ffsim.qiskit.FfsimSampler(default_shots=10_000, seed=42)
+
+# Form PUB, submit job, retrieve job result, and extract first (and only) PUB result
+pub = (circuit,)
+job = sampler.run([pub])
+
+# Real device
+# pub = [isa_circuit]
+# sampler = Sampler(mode=backend)
+# sampler = StatevectorSampler()
+# job = sampler.run([isa_circuit],shots=10*1024)#,shots=200_000)
+
+# STO-3G
+# job = service.job('czvbzpy6rr3g008kzg80')
+# 6-31G
+# job = service.job('czvd5qpqnmvg008vkj3g')
+
+
+primitive_result = job.result()
+pub_result = primitive_result[0]
+counts = pub_result.data.meas.get_counts()
+
+
+# In[ ]:
+
+
+from qiskit_addon_sqd.counts import counts_to_arrays
+
+# Convert counts into bitstring and probability arrays
+bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)
+
+
+# Recall that the self-consistent configuration recovery is an iterative procedure that runs in a loop. In the following code cell, the first iteration of the loop simply uses the raw samples (after postselection on symmetries) as input to the diagonalization procedure to obtain an estimate of the average orbital occupancies. Later iterations of the loop use these occupancies to generate new configurations from raw samples that violate the symmetries. These configurations are collected and then subsampled to produce batches of configurations, which are then used to project the Hamiltonian and compute a ground state estimate with an eigenstate solver.
+# 
+# There are a few user-controlled options which are important for this technique:
+# 
+# * `iterations`: Number of iterations of the self-consistent recovery loop.
+# * `n_batches`: Number of batches of configurations to subsample (this will be the number of separate calls to the eigenstate solver)
+# * `samples_per_batch`: Number of unique configurations to include in each batch
+# * `max_davidson_cycles`: Maximum number of Davidson cycles run by the eigenstate solver
+# 
+
+# In[ ]:
+
+
+from qiskit.visualization import plot_histogram
+plot_histogram(dict(sorted(counts.items(),key=lambda x: x[1])[-50:]), sort='value', target_string=max(counts.items(),key=lambda x: x[1])[0])
+
+
+# In[ ]:
+
+
+import numpy as np
+from qiskit_addon_sqd.configuration_recovery import recover_configurations
+from qiskit_addon_sqd.fermion import solve_fermion
+from qiskit_addon_sqd.subsampling import postselect_and_subsample
+import os
+# configure jax to use 64 bit mode
+import jax
+jax.config.update("jax_enable_x64", True)
+
+# tell JAX we are using CPU
+jax.config.update('jax_platform_name', 'gpu')
+
+
+rng = np.random.default_rng(12345)
+
+# SQD options
+iterations = 20
+
+# Eigenstate solver options
+n_batches = 5
+samples_per_batch = 20000
+max_davidson_cycles = 200
+
+# Self-consistent configuration recovery loop
+e_hist = np.zeros((iterations, n_batches))  # energy history
+s_hist = np.zeros((iterations, n_batches))  # spin history
+occupancy_hist = []
+avg_occupancy = None
+for i in range(iterations):
+    print(f"Starting configuration recovery iteration {i}")
+    # On the first iteration, we have no orbital occupancy information from the
+    # solver, so we just post-select from the full bitstring set based on hamming weight.
+    if avg_occupancy is None:
+        bs_mat_tmp = bitstring_matrix_full
+        probs_arr_tmp = probs_arr_full
+
+    # If we have average orbital occupancy information, we use it to refine the full set of noisy configurations
+    else:
+        bs_mat_tmp, probs_arr_tmp = recover_configurations(
+            bitstring_matrix_full,
+            probs_arr_full,
+            avg_occupancy,
+            num_elec_a,
+            num_elec_b,
+            rand_seed=rng,
+        )
+
+    # Throw out configurations with incorrect particle number in either the spin-up or spin-down systems
+    batches = postselect_and_subsample(
+        bs_mat_tmp,
+        probs_arr_tmp,
+        hamming_right=num_elec_a,
+        hamming_left=num_elec_b,
+        samples_per_batch=samples_per_batch,
+        num_batches=n_batches,
+        rand_seed=rng,
+    )
+
+    # Run eigenstate solvers in a loop. This loop should be parallelized for larger problems.
+    e_tmp = np.zeros(n_batches)
+    s_tmp = np.zeros(n_batches)
+    occs_tmp = []
+    coeffs = []
+    for j in range(n_batches):
+        energy_sci, coeffs_sci, avg_occs, spin = solve_fermion(
+            batches[j],
+            hcore,
+            eri,
+            open_shell=open_shell,
+            spin_sq=spin_sq,
+            max_davidson=max_davidson_cycles,
+        )
+        energy_sci += nuclear_repulsion_energy
+        e_tmp[j] = energy_sci
+        s_tmp[j] = spin
+        occs_tmp.append(avg_occs)
+        coeffs.append(coeffs_sci)
+
+    # Combine batch results
+    avg_occupancy = np.mean(occs_tmp, axis=0)
+
+    # Track optimization history
+    e_hist[i, :] = e_tmp
+    s_hist[i, :] = s_tmp
+    occupancy_hist.append(avg_occupancy)
+
+
+# In[ ]:
+
+
+import matplotlib.pyplot as plt
+
+# Data for energies plot
+x1 = range(iterations)
+e_diff = [abs(np.min(energies) - exact_energy) for energies in e_hist]
+yt1 = [1.0, 1e-1, 1e-2, 1e-3, 1e-4]
+
+# Chemical accuracy (+/- 1 milli-Hartree)
+chem_accuracy = 0.001
+
+# Data for avg spatial orbital occupancy
+y2 = occupancy_hist[-1][0] + occupancy_hist[-1][1]
+x2 = range(len(y2))
+
+fig, axs = plt.subplots(1, 2, figsize=(12, 6))
+
+# Plot energies
+axs[0].plot(x1, e_diff, label="energy error", marker="o")
+axs[0].set_xticks(x1)
+axs[0].set_xticklabels(x1)
+axs[0].set_yticks(yt1)
+axs[0].set_yticklabels(yt1)
+axs[0].set_yscale("log")
+axs[0].set_ylim(1e-12,1e-1)
+axs[0].axhline(y=chem_accuracy, color="#BF5700", linestyle="--", label="chemical accuracy (+/- 1 milli-Hartree)")
+axs[0].set_title("Approximated Ground State Energy Error vs SQD Iterations")
+axs[0].set_xlabel("Iteration Index", fontdict={"fontsize": 12})
+axs[0].set_ylabel("Energy Error (Ha)", fontdict={"fontsize": 12})
+axs[0].legend()
+
+# Plot orbital occupancy
+axs[1].bar(x2, y2, width=0.8)
+axs[1].set_xticks(x2)
+axs[1].set_xticklabels(x2)
+axs[1].set_title("Avg Occupancy per Spatial Orbital")
+axs[1].set_xlabel("Orbital Index", fontdict={"fontsize": 12})
+axs[1].set_ylabel("Avg Occupancy", fontdict={"fontsize": 12})
+plt.suptitle(f'Heavy-Hex 1 QPU {backend.name}')
+plt.tight_layout()
+# plt.savefig(f"./images/{system}_{basis}_CAS({sum(nelec)},{num_orbitals}).png",dpi=300,bbox_inches='tight')
+# plt.savefig("./images/N2_STO3G_CAS(10,8).png",dpi=300,bbox_inches='tight')
+plt.show()
+
+
+# In[ ]:
+
+
+# df = pd.read_csv('../v2rdm_test/n2_psi4_cl_interface/sto3G_cas10_16/energies.csv')
+df = pd.read_csv('../v2rdm_test/n2_psi4_cl_interface/631G_cas10_16/energies.csv')
+LUCJ = pd.DataFrame.from_dict({"Method":"LUCJ","Energy":np.min(e_hist,axis=1)[-1]},orient='index').T
+CASCI = pd.DataFrame.from_dict({"Method":"CASCI","Energy":exact_energy},orient='index').T
+
+
+methods_df = pd.concat([df,LUCJ,CASCI])
+methods_df.Method = [i.upper() for i in methods_df.Method]
+
+
+
+# methods_df['Basis Set'] = len(methods_df)*['STO-3G']
+methods_df['Basis Set'] = len(methods_df)*['6-31G']
+methods_df['diff'] = (methods_df['Energy'] - methods_df.query("Method == 'FCI'")['Energy'].to_numpy())*1e3
+
+
+# In[ ]:
+
+
+methods_df
+
+
+# In[ ]:
+
+
+import seaborn as sns
+sns.barplot(methods_df.query("Method !='FCI'"),hue='Method',x='Basis Set',y='diff')
+plt.yscale('symlog')
+plt.ylim(-10**2,10**3)
+plt.ylabel("Deviation from FCI (mE$_{h}$)")
+plt.hlines(0,-100,100,color='k',label='FCI')
+plt.xlim(-0.5,0.5)
+plt.hlines(1, -100, 100, color='r', label='Chemical Accuracy',linestyle='--')
+plt.hlines(-1, -100, 100, color='r',linestyle='--')
+plt.legend()
+plt.xlabel('System')
+plt.tight_layout()
+# plt.savefig('./images/N2_.png',dpi=300,bbox_inches='tight')
+plt.show()
+
+
+# In[ ]:
+
+
+# pd.DataFrame([x1, e_diff],index=['Iteration','Energy Error (Ha)']).T.to_excel(f"./spreadsheets/heavy_hex_og_{system}_{basis}_CAS({sum(nelec)},{num_orbitals}).xlsx")
+
+
+# In[ ]:
+
+
+# methods_df.to_excel(f"./spreadsheets/methodscompared_heavy_hex_og_{system}_{basis}_CAS({sum(nelec)},{num_orbitals}).xlsx")
+
+
+# In[ ]:
+
+
+
+
