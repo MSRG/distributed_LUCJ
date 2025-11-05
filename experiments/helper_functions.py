@@ -308,7 +308,181 @@ class ExperimentManager:
         
         return None
 
-    
+
+        
+
+    def spoof_meta(self, molecule, basis, jobid, layers=1, shots=1000, distributed=False, 
+                 optimization_level=3, pattern='heavyhex',
+                 device=None, show_circuit=False, verbose=False, fractional_gates=False, note=None, n_electrons=None, n_orbitals=None):
+        
+        db = Write_SQL()
+        db.connect(self.db_path)
+        
+        if device is None:
+            if self.backend_name == 'default':
+                device = 'real'
+            elif self.backend_name == 'fake':
+                device = 'fake'
+            elif self.backend_name == 'statevector':
+                device = 'statevector'
+        print(molecule, basis)
+        key, name, basis, entry = db.readbasis(molecule, basis)[0]
+        name, file = db.readmolecule(name)[0]
+        df = pd.read_excel(file)
+        params = df.iloc[entry].to_dict()
+        spin_sq = params['spin_sq']
+        open_shell = (spin_sq != 0)
+        if n_orbitals is None:
+            active_space_rng = eval(params['active_space'])
+        else:
+            active_space_rng = None
+
+        qc = LUCJ(structure = params['structure'],
+                  basisset = params['basis'],
+                  sym = params['sym'],
+                  spin_sq = params['spin_sq'],
+                  charge = params['charge'],
+                  n_froz = params['n_froz'],
+                  device = device,
+                  layers=layers,
+                  backend_name = self.backend_name,
+                  active_space = active_space_rng,
+                  optimization_level= optimization_level,
+                  pattern = pattern,
+                  instance = self.instance,
+                  distributed = distributed,
+                  open_shell = open_shell,
+                  channel = self.channel,
+                  n_electrons=n_electrons,
+                  n_orbitals=n_orbitals, 
+                  fractional_gates=fractional_gates)
+        
+        # Get raw circuit to extract meta data
+        circuit = qc.circuitsetup(verbose)
+        
+        if show_circuit:
+            print(circuit.decompose(reps=3).draw(output='text',fold=-1))
+
+        # pass this circuit though to transpile and send the job
+        if not distributed:
+            circuit.measure_all()
+        isa_circuit = qc.transpile(circuit, verbose)
+        # job = qc.run_device(isa_circuit)
+        service = QiskitRuntimeService(
+            channel='ibm_quantum_platform',
+            instance='crn:v1:bluemix:public:quantum-computing:us-east:a/d2c50f33c43a44abb94280706332351d:887437c2-b2f6-4d10-9b6f-619ed19e7315::'
+        )          
+        job = service.job(jobid)
+        
+        
+        
+
+        postprocessing_params = {
+            'num_elec_a': qc.num_elec_a,
+            'num_elec_b': qc.num_elec_b,
+            'hcore': qc.hcore.tolist(),
+            'eri': qc.eri.tolist(),
+            'open_shell': open_shell,
+            'spin_sq': spin_sq,
+            'nuclear_repulsion_energy': float(qc.nuclear_repulsion_energy),
+            'num_orbitals': int(qc.num_orbitals)
+        }
+
+        if distributed:
+          
+            job=service.jobs(session_id=job.session_id)
+            
+            coefficients = list[tuple[float]](qc.coefficients)
+            
+            for i in range(len(coefficients)):
+                coefficients[i] = float(coefficients[i][0])
+                
+            gatecounts_alpha = dict(circuit[0][0].count_ops())
+            gatecounts_beta = dict(circuit[1][0].count_ops())
+            
+            gatecounts = self._combine_dicts(gatecounts_alpha, gatecounts_beta)
+            
+            cuts = qc.cuts
+            lowest_cost = qc.lowest_cost
+            overhead = float(qc.overhead)
+            
+            jobid = {0:job[0].job_id(),
+                     1:job[1].job_id()}
+            
+            depth_alpha = isa_circuit[0][0].depth()
+            depth_beta = isa_circuit[1][0].depth()
+            depth = max(depth_alpha, depth_beta)
+
+            n_qubits = qc.num_qubits
+            n_qubits_alpha = qc.num_qubits_alpha
+            n_qubits_beta = qc.num_qubits_beta
+            
+            two_qubit_depth_alpha = isa_circuit[0][0].depth(lambda instr: len(instr.qubits)==2)
+            two_qubit_depth_beta = isa_circuit[1][0].depth(lambda instr: len(instr.qubits)==2)
+            two_qubit_depth = max(two_qubit_depth_alpha, two_qubit_depth_beta)
+
+            two_qubit_count_alpha = isa_circuit[0][0].num_nonlocal_gates()
+            two_qubit_count_beta = isa_circuit[1][0].num_nonlocal_gates()
+            two_qubit_count = two_qubit_count_alpha + two_qubit_count_beta
+            
+            if verbose:
+                print(f"Alpha circuit depth: {depth_alpha}")
+                print(f"Beta circuit depth: {depth_beta}")
+                print(f"Alpha two qubit depth: {two_qubit_depth_alpha}")
+                print(f"Beta two qubit depth: {two_qubit_depth_beta}")
+
+            with open(f'./results/metadata/{jobid[0]}_meta.json', 'w') as file:
+
+                json.dump({'circuit_params': {'jobid': jobid,
+                            'coefficients': coefficients,
+                            'gatecounts': gatecounts,
+                            'gatecounts_alpha': gatecounts_alpha,
+                            'gatecounts_beta': gatecounts_beta,
+                            'overhead': overhead,
+                            'cuts': cuts,
+                            'n_qubits': n_qubits,
+                            'depth': depth,
+                            'two_qubit_depth': two_qubit_depth,
+                            'lowest_cost': lowest_cost, 
+                            'two_qubit_count': two_qubit_count,
+                            'two_qubit_count_alpha': two_qubit_count_alpha,
+                            'two_qubit_count_beta': two_qubit_count_beta},
+                            'postprocessing_params': postprocessing_params
+                            }, file)
+            if active_space_rng is None:
+                active_space_rng = qc.active_space
+            
+
+
+        else:
+            gatecounts = dict(circuit.count_ops())
+            depth = isa_circuit.depth()
+            n_qubits = circuit.num_qubits
+            two_qubit_depth = isa_circuit.depth(lambda instr: len(instr.qubits)==2)
+            two_qubit_count = isa_circuit.num_nonlocal_gates()
+            # print("GMJ: ",two_qubit_depth,two_qubit_count)
+            with open(f'results/metadata/{jobid}_meta.json', 'w') as file:
+                json.dump({'circuit_params': {'jobid': jobid,
+                    'gatecounts': gatecounts,
+                    'n_qubits': n_qubits,
+                    'depth': depth,
+                    'two_qubit_depth': two_qubit_depth,
+                    'two_qubit_count': two_qubit_count}, 
+                    'postprocessing_params': postprocessing_params}, file)
+            if active_space_rng is None:
+                active_space_rng = qc.active_space
+
+
+        
+        if distributed:
+            # Only the first jobid matters for a distributed job
+            jobid = jobid[0]
+        
+        db.disconnect()
+        
+        return jobid 
+
+        
     def send_job(self, molecule, basis, layers=1, shots=1000, distributed=False, 
                  optimization_level=3, pattern='heavyhex',
                  device=None, show_circuit=False, verbose=False, fractional_gates=False, note=None, n_electrons=None, n_orbitals=None):
@@ -711,13 +885,7 @@ class ExperimentManager:
         # Get Post Processing Parameters from intial circuit compiliation
         with open(f'./results/metadata/{jobid}_meta.json') as f:
             meta = json.load(f)
-        # except:
-        #     import subprocess
-        #     cmd=["scp", f"grierjones@134.128.192.185:/home/grierjones/distributed_LUCJ/experiments/results/metadata/{jobid}_meta.json", f'./results/metadata/{jobid}_meta.json']
-        #     subprocess.run(cmd, check=True)
-        #     # Get Post Processing Parameters from intial circuit compiliation
-        #     with open(f'./results/metadata/{jobid}_meta.json') as f:
-        #         meta = json.load(f)            
+         
 
 
         num_elec_a = int(np.array(meta['postprocessing_params']['num_elec_a']))
