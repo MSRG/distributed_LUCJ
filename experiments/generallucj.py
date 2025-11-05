@@ -388,6 +388,8 @@ class LUCJ:
         self.num_qubits = circuit.num_qubits
         if verbose:
             print("Circuit setup complete")
+
+        
         return circuit
 
     def heavy_hex_layout(self, cm, norbs):

@@ -219,19 +219,14 @@ class ExperimentManager:
                  device=None, show_circuit=False):
         return NotImplementedError
 
-    def send_job(self, molecule, basis, layers=1, shots=1000, distributed=False, 
+        
+    def debug_job(self, molecule, basis, layers=1, shots=1000, distributed=False, 
                  optimization_level=3, pattern='heavyhex',
                  device=None, show_circuit=False, verbose=False, fractional_gates=False, note=None, n_electrons=None, n_orbitals=None):
         db = Write_SQL()
         db.connect(self.db_path)
         
-        if device is None:
-            if self.backend_name == 'default':
-                device = 'real'
-            elif self.backend_name == 'fake':
-                device = 'fake'
-            elif self.backend_name == 'statevector':
-                device = 'statevector'
+
     
         key, name, basis, entry = db.readbasis(molecule, basis)[0]
         name, file = db.readmolecule(name)[0]
@@ -250,7 +245,103 @@ class ExperimentManager:
                   spin_sq = params['spin_sq'],
                   charge = params['charge'],
                   n_froz = params['n_froz'],
+                  layers=layers,
                   device = device,
+                  backend_name = self.backend_name,
+                  active_space = active_space_rng,
+                  optimization_level= optimization_level,
+                  pattern = pattern,
+                  instance = self.instance,
+                  distributed = distributed,
+                  open_shell = open_shell,
+                  channel = self.channel,
+                  n_electrons=n_electrons,
+                  n_orbitals=n_orbitals, 
+                  fractional_gates=fractional_gates)
+        
+        # Get raw circuit to extract meta data
+        circuit = qc.circuitsetup(verbose)
+        # print(circuit.draw("text",fold=-1))
+        
+        if show_circuit:
+            print(circuit.decompose(reps=3).draw(output='text',fold=-1))
+
+        # pass this circuit though to transpile and send the job
+        if not distributed:
+            circuit.measure_all()
+        isa_circuit = qc.transpile(circuit, verbose)
+
+
+        
+        # job = qc.run_device(isa_circuit)
+
+        postprocessing_params = {
+            'num_elec_a': qc.num_elec_a,
+            'num_elec_b': qc.num_elec_b,
+            'hcore': qc.hcore.tolist(),
+            'eri': qc.eri.tolist(),
+            'open_shell': open_shell,
+            'spin_sq': spin_sq,
+            'nuclear_repulsion_energy': float(qc.nuclear_repulsion_energy),
+            'num_orbitals': int(qc.num_orbitals)
+        }
+
+        
+       
+        depth = isa_circuit.depth()
+        two_qubit_depth = isa_circuit.depth(lambda instr: len(instr.qubits)==2)
+        two_qubit_count = isa_circuit.num_nonlocal_gates()
+        # print("GMJ: ",two_qubit_depth,two_qubit_count)
+        # with open(f'results/metadata/{jobid}_meta.json', 'w') as file:
+        #     json.dump({'circuit_params': {'jobid': jobid,
+        #         'gatecounts': gatecounts,
+        #         'n_qubits': n_qubits,
+        #         'depth': depth,
+        #         'two_qubit_depth': two_qubit_depth,
+        #         'two_qubit_count': two_qubit_count}, 
+        #         'postprocessing_params': postprocessing_params}, file)
+        # active_space_rng = qc.active_space
+
+        print('depth', depth,'two_qubit_depth', two_qubit_depth,'two_qubit_count', two_qubit_count)
+        
+        db.disconnect()
+        
+        return None
+
+    
+    def send_job(self, molecule, basis, layers=1, shots=1000, distributed=False, 
+                 optimization_level=3, pattern='heavyhex',
+                 device=None, show_circuit=False, verbose=False, fractional_gates=False, note=None, n_electrons=None, n_orbitals=None):
+        db = Write_SQL()
+        db.connect(self.db_path)
+        
+        if device is None:
+            if self.backend_name == 'default':
+                device = 'real'
+            elif self.backend_name == 'fake':
+                device = 'fake'
+            elif self.backend_name == 'statevector':
+                device = 'statevector'
+        print(molecule, basis)
+        key, name, basis, entry = db.readbasis(molecule, basis)[0]
+        name, file = db.readmolecule(name)[0]
+        df = pd.read_excel(file)
+        params = df.iloc[entry].to_dict()
+        spin_sq = params['spin_sq']
+        open_shell = (spin_sq != 0)
+        if n_orbitals is None:
+            active_space_rng = eval(params['active_space'])
+        else:
+            active_space_rng = None
+
+        qc = LUCJ(structure = params['structure'],
+                  basisset = params['basis'],
+                  sym = params['sym'],
+                  spin_sq = params['spin_sq'],
+                  charge = params['charge'],
+                  n_froz = params['n_froz'],
+                  device = device,
+                  layers=layers,
                   backend_name = self.backend_name,
                   active_space = active_space_rng,
                   optimization_level= optimization_level,
@@ -390,7 +481,7 @@ class ExperimentManager:
             n_qubits = circuit.num_qubits
             two_qubit_depth = isa_circuit.depth(lambda instr: len(instr.qubits)==2)
             two_qubit_count = isa_circuit.num_nonlocal_gates()
-
+            # print("GMJ: ",two_qubit_depth,two_qubit_count)
             with open(f'results/metadata/{jobid}_meta.json', 'w') as file:
                 json.dump({'circuit_params': {'jobid': jobid,
                     'gatecounts': gatecounts,
@@ -615,15 +706,24 @@ class ExperimentManager:
     
         # Check if distributed job and find relevant path
         distributed = job_data['distributed']
-        num_orbitals = job_data['active_space_upper'] - job_data['active_space_lower']
         
+        # try:
         # Get Post Processing Parameters from intial circuit compiliation
         with open(f'./results/metadata/{jobid}_meta.json') as f:
             meta = json.load(f)
-        
+        # except:
+        #     import subprocess
+        #     cmd=["scp", f"grierjones@134.128.192.185:/home/grierjones/distributed_LUCJ/experiments/results/metadata/{jobid}_meta.json", f'./results/metadata/{jobid}_meta.json']
+        #     subprocess.run(cmd, check=True)
+        #     # Get Post Processing Parameters from intial circuit compiliation
+        #     with open(f'./results/metadata/{jobid}_meta.json') as f:
+        #         meta = json.load(f)            
+
+
         num_elec_a = int(np.array(meta['postprocessing_params']['num_elec_a']))
         num_elec_b = int(np.array(meta['postprocessing_params']['num_elec_b']))
         hcore = np.array(meta['postprocessing_params']['hcore'])
+        num_orbitals = hcore.shape[0]
         eri = np.array(meta['postprocessing_params']['eri'])
         open_shell = bool(meta['postprocessing_params']['open_shell'])
         spin_sq = int(meta['postprocessing_params']['spin_sq'])
@@ -722,7 +822,7 @@ class ExperimentManager:
                 temp_dimn = np.prod(np.array(res['sci_state']['amplitudes']).shape)
                 if temp_dimn > subspace_dimension:
                     subspace_dimension = temp_dimn
-                    print("GMJ dim",subspace_dimension)
+                    
 
         # Now we must save these results
         db = Write_SQL()
