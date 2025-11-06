@@ -325,7 +325,7 @@ class ExperimentManager:
                 device = 'fake'
             elif self.backend_name == 'statevector':
                 device = 'statevector'
-        print(molecule, basis)
+        
         key, name, basis, entry = db.readbasis(molecule, basis)[0]
         name, file = db.readmolecule(name)[0]
         df = pd.read_excel(file)
@@ -430,8 +430,8 @@ class ExperimentManager:
                 print(f"Beta circuit depth: {depth_beta}")
                 print(f"Alpha two qubit depth: {two_qubit_depth_alpha}")
                 print(f"Beta two qubit depth: {two_qubit_depth_beta}")
-
-            with open(f'./results/metadata/{jobid[0]}_meta.json', 'w') as file:
+            
+            with open(f'./results/metadata/{jobid[1]}_meta.json', 'w') as file:
 
                 json.dump({'circuit_params': {'jobid': jobid,
                             'coefficients': coefficients,
@@ -449,6 +449,9 @@ class ExperimentManager:
                             'two_qubit_count_beta': two_qubit_count_beta},
                             'postprocessing_params': postprocessing_params
                             }, file)
+            
+   
+                
             if active_space_rng is None:
                 active_space_rng = qc.active_space
             
@@ -461,6 +464,7 @@ class ExperimentManager:
             two_qubit_depth = isa_circuit.depth(lambda instr: len(instr.qubits)==2)
             two_qubit_count = isa_circuit.num_nonlocal_gates()
             # print("GMJ: ",two_qubit_depth,two_qubit_count)
+            print("writing: ",f'./results/metadata/{jobid}_meta.json')
             with open(f'results/metadata/{jobid}_meta.json', 'w') as file:
                 json.dump({'circuit_params': {'jobid': jobid,
                     'gatecounts': gatecounts,
@@ -480,7 +484,7 @@ class ExperimentManager:
         
         db.disconnect()
         
-        return jobid 
+        # return jobid 
 
         
     def send_job(self, molecule, basis, layers=1, shots=1000, distributed=False, 
@@ -720,6 +724,59 @@ class ExperimentManager:
 
         return jobid
 
+    def get_job_online(self, jobid,distributed=False):
+        service = QiskitRuntimeService(
+            channel=self.channel,
+            instance=self.instance)
+     
+        
+        
+        if distributed:
+            job = service.job(jobid)
+            job=service.jobs(session_id=job.session_id)
+            
+
+            jobid = {0 : job[0],
+                     1 : job[1]}
+            
+            job0 = jobid[0]
+            job1 = jobid[1]
+
+            if jobid[0].done() and jobid[0].done():
+                job0_results = job0.result()
+                job1_results = job1.result()
+
+
+                job_results = {0 : job0_results,
+                               1 : job1_results}
+                
+        else:
+            job = service.job(jobid)
+            if job.done():
+                job_results = job.result()
+            
+
+        if job_results is not None:
+            if distributed:
+                a_res = job_results[0]
+                b_res = job_results[1]
+            
+                counts = []
+                for a,b in zip(a_res, b_res):
+                    a_count = a.data['observable_measurements'].get_counts()
+                    b_count = b.data['observable_measurements'].get_counts()
+
+                    ab_count = {bk+ak:(av+bv)//2 for (ak,av),(bk,bv) \
+                                in zip(a_count.items(),b_count.items())}
+                    counts.append(ab_count)
+            else:
+                pub_result = job_results[0]
+                counts = pub_result.data.meas.get_counts()
+        else: 
+            counts = None
+
+            
+        return counts        
     
     def get_job(self, jobid):
         if isinstance(jobid, list) or isinstance(jobid, np.ndarray):
@@ -859,27 +916,29 @@ class ExperimentManager:
         return energy_sci, spin, avg_occs, coeffs_sci
 
 
-    def post_process(self, jobid, params, num_jobs=1):
+    def post_process(self, jobid, params,distributed=False, num_jobs=1):
         # default = {'iterations' : 10,   # Number of SQD iterations
         #            'batches' : 5,      # Number of batches
         #            'samples' : 20000,  # Number of samples per batch
         #            'davidson' : 200    # Maximum number of Davidson Cycles
         #            }
         # params = default.update(params)
-        
-        job_query = self.get_job(jobid)
-        if job_query is False:
-            print('Job Not Found')
-            return False
-        job_data, job_results, counts = job_query
+        if os.path.exists(f'./results/metadata/{jobid}_meta.json'):
+            job_query = self.get_job(jobid)
+            if job_query is False:
+                print('Job Not Found')
+                return False
+            job_data, job_results, counts = job_query            
+        else:
 
-        	
-        if counts is None:
-            print("Couldn't retrieve counts")
-            return False
+            counts = self.get_job_online(jobid,distributed)
+        
+        # if counts is None:
+        #     print("Couldn't retrieve counts")
+        #     return False
     
         # Check if distributed job and find relevant path
-        distributed = job_data['distributed']
+        # distributed = job_data['distributed']
         
         # try:
         # Get Post Processing Parameters from intial circuit compiliation
@@ -901,7 +960,10 @@ class ExperimentManager:
         if distributed:
             coefficients = meta['circuit_params']['coefficients']
             counts_compiled = {}
-            for i, coeff in enumerate(coefficients):
+            # GMJ 11/5/25: This little hack ([0:len(counts)]) exists because we lost some metadata
+            #              I reran some of the metadata genetion due to file loss
+            
+            for i, coeff in enumerate(coefficients[0:len(counts)]):
                 for key, value in counts[i].items():
                     if key in counts_compiled.keys():
                         counts_compiled[key] += coeff*value

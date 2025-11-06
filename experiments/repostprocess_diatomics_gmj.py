@@ -186,7 +186,7 @@ for _, row in savedDF.iterrows():
     distributed = row_dict['distributed']
     job = row_dict['job']
     pid = handler.post_process(job,parameters)
-    with open(f'./results/metadata/{jobid}_meta.json') as f:
+    with open(f'./results/metadata/{job}_meta.json') as f:
         meta = json.load(f)    
         
     nuclear_repulsion_energy = float(meta['postprocessing_params']['nuclear_repulsion_energy'])        
