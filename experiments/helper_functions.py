@@ -368,9 +368,11 @@ class ExperimentManager:
             circuit.measure_all()
         isa_circuit = qc.transpile(circuit, verbose)
         # job = qc.run_device(isa_circuit)
+        
+        
         service = QiskitRuntimeService(
-            channel='ibm_quantum_platform',
-            instance='crn:v1:bluemix:public:quantum-computing:us-east:a/d2c50f33c43a44abb94280706332351d:887437c2-b2f6-4d10-9b6f-619ed19e7315::'
+            channel=self.channel,
+            instance=self.instance
         )          
         job = service.job(jobid)
         
