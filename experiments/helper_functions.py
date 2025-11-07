@@ -957,7 +957,8 @@ class ExperimentManager:
         open_shell = bool(meta['postprocessing_params']['open_shell'])
         spin_sq = int(meta['postprocessing_params']['spin_sq'])
         nuclear_repulsion_energy = float(meta['postprocessing_params']['nuclear_repulsion_energy'])
-        
+        print((num_elec_a,num_elec_b),num_orbitals)     
+        print(open_shell,spin_sq)
         # Extract counts within post_processing loop
         if distributed:
             coefficients = meta['circuit_params']['coefficients']
@@ -987,13 +988,13 @@ class ExperimentManager:
         jax.config.update('jax_platform_name', 'gpu')
         # configure jax to use 64 bit mode        
         # SQD options
-        energy_tol = 1e-3
-        occupancies_tol = 1e-3
+        # energy_tol = 1e-3
+        # occupancies_tol = 1e-3
 
         # Eigenstate solver options
         # TODO: Double check this
         symmetrize_spin = not open_shell
-        carryover_threshold = 1e-4
+        # carryover_threshold = 1e-4
 
         # Pass options to the built-in eigensolver. If you just want to use the defaults,
         # you can omit this step, in which case you would not specify the sci_solver argument
@@ -1038,12 +1039,12 @@ class ExperimentManager:
             norb=num_orbitals,
             nelec=(num_elec_a, num_elec_b), 
             num_batches=params['batches'],
-            energy_tol=energy_tol,
-            occupancies_tol=occupancies_tol,
+            # energy_tol=energy_tol,
+            # occupancies_tol=occupancies_tol,
             max_iterations=params['iterations'],
             sci_solver=sci_solver,
             symmetrize_spin=symmetrize_spin,
-            carryover_threshold=carryover_threshold,
+            # carryover_threshold=carryover_threshold,
             callback=callback,
             seed=12345,
         )
