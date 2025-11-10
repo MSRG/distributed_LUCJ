@@ -27,22 +27,22 @@ mol.build(
     charge=0
 )
 
-# RHF
-RHF = scf.RHF(mol)
-RHF_energy = RHF.run().e_tot
+# UHF
+UHF = scf.UHF(mol)
+UHF_energy = UHF.run().e_tot
 # CCSD
-ccsd = cc.CCSD(RHF, frozen=2)
+ccsd = cc.UCCSD(UHF, frozen=2)
 CCSD_energy = ccsd.run().e_tot  
 
 NOrb = len(range(2, 10))
-NElec = int(sum(RHF.mo_occ[range(2, 10)]))
+NElec = int(np.sum(UHF.mo_occ.T[range(2, 10)].T))
 
 # CASCI
 
 print(f"CAS({NElec},{NOrb})")
     
 try:
-    cas = mcscf.CASCI(RHF, NOrb, NElec)
+    cas = mcscf.CASCI(UHF, NOrb, NElec)
     CASCI_energy = cas.run().e_tot
 except MemoryError:
     CASCI_energy = None
@@ -51,7 +51,7 @@ except MemoryError:
 # Multireference
 #
 
-mc = shci.SHCISCF(RHF, NOrb, NElec)
+mc = shci.SHCISCF(UHF, NOrb, NElec)
 
 # mc.fcisolver.runtimeDir = "runtime"
 mc.fcisolver.nroots = 1
@@ -72,7 +72,7 @@ SHCI_energy = mc.e_tot
 
 
 print("Total Time:    ", time.time() - t0)
-print(f"HF: {RHF_energy:.6f} Eh")
+print(f"HF: {UHF_energy:.6f} Eh")
 print(f"CCSD: {CCSD_energy:.6f} Eh")
 try:
     print(f"CASCI: {CASCI_energy:.6f} Eh")
@@ -88,8 +88,7 @@ if not os.path.exists(mc.fcisolver.scratchDirectory):
 if not os.path.exists(mc.fcisolver.runtimeDir):    
     os.rmdir(mc.fcisolver.runtimeDir)
 
-EnergyDict = {"Name":"BeN","Basis Set":"cc-pVQZ","HF":RHF_energy,"CCSD":CCSD_energy,"CASCI":CASCI_energy,"SHCI":SHCI_energy}
+EnergyDict = {"Name":"BeN","Basis Set":"cc-pVQZ","HF":UHF_energy,"CCSD":CCSD_energy,"CASCI":CASCI_energy,"SHCI":SHCI_energy}
 
 pd.DataFrame.from_dict(EnergyDict,orient="index").to_csv("Energy.csv")
-
 
