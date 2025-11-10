@@ -799,9 +799,13 @@ class ExperimentManager:
         
         job_data = db.getjobinfo(jobid)
 
+        # service = QiskitRuntimeService(
+        #     channel=self.channel,
+        #     instance=self.instance)
         service = QiskitRuntimeService(
-            channel=self.channel,
-            instance=self.instance)
+            channel='ibm_quantum_platform',
+            instance='crn:v1:bluemix:public:quantum-computing:us-east:a/d2c50f33c43a44abb94280706332351d:887437c2-b2f6-4d10-9b6f-619ed19e7315::'
+        )        
         
         # Check if query was executed successfully
         if isinstance(job_data, bool):
@@ -818,45 +822,52 @@ class ExperimentManager:
         # them, otherwise, load them. Perform SQL query to get job meta data
         # and any existing post processed results.
         if not os.path.isfile(f'./results/raw/{jobid}_raw.json'):
-            try:
-                if distributed:
-                    jobid = {0 : job_data['job0'],
-                             1 : job_data['job1']}
+            print(service)
+            # try:
+            if distributed:
+                # jobid = {0 : job_data['job0'],
+                #          1 : job_data['job1']}
+                # print("JOBIDs",jobid)
+                # job0 = service.job(jobid[0])
+                # job1 = service.job(jobid[1])
+                # print("JOBS",job0,job1)
+                # try:
+                job = service.job(jobid)
+                jobid = dict(zip([0,1],service.jobs(session_id=job.session_id)))
+                job0 = jobid[0]
+                job1 = jobid[1]
+
+                if job0.done() and job1.done():
+                    job0_results = job0.result()
+                    job1_results = job1.result()
+
+
+                    job_results = {0 : job0_results,
+                                   1 : job1_results}
                     
-                    job0 = service.job(jobid[0])
-                    job1 = service.job(jobid[1])
-
-                    if job0.done() and job1.done():
-                        job0_results = job0.result()
-                        job1_results = job1.result()
-
-
-                        job_results = {0 : job0_results,
-                                       1 : job1_results}
+                    with open(f'./results/raw/{jobid[0]}_raw.json', "w") as file:
+                        json.dump(job0_results, file, cls=RuntimeEncoder)
                         
-                        with open(f'./results/raw/{jobid[0]}_raw.json', "w") as file:
-                            json.dump(job0_results, file, cls=RuntimeEncoder)
-                            
-                        with open(f'./results/raw/{jobid[1]}_raw.json', "w") as file:
-                            json.dump(job1_results, file, cls=RuntimeEncoder)
-                    else:
-                        print(f'Job {jobid[0]} and/or {jobid[1]} not finished running. Please come back later for the results.')
-                        job_results = None      
+                    with open(f'./results/raw/{jobid[1]}_raw.json', "w") as file:
+                        json.dump(job1_results, file, cls=RuntimeEncoder)
                 else:
-                    job = service.job(jobid)
-                    if job.done():
-                        job_results = job.result()
-                        
-                        with open(f'./results/raw/{jobid}_raw.json', "w") as file:
-                            json.dump(job_results, file, cls=RuntimeEncoder)
-                    else:
-                        print(f'Job {jobid} not finished running. Please come back later for the results.')
-                        job_results = None
+                    print(f'Job {jobid[0]} and/or {jobid[1]} not finished running. Please come back later for the results.')
+                    job_results = None 
+            else:
+                job = service.job(jobid)
+                if job.done():
+                    job_results = job.result()
+                    
+                    with open(f'./results/raw/{jobid}_raw.json', "w") as file:
+                        json.dump(job_results, file, cls=RuntimeEncoder)
+                else:
+                    print(f'Job {jobid} not finished running. Please come back later for the results.')
+                    job_results = None
             
-            except Exception as e:
-               print(e)
-               print('Some Error???')
-               return False
+            # except Exception as e:
+            #    print(e)
+            #    print('Some Error???')
+            #    return False
            
             
         else:
@@ -925,15 +936,12 @@ class ExperimentManager:
         #            'davidson' : 200    # Maximum number of Davidson Cycles
         #            }
         # params = default.update(params)
-        if os.path.exists(f'./results/metadata/{jobid}_meta.json'):
-            job_query = self.get_job(jobid)
-            if job_query is False:
-                print('Job Not Found')
-                return False
-            job_data, job_results, counts = job_query            
-        else:
+        job_query = self.get_job(jobid)
+        if job_query is False:
+            print('Job Not Found')
+            return False
+        job_data, job_results, counts = job_query            
 
-            counts = self.get_job_online(jobid,distributed)
         
         # if counts is None:
         #     print("Couldn't retrieve counts")
@@ -957,8 +965,7 @@ class ExperimentManager:
         open_shell = bool(meta['postprocessing_params']['open_shell'])
         spin_sq = int(meta['postprocessing_params']['spin_sq'])
         nuclear_repulsion_energy = float(meta['postprocessing_params']['nuclear_repulsion_energy'])
-        print((num_elec_a,num_elec_b),num_orbitals)     
-        print(open_shell,spin_sq)
+
         # Extract counts within post_processing loop
         if distributed:
             coefficients = meta['circuit_params']['coefficients']
@@ -966,7 +973,7 @@ class ExperimentManager:
             # GMJ 11/5/25: This little hack ([0:len(counts)]) exists because we lost some metadata
             #              I reran some of the metadata genetion due to file loss
             
-            for i, coeff in enumerate(coefficients[0:len(counts)]):
+            for i, coeff in enumerate(coefficients):
                 for key, value in counts[i].items():
                     if key in counts_compiled.keys():
                         counts_compiled[key] += coeff*value
@@ -988,13 +995,13 @@ class ExperimentManager:
         jax.config.update('jax_platform_name', 'gpu')
         # configure jax to use 64 bit mode        
         # SQD options
-        # energy_tol = 1e-3
-        # occupancies_tol = 1e-3
+        energy_tol = 1e-3
+        occupancies_tol = 1e-3
 
         # Eigenstate solver options
         # TODO: Double check this
         symmetrize_spin = not open_shell
-        # carryover_threshold = 1e-4
+        carryover_threshold = 1e-4
 
         # Pass options to the built-in eigensolver. If you just want to use the defaults,
         # you can omit this step, in which case you would not specify the sci_solver argument
@@ -1030,7 +1037,7 @@ class ExperimentManager:
                 )
 
         bit_array = BitArray.from_bool_array(bitstring_matrix_full)
-
+        # import math
         result = diagonalize_fermionic_hamiltonian(
             hcore,
             eri,
@@ -1039,12 +1046,13 @@ class ExperimentManager:
             norb=num_orbitals,
             nelec=(num_elec_a, num_elec_b), 
             num_batches=params['batches'],
-            # energy_tol=energy_tol,
-            # occupancies_tol=occupancies_tol,
+            energy_tol=energy_tol,
+            occupancies_tol=occupancies_tol,
+            # max_dim=(math.comb(num_orbitals,num_elec_a),math.comb(num_orbitals,num_elec_b)),
             max_iterations=params['iterations'],
             sci_solver=sci_solver,
             symmetrize_spin=symmetrize_spin,
-            # carryover_threshold=carryover_threshold,
+            carryover_threshold=carryover_threshold,
             callback=callback,
             seed=12345,
         )
@@ -1184,7 +1192,7 @@ class ExperimentManager:
                 )
 
         bit_array = BitArray.from_bool_array(bitstring_matrix_full)
-
+        
         result = diagonalize_fermionic_hamiltonian(
             hcore,
             eri,
