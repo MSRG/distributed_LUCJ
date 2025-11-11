@@ -928,6 +928,8 @@ class ExperimentManager:
 
         return energy_sci, spin, avg_occs, coeffs_sci
 
+        
+
 
     def post_process(self, jobid, params,distributed=False, num_jobs=1):
         # default = {'iterations' : 10,   # Number of SQD iterations
