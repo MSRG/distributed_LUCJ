@@ -9,17 +9,6 @@ import sys
 import pyscf
 import pyscf.cc
 import pyscf.mcscf
-import ffsim
-from qiskit import QuantumCircuit, QuantumRegister
-from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
-from qiskit import QuantumCircuit, transpile
-from qiskit.providers.fake_provider import GenericBackendV2
-from qiskit.primitives import StatevectorSampler
-from qiskit_ibm_runtime import SamplerV2 as Sampler
-from qiskit.visualization import plot_circuit_layout
-from qiskit_aer import AerSimulator
-from qiskit.transpiler import CouplingMap
-from qiskit_ibm_runtime.fake_provider import FakeQuebec
 import matplotlib.pyplot as plt
 import numpy as np
 from itertools import combinations
@@ -32,7 +21,7 @@ from glob import glob
 import matplotlib.pyplot as plt 
 import seaborn as sns
 import os
-from tqdm.notebook import tqdm
+from tqdm import tqdm
 
 
 # In[ ]:
@@ -49,7 +38,7 @@ print(getattr(__config__, 'MAX_MEMORY'))
 diatomic_df = pd.read_excel("../experiments/updated_diatomics_parameters.xlsx",index_col=0)
 
 data = []
-for structure, basis, sym, spin_sq, charge, n_froz, active_space in diatomic_df.sort_values(by=['basis']).drop(columns=['S']).to_numpy():
+for structure, basis, sym, spin_sq, charge, n_froz, active_space in tqdm(diatomic_df.sort_values(by=['basis']).drop(columns=['S']).to_numpy()):
         print(structure, basis, sym, spin_sq, charge, n_froz, active_space)
         start, end = map(int, re.findall(r'\d+', active_space))
         active_space=range(start, end)
