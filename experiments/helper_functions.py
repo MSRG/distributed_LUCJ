@@ -928,7 +928,235 @@ class ExperimentManager:
 
         return energy_sci, spin, avg_occs, coeffs_sci
 
+    def post_process_scratch(self, jobid, params,name, basis, data_df, distributed=False, num_jobs=1):
+        # default = {'iterations' : 10,   # Number of SQD iterations
+        #            'batches' : 5,      # Number of batches
+        #            'samples' : 20000,  # Number of samples per batch
+        #            'davidson' : 200    # Maximum number of Davidson Cycles
+        #            }
+        # params = default.update(params)
+        job_query = self.get_job(jobid)
+        if job_query is False:
+            print('Job Not Found')
+            return False
+        job_data, job_results, counts = job_query            
+    
         
+        # if counts is None:
+        #     print("Couldn't retrieve counts")
+        #     return False
+    
+        # Check if distributed job and find relevant path
+        # distributed = job_data['distributed']
+        
+        # try:
+        # Get Post Processing Parameters from intial circuit compiliation
+        with open(f'./results/metadata/{jobid}_meta.json') as f:
+            meta = json.load(f)
+        
+        
+        founddf = data_df[(data_df['name']==name)&(data_df['basis']==basis)]
+        structure=str(*founddf['structure'].values)
+        symmetry=str(*founddf['sym'].values)
+        spin=int(*founddf['spin_sq'].values)
+        charge=int(*founddf['charge'].values)
+        n_froz = int(*founddf['n_froz'].values)
+        active_space = eval(*founddf['active_space'].values)
+        num_orbitals = len(active_space)
+        
+        num_elec_a = int(np.array(meta['postprocessing_params']['num_elec_a']))
+        num_elec_b = int(np.array(meta['postprocessing_params']['num_elec_b']))
+        
+        # num_orbitals = hcore.shape[0]
+        
+        mol = pyscf.gto.Mole()
+        
+        mol.build(
+            atom=structure,
+            basis=basis,
+            symmetry=symmetry,
+            spin=spin,
+            charge=charge
+        )
+    
+        if spin==0:
+            scf = pyscf.scf.RHF(mol).run()
+        else:
+            scf = pyscf.scf.UHF(mol).run()
+        
+    
+        
+        cas = pyscf.mcscf.CASSCF(scf, num_orbitals,(num_elec_a,num_elec_b))
+        
+        # Compute exact energy
+        exact_energy = cas.run().e_tot
+        
+        mo = cas.sort_mo(active_space, base=0)
+        hcore, nuclear_repulsion_energy = cas.get_h1cas(mo)
+        eri = pyscf.ao2mo.restore(1, cas.get_h2cas(mo), num_orbitals)            
+    
+    
+    
+        
+        open_shell = bool(meta['postprocessing_params']['open_shell'])
+        spin_sq = int(meta['postprocessing_params']['spin_sq'])
+        if spin_sq==spin:
+            spin_sq = spin
+     
+        
+    
+        # Extract counts within post_processing loop
+        if distributed:
+            coefficients = meta['circuit_params']['coefficients']
+            counts_compiled = {}
+            # GMJ 11/5/25: This little hack ([0:len(counts)]) exists because we lost some metadata
+            #              I reran some of the metadata genetion due to file loss
+            
+            for i, coeff in enumerate(coefficients[0:len(counts)]):
+                for key, value in counts[i].items():
+                    if key in counts_compiled.keys():
+                        counts_compiled[key] += coeff*value
+                    else:
+                        counts_compiled[key] = coeff*value
+            # bit_prob_full = []
+            # for i in counts:
+            #     bit_prob_full.append(counts_to_arrays(i))
+            # bitstring_matrix_full,probs_arr_full = bit_prob_full[0]
+    
+            bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts_compiled)
+        else:
+            bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)
+    
+        rng = np.random.default_rng(12345)
+        jax.config.update("jax_enable_x64", True)
+    
+        # tell JAX we are using CPU
+        jax.config.update('jax_platform_name', 'gpu')
+        # configure jax to use 64 bit mode        
+        # SQD options
+        energy_tol = 1e-3
+        occupancies_tol = 1e-3
+    
+        # Eigenstate solver options
+        # TODO: Double check this
+        symmetrize_spin = not open_shell
+        carryover_threshold = 1e-4
+    
+        # Pass options to the built-in eigensolver. If you just want to use the defaults,
+        # you can omit this step, in which case you would not specify the sci_solver argument
+        # in the call to diagonalize_fermionic_hamiltonian below.
+        # TODO: Make sure mpi_opts are fine
+        sci_solver = partial(solve_sci_batch, spin_sq=spin_sq)
+    
+        # List to capture intermediate results
+        result_history = []
+        def listify(item):
+            if item is None: 
+                return None
+            else: 
+                return item.tolist()
+            
+        def callback(results: list[SCIResult]):
+            result_history.append([{'energy': res.energy, 
+                                    'sci_state': {
+                                        'amplitudes': res.sci_state.amplitudes.tolist(),
+                                        'ci_strs_a': res.sci_state.ci_strs_a.tolist(),
+                                        'ci_strs_b': res.sci_state.ci_strs_b.tolist(),
+                                        'norb': res.sci_state.norb,
+                                        'nelec': res.sci_state.nelec}, 
+                                'orbital_occupancies': (res.orbital_occupancies[0].tolist(), res.orbital_occupancies[1].tolist()), 
+                                'rdm1': listify(res.rdm1), 'rdm2': listify(res.rdm2)} for res in results])
+            iteration = len(result_history)
+            print(f"Iteration {iteration}")
+            for i, result in enumerate(results):
+                print(f"\tSubsample {i}")
+                print(f"\t\tEnergy: {result.energy + nuclear_repulsion_energy}")
+                print(
+                    f"\t\tSubspace dimension: {np.prod(result.sci_state.amplitudes.shape)}"
+                )
+    
+        bit_array = BitArray.from_bool_array(bitstring_matrix_full)
+        # import math
+        def occvec_to_bitstring(occvec):
+            """
+            Convert a 0/1 occupancy vector (length = norb) to a single integer bitstring.
+            Bit i (1<<i) corresponds to orbital i (LSB = orbital 0).
+            """
+            bits = 0
+            for i, occ in enumerate(occvec):
+                if occ:
+                    bits |= 1 << i
+            return bits
+        
+        # build occupancy vectors as you already do
+        VacA = np.zeros(num_orbitals, dtype=int)
+        VacA[-num_elec_a:] = 1
+        VacB = np.zeros(num_orbitals, dtype=int)
+        VacB[-num_elec_b:] = 1
+        
+        # convert to integer CI strings (each as a 1-element array/list)
+        VacA_bits = np.array([occvec_to_bitstring(VacA)], dtype=np.int64)
+        VacB_bits = np.array([occvec_to_bitstring(VacB)], dtype=np.int64)
+        
+        # Or use plain Python lists (the function accepts list[int] too)
+        VacA_list = [occvec_to_bitstring(VacA)]
+        VacB_list = [occvec_to_bitstring(VacB)]
+        
+        # then call
+        result = diagonalize_fermionic_hamiltonian(
+            hcore,
+            eri,
+            bit_array,
+            samples_per_batch=params['samples'],
+            norb=num_orbitals,
+            nelec=(num_elec_a, num_elec_b),
+            num_batches=params['batches'],
+            energy_tol=energy_tol,
+            occupancies_tol=occupancies_tol,
+            max_iterations=params['iterations'],
+            sci_solver=sci_solver,
+            symmetrize_spin=symmetrize_spin,
+            carryover_threshold=carryover_threshold,
+            callback=callback,
+            initial_occupancies=(VacA, VacB),  # <- now integers, not 0/1 arrays
+            seed=12345,
+        )
+    
+        subspace_dimension = 0
+        for item in result_history:
+            for i, res in enumerate(item):
+                temp_dimn = np.prod(np.array(res['sci_state']['amplitudes']).shape)
+                if temp_dimn > subspace_dimension:
+                    subspace_dimension = temp_dimn
+                    
+    
+        # Now we must save these results
+        db = Write_SQL()
+        db.connect(self.db_path)
+        
+        pid = db.writeresultprocessed(jobid, 
+                                      params['iterations'],
+                                      params['batches'], 
+                                      params['samples'], 
+                                      params['davidson'],
+                                      subspace_dimension)
+        
+        db.commit()
+        db.disconnect()
+        
+        # Save final results
+        try:
+            with open(f'./results/results/{pid}_result.json', "w") as file:
+                final_result = {'counts' : counts,
+                        'results': result_history}
+                
+                json.dump(final_result, file)
+        except Exception as e:
+            print(f"ERROR WRITING TO JSON FILE: {e}")
+            print("Returning pid, counts, results")
+            return False
+            return pid, counts, result
+        return pid, result.energy + nuclear_repulsion_energy        
 
 
     def post_process(self, jobid, params,distributed=False, num_jobs=1):
