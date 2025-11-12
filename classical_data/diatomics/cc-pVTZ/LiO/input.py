@@ -20,7 +20,7 @@ t0 = time.time()
 # Build molecule
 mol = gto.Mole()
 mol.build(
-    atom='/home/ubuntu/distributed_LUCJ/experiments/molecules/diatomics/LiO.xyz',
+    atom='/Users/grierjones/distributed_LUCJ/experiments/molecules/diatomics/LiO.xyz',
     basis='cc-pVTZ',
     symmetry='c2v',
     spin=1,
@@ -34,13 +34,13 @@ UHF_energy = UHF.run().e_tot
 ccsd = cc.UCCSD(UHF, frozen=2)
 CCSD_energy = ccsd.run().e_tot  
 
-NOrb = len(range(2, 10))
-NElec = int(np.sum(UHF.mo_occ.T[range(2, 10)].T))
+NOrb = len(range(2, 8))
+NElec = int(np.sum(UHF.mo_occ.T[range(2, 8)].T))
 
 # CASCI
 
 print(f"CAS({NElec},{NOrb})")
-    
+
 try:
     cas = mcscf.CASCI(UHF, NOrb, NElec)
     CASCI_energy = cas.run().e_tot
