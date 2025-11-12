@@ -293,6 +293,7 @@ for row in dfDiatomics.itertuples(index=False):
     print(BasisPath)
     print(StructurePath)
     print(PathFile)
+    print(active_space)
     if os.path.exists(BasisPath) == False:
         os.mkdir(BasisPath)
 

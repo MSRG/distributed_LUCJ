@@ -34,8 +34,8 @@ RHF_energy = RHF.run().e_tot
 ccsd = cc.CCSD(RHF, frozen=1)
 CCSD_energy = ccsd.run().e_tot  
 
-NOrb = len(range(1, 5))
-NElec = int(sum(RHF.mo_occ[range(1, 5)]))
+NOrb = len(range(1, 6))
+NElec = int(sum(RHF.mo_occ[range(1, 6)]))
 
 # CASCI
 

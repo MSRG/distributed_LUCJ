@@ -34,8 +34,8 @@ UHF_energy = UHF.run().e_tot
 ccsd = cc.UCCSD(UHF, frozen=2)
 CCSD_energy = ccsd.run().e_tot  
 
-NOrb = len(range(2, 8))
-NElec = int(np.sum(UHF.mo_occ.T[range(2, 8)].T))
+NOrb = len(range(2, 10))
+NElec = int(np.sum(UHF.mo_occ.T[range(2, 10)].T))
 
 # CASCI
 
