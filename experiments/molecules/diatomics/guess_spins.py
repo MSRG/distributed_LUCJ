@@ -32,7 +32,7 @@ for xyz_file in glob("*xyz"):
             geom = psi4.geometry(geom_str)
             scf_e, scf_wfn = psi4.energy('scf/sto-3g', return_wfn=True)
             n_frozen = scf_wfn.nfrzc()
-            num_orbitals = scf_wfn.nmo()-n_frozen
+            num_orbitals = scf_wfn.nmo()
             n_electrons = (scf_wfn.nalpha()+scf_wfn.nbeta()) - 2*n_frozen
             unpaired = scf_wfn.nalpha()-scf_wfn.nbeta()
             
