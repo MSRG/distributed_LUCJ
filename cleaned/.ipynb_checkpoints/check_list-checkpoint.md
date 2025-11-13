@@ -1,0 +1,53 @@
+# GMJ to-do
+- [ ] generallucj.py
+    - [ ] Remove database dependencies
+    - [ ] Add new, incremental options, similar to our DDLUCJ code
+        - The ideal workflow would send a job up, retrieve  
+        - [ ] Define what we want to save
+            - [ ] Counts
+            - [ ] SQD coefficients
+            - [ ] Circuit depths
+            - [ ] JobIDs
+            - [ ] Energies
+        - [ ] Define how we want to save it
+    - [ ] class LUCJ:
+        - [ ] def __init__
+            - Removed shot-scaling keyword, if it's distributed, we're using shot-scaling. Othwerise, we aren't.
+            - Removed unimplemented features, such as fractional gates and basis_gates.
+            - Removed open_shell flag since we can define this using the spin_sq (2S)
+        - [ ] def toJSON (keep [ ], delete [ ], or modify [ ]?)
+            - Not called elsewhere in `generallucj.py`...
+        - [ ] def quicksetup (keep [ ], delete [ ], or modify [ ]?)
+            - Not called elsewhere in `generallucj.py`...
+        - [ ] def getoverhead
+            - Not called elsewhere in `generallucj.py`...
+        - [x] def remove_global_phase
+        - [ ] def circuitsetup
+            - [x] HF (UHF [x]/RHF [x])
+            - [x] Define active space, frozen, active orbitals, active electrons
+            - [x] Run CASCI
+            - [x] Grab integrals
+            - [x] Initialize CCSD (RCCSD [x]/UCCSD [x])
+            - [ ] Create FCIDUMP file. (What other intermediates should we store from here?)
+        - [x] def heavy_hex_layout
+            - Removed in favor of the IBM Rust based code
+        - [x] def find_layout 
+            - Removed in favor of the IBM Rust based code
+        - [ ] def cutcircuit
+            - [ ] Add documentation
+            - [ ] Make sure we're storing the appropriate data here (come back)
+        - [ ] def transpile
+            - [ ] Make sure we're storing the appropriate data here (come back)
+        - [ ] def run_device
+            - [ ] Make sure we're storing the appropriate data here (come back)
+        - [ ] def getresults
+        - [ ] def _batch_helper
+        - [ ] def postprocess
+        - [ ] def setupjob
+        - [ ] def __call__
+
+Call sequence:
+- __init__: Initializes class parameters used throughout the run
+- circuitsetup: Runs classical initialization and produces quantum circuits (using the ffsim gate set)
+- transpile: Transpile circuits
+- run_device: 

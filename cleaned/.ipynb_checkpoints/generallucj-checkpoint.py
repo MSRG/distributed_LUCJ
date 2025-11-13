@@ -1,0 +1,755 @@
+import os
+import numpy as np
+import networkx as nx
+import pyscf
+import pyscf.cc
+import pyscf.mcscf
+from pyscf.tools import molden
+import ffsim
+import jax
+import matplotlib.pyplot as plt
+import json
+from joblib import Parallel, delayed
+from functools import partial
+
+from qiskit import QuantumCircuit, QuantumRegister
+from qiskit.primitives import StatevectorSampler, BitArray
+from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
+
+from qiskit_aer import AerSimulator
+
+from qiskit_addon_sqd.counts import counts_to_arrays
+from qiskit_addon_sqd.configuration_recovery import recover_configurations
+from qiskit_addon_sqd.fermion import solve_fermion
+from qiskit_addon_sqd.fermion import (
+    SCIResult,
+    diagonalize_fermionic_hamiltonian,
+    solve_sci_batch,
+)
+from qiskit_addon_sqd.subsampling import postselect_and_subsample
+
+from qiskit_ibm_runtime.fake_provider import FakeQuebec
+from qiskit_ibm_runtime import QiskitRuntimeService, Batch
+from qiskit_ibm_runtime import SamplerV2 as Sampler
+
+from qiskit_addon_cutting.automated_cut_finding import (
+    find_cuts,
+    OptimizationParameters,
+    DeviceConstraints,
+)
+from ibm_layout_finder import get_zigzag_physical_layout
+
+from qiskit.converters import circuit_to_dag, dag_to_circuit
+
+from qiskit_addon_cutting import partition_problem, generate_cutting_experiments, reconstruct_expectation_values
+
+from qiskit.quantum_info import SparsePauliOp
+
+class LUCJ:
+    def __init__(self, 
+                 structure, 
+                 basisset,
+                 sym, 
+                 n_froz = 0, 
+                 active_space=None, 
+                 n_electrons = None, 
+                 n_orbitals=None, 
+                 spin_sq = 0, 
+                 charge=0, 
+                 pattern = 'heavyhex', 
+                 layers = 1, 
+                 save_molden = False, 
+                 device = 'statevector',
+                 shots = 10_000, 
+                 optimization_level = 3, 
+                 channel='ibm_quantum',
+                 instance='ibm-q/open/main',
+                 # basis_gates = 'real', # GMJ removed as it's not implemented
+                 distributed=False, 
+                 backend_name='default',
+                 verbose=False):
+                 # shot_scaling=True
+                 # fractional_gates=False):# GMJ removed as it's not implemented
+        
+        """
+        Initialize PySCF, ffsim, and Qiskit parameters
+        
+        Parameters
+        ----------
+        structure: str/list/array
+            If type(structure)==str, this should be a path, but if it is a list or an array make it the xyz coords.
+            
+        basisset: str
+            Basis set
+            
+        sym: str
+            Point group
+    
+        n_froz: int
+            Number of frozen orbitals
+    
+        active_space: list (default = None)
+            Index of MOs in the active space. Default is the number of frozen orbitals to the total number of MOs
+            
+        open_shell: bool (default = False)
+            Open-shell or closed-shell. Default is closed-shell.
+            
+        spin_sq: int (default = 0)
+            Number of unpaired electrons 2S, default 2S=0, i.e. S=0
+    
+        charge: int (default = 0)
+            Charge of the molecular system
+            
+        pattern: str/int (default = 'heavyhex')
+            Pattern of the qubit layout. Options: 'heavyhex', 'alltoall', custom integer referring to the number of interaction terms
+    
+        layers: int (default = 1)
+            Number of repeats of the LUCJ ansatz on the circuit
+    
+        save_molden: bool
+            Save Molden file
+
+        device: str (default = statevector)
+            Choose statevector, fake, otherwise it's the real device
+
+        shots: int (default = 10_000)
+            Number of shots on the real or fake device
+
+        optimization_level: int (default = 3)
+            Optimization level passed to transpiler
+
+        channel: str (default = 'ibm_quantum')
+            Channel for qiskit-runtime
+
+        instance: str (default = 'ibm-q/open/main')
+
+        distributed: bool (default = False)
+            Use distributed LUCJ
+        """
+                 
+
+        # PySCF arguments
+        self.structure=structure
+        self.basisset=basisset
+        self.sym=sym
+        self.n_froz=n_froz
+        self.active_space = active_space
+        self.n_electrons=n_electrons
+        self.num_orbitals=n_orbitals
+        self.spin_sq=spin_sq
+        self.charge=charge
+        self.save_molden=save_molden
+          
+        if self.spin_sq==0:
+            self.open_shell=False
+        else:
+            self.open_shell=True
+        
+        # ffsim arguments
+        self.pattern=pattern
+        self.layers=layers
+
+        # qiskit arguments
+        self.device=device
+        self.shots=shots
+        self.optimization_level=optimization_level
+        self.channel=channel
+        self.instance=instance
+        self.distributed=distributed
+        self.verbose = verbose
+        if self.distributed:
+            self.shot_scaling = True
+        else:
+            self.shot_scaling = False
+            
+        self.backend_name = backend_name
+
+    def toJSON(self): 
+        return {
+            'structure': self.structure,
+            'basisset': self.basisset,
+            'sym': self.sym,
+            'n_froz': int(self.n_froz),
+            'n_electrons': int(self.n_electrons),
+            'n_orbitals': int(self.num_orbitals),
+            'active_space': list(self.active_space),
+            'open_shell': bool(self.open_shell),
+            'spin_sq': int(self.spin_sq),
+            'charge': int(self.charge),
+            'save_molden': bool(self.save_molden),
+            'pattern': self.pattern,
+            'layers': int(self.layers),
+            'device': self.device,
+            'shots': int(self.shots),
+            'optimization_level': int(self.optimization_level),
+            'channel': self.channel,
+            'instance': self.instance,
+            'distributed': bool(self.distributed),
+            'num_elec_a': int(self.num_elec_a),
+            'num_elec_b': int(self.num_elec_b),
+        }
+    
+    def quicksetup(self, args):
+        for key, value in args:
+            self[key] = value
+
+    def getoverhead(self):
+        try:
+            return {'overhead': self.overhead, 'cut_coefficients': self.coefficients}
+        except:
+            if self.distributed:
+                print("No overhead found. Please call .circuitsetup().")
+            else:
+                print("No overhead found. Only available for distributed circuits.")
+    
+    def remove_global_phase(self,circuit: QuantumCircuit):
+        '''
+        Remove the global phase from the newest version of ffsim
+
+        parameters
+        ----------
+        circuit: QuantumCircuit
+
+        returns
+        -------
+        new_circuit: QuantumCircuit
+        
+        '''
+        dag = circuit_to_dag(circuit)
+        dag.remove_all_ops_named("global_phase")
+        new_circuit = dag_to_circuit(dag)
+        return new_circuit
+    
+    def circuitsetup(self):
+        """
+        Set the HF and LUCJ Qiskit circuits up
+
+        parameters
+        ----------
+        self.self.verbose: bool
+            Print options True/False (default = False)
+        
+        returns
+        -------
+        circuit: QuantumCircuit
+            Returns the HF+LUCJ Qiskit circuit 
+            
+        """
+    
+        # Build molecule
+        if self.verbose:
+            print("Building molecule")        
+        mol = pyscf.gto.Mole()
+        mol.build(
+            atom=self.structure,
+            basis=self.basisset,
+            symmetry=self.sym,
+            spin=self.spin_sq,
+            charge=self.charge
+        )
+        
+        # Run Hartree-Fock
+        if self.verbose:
+            print("Running Hartree-Fock")
+            
+        if self.open_shell:
+            scf = pyscf.scf.UHF(mol).run()
+        else:
+            scf = pyscf.scf.RHF(mol).run()
+        
+        # Number of frozen orbitals
+        n_frozen = self.n_froz    
+            
+        # Determine number of orbitals
+        if self.num_orbitals is not None:
+            num_orbitals = self.num_orbitals
+        elif self.active_space is not None:
+            num_orbitals = len(self.active_space)
+        else:
+            num_orbitals = mol.nao_nr() - n_frozen
+        
+        # Determine number of electrons
+        if self.n_electrons is not None:
+            n_electrons = self.n_electrons
+        elif self.active_space is not None:
+            active_space = self.active_space
+            mo_occ = scf.mo_occ
+            if self.open_shell:
+                n_electrons = int(sum(mo_occ[0][active_space]) + sum(mo_occ[1][active_space]))
+            else:
+                n_electrons = int(sum(mo_occ[active_space]))
+        else:
+            n_electrons = mol.tot_electrons() - 2 * n_frozen
+
+        # Save the orbitals to file
+        if self.verbose:
+            print("Saving orbitals to a molden file")
+        if self.save_molden:
+            with open(f"{os.path.basename(self.structure).replace('.xyz','')}.molden", 'w') as f1:
+                molden.header(mol, f1)
+                molden.orbital_coeff(mol, f1, scf.mo_coeff, ene=scf.mo_energy, occ=scf.mo_occ)
+
+        # Determine the number of alpha and beta electrons
+        num_elec_a = (n_electrons + mol.spin) // 2
+        num_elec_b = (n_electrons - mol.spin) // 2
+
+        self.num_orbitals = num_orbitals
+        self.n_electrons = n_electrons
+        self.num_elec_a = num_elec_a
+        self.num_elec_b = num_elec_b
+
+        # Get CAS information
+        if self.verbose:
+            print("Getting CAS information (from CASCI)")
+            print(f"CAS({num_elec_a+num_elec_b},{num_orbitals})\nalpha={num_elec_a}\nbeta={num_elec_b}")
+
+        # Use CASCI code to create the one- and two-electron integrals
+        # We also grab the nuclear repulsion energy here
+        cas = pyscf.mcscf.CASCI(scf, num_orbitals, n_electrons)
+        
+        if active_space is None:
+            active_space = list(range(cas.ncore,cas.ncore+cas.ncas))
+            self.active_space = active_space
+        else:
+            active_space = self.active_space
+            
+        mo = cas.sort_mo(active_space, base=0)
+        self.hcore, self.nuclear_repulsion_energy = cas.get_h1cas(mo)
+        self.eri = pyscf.ao2mo.restore(1, cas.get_h2cas(mo), num_orbitals)        
+
+        # GMJ 11/13/25 Add FCIDUMP options for to make postprocess more efficient
+        # if self.verbose:
+        #     print("Dumping FCIDUMP in this directory, be careful!")    
+            
+        # pyscf.tools.fcidump.from_mcscf(cas, "FCIDUMP")    
+
+        
+        # Get CCSD t2 amplitudes for initializing the ansatz
+        if self.verbose:
+            print("Getting t2 amplitudes (CCSD)")
+        if self.open_shell:
+            try:
+                ccsd = pyscf.cc.UCCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).run()
+            except np.linalg.LinAlgError:
+                print("DIIS failed, retrying with DIIS disabled.")
+                ccsd = pyscf.cc.UCCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).set(diis=False).run()                    
+        else:
+            try:
+                ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).run()
+            except np.linalg.LinAlgError:
+                print("DIIS failed, retrying with DIIS disabled.")
+                ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).set(diis=False).run()
+
+                
+        # P.S. for reproducibility you can easily regenerate the amplitudes using the FCIDUMP data...
+        t1 = ccsd.t1
+        t2 = ccsd.t2
+        
+        # Set ffsim parameters
+        if self.verbose:
+            print("Setting ffsim parameters")
+            
+        n_reps = self.layers 
+        alpha_alpha_indices = [(p, p + 1) for p in range(num_orbitals - 1)]
+    
+        if self.pattern=='heavyhex':
+            # Heavy-hex interaction
+            alpha_beta_indices = [(p, p) for p in range(0, num_orbitals, 4)]
+            
+        elif self.pattern=='alltoall':
+            # Local operations interation
+            alpha_beta_indices = [(p, p) for p in range(0, num_orbitals)]
+            
+        else:
+            # Custom
+            alpha_beta_indices = [(p, p) for p in range(0, num_orbitals, self.pattern)]
+        
+        if self.verbose:
+            print("Running ffsim")
+        if self.open_shell:
+            beta_beta_indices = [(p, p + 1) for p in range(num_orbitals - 2)]
+            ucj_op = ffsim.UCJOpSpinUnbalanced.from_t_amplitudes(
+                t2=t2,
+                t1=t1,
+                n_reps=n_reps,
+                interaction_pairs=(alpha_alpha_indices, alpha_beta_indices, beta_beta_indices),
+            )
+            
+        else:
+            ucj_op = ffsim.UCJOpSpinBalanced.from_t_amplitudes(
+                t2=t2,
+                t1=t1,
+                n_reps=n_reps,
+                interaction_pairs=(alpha_alpha_indices, alpha_beta_indices),
+            )
+            
+        # create an empty quantum circuit
+        if self.verbose:
+            print("Creating empty circuit")
+        qubits = QuantumRegister(2 * num_orbitals, name="q")
+        circuit = QuantumCircuit(qubits)
+        
+        # prepare Hartree-Fock state as the reference state and append it to the quantum circuit
+        if self.verbose:
+            print("Preparing HF reference state")
+        nelec = (num_elec_a, num_elec_b)            
+        circuit.append(ffsim.qiskit.PrepareHartreeFockJW(num_orbitals, nelec), qubits)
+        
+        # apply the UCJ operator to the reference state
+        if self.verbose:
+            print("Applying UCJ operator")
+        if self.open_shell:
+            circuit.append(ffsim.qiskit.UCJOpSpinUnbalancedJW(ucj_op), qubits)
+        else:
+            circuit.append(ffsim.qiskit.UCJOpSpinBalancedJW(ucj_op), qubits)
+        
+        if self.distributed:
+            if self.verbose:
+                print("Cutting circuit")
+            # Cut circuit
+            subexperiments = self.cutcircuit(circuit)
+            self.num_qubits_alpha = subexperiments[0][0].num_qubits
+            self.num_qubits_beta = subexperiments[1][0].num_qubits
+            self.num_qubits = self.num_qubits_alpha + self.num_qubits_beta
+            if self.verbose:
+                print("Circuit setup complete")
+            return subexperiments
+        
+        circuit.measure_all()            
+        self.num_qubits = circuit.num_qubits
+        if self.verbose:
+            print("Circuit setup complete")
+
+        
+        return circuit
+
+  
+    
+    def cutcircuit(self, circuit):
+        # Specify settings for the cut-finding optimizer
+        if self.verbose:
+            print("Specifying optimization settings")
+        optimization_settings = OptimizationParameters(seed=111)
+
+        # Specify the size of the QPUs available
+        if self.verbose:
+            print("Specifying QPU size")
+        
+        device_constraints = DeviceConstraints(qubits_per_subcircuit=self.num_orbitals)
+
+        # Remove global phase (RGP) from new version of qiskit
+        if self.verbose:
+            print("Removing global phase")
+        
+        CircuitRGP = self.remove_global_phase(circuit.decompose(reps=2))
+        
+        if self.verbose:
+            print("Finding cuts")
+        cut_circuit, metadata = find_cuts(CircuitRGP, optimization_settings, device_constraints)
+        
+        # observable.paulis needs to be measure_all() aka classical bits, not Paulis... 
+        # qc_w_ancilla = cut_wires(cut_circuit)
+        observable = SparsePauliOp(['Z'*2*self.num_orbitals])
+
+        # if self.verbose:
+        #     print("Expanding observables")
+        # observables_expanded = expand_observables(observable.paulis, cut_circuit, qc_w_ancilla)
+
+        if self.verbose:
+            print("Partitioning")
+        # partitioned_problem = partition_problem(
+        #     circuit=qc_w_ancilla, observables=observables_expanded
+        # )
+
+        partitioned_problem = partition_problem(circuit=cut_circuit,
+                                                observables=observable.paulis)        
+        subcircuits = partitioned_problem.subcircuits
+        subobservables = partitioned_problem.subobservables
+        
+        if self.verbose:
+            print("Generating cutting experiments")
+        subexperiments, coefficients = generate_cutting_experiments(
+            circuits=subcircuits, observables=subobservables, num_samples=1_000
+        )
+        
+        overhead = metadata['sampling_overhead']
+        self.cuts = metadata['cuts']
+        self.lowest_cost = metadata['minimum_reached']
+        
+        if self.verbose:
+            print(f"Sampling overhead: {overhead}")
+            
+            for c in subobservables.keys():
+                print(f"Subobservables: {subobservables[c]}")
+                subcircuits[c].draw('mpl')
+
+        if self.shot_scaling:
+            self.shots = int((self.shots*overhead)/len(subcircuits))
+        self.coefficients = coefficients
+        self.overhead = overhead
+        return subexperiments
+
+    def transpile(self, circuit):
+        '''
+        Transpile circuit to backend
+
+        parameters
+        ----------
+        circuit: qiskit.circuit.quantumcircuit.QuantumCircuit
+            Qiskit quantum circuit
+
+        returns
+        -------
+        isa_circuit: qiskit.circuit.quantumcircuit.QuantumCircuit
+            Qiskit quantum circuit transpiled to backend
+        '''
+        # Set the device backend
+        if self.verbose:
+            print("Setting backend")
+        if self.device == 'statevector':
+            print('Statevector Backend')
+            self.backend_name = 'statevector'
+            return circuit    
+        
+        elif self.device == 'fake':
+            print('Fake (ibm_quebec) Backend')
+            backend = FakeQuebec()
+            backend = AerSimulator.from_backend(backend)
+            self.backend_name = 'fake'
+            self.backend = backend
+            
+        else:
+            service = QiskitRuntimeService(channel = self.channel, instance=self.instance)
+            
+            if self.device == 'real' and self.backend_name == 'default':
+                #print('Default Backend')
+                
+                backend = service.least_busy(operational=True, 
+                                             simulator=False, 
+                                             min_num_qubits=127)
+                self.backend = backend
+                self.backend_name = backend.name
+                
+                print(f'Default ({self.backend_name}) Backend')
+                
+            else:
+                service = QiskitRuntimeService(channel = self.channel, instance=self.instance)
+                try:
+                    backend = service.backend(self.backend_name)
+                    self.backend = backend
+                    self.backend_name = backend.name
+                    
+                    print(f'Specific ({self.backend_name}) Backend')
+                    
+                except Exception as e:
+                   print(f'Invalid Backend: {self.backend_name}')
+                   return False
+        
+  
+        if self.verbose:
+            print("Transpiling")
+            
+        if self.distributed:
+            # Transpile
+            if self.verbose:
+                print("Generating preset pass managers") 
+            a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=None)
+            b_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=None)
+
+            if self.verbose:
+                print("Running qiskit.PRE_INIT")
+            a_pass_manager.pre_init = ffsim.qiskit.PRE_INIT
+            b_pass_manager.pre_init = ffsim.qiskit.PRE_INIT
+
+            pass_managers = {0:a_pass_manager,1:b_pass_manager}
+
+            if self.verbose:
+                print("Defining subexperiments")
+                isa_subexperiments = {}
+                def callback_fn():
+                    print("Pass complete")
+                for label, partition_subexpts in circuit.items():
+                    print(f"Running {label} with {len(partition_subexpts)} circuits")
+                    isa_subexperiments[label] = pass_managers[label].run(partition_subexpts, callback=callback_fn)
+            else:
+                
+                isa_subexperiments = {label: pass_managers[label].run(partition_subexpts)
+                    for label, partition_subexpts in circuit.items()
+                }
+
+            if self.verbose:
+                print("Returning subexperiments")
+            return isa_subexperiments
+        
+        else:
+            if self.verbose:
+                print("Finding layout")
+            
+            # GMJ 10/28/25: implement ibm's version
+            initial_layout, _ = get_zigzag_physical_layout(self.num_orbitals, backend=self.backend)
+            # Transpile
+            pass_manager = generate_preset_pass_manager(backend=self.backend, 
+                                                        optimization_level=self.optimization_level,
+                                                        initial_layout=initial_layout)
+            # with PRE_INIT passes
+            # We will use the circuit generated by this pass manager for hardware execution
+            pass_manager.pre_init = ffsim.qiskit.PRE_INIT
+            isa_circuit = pass_manager.run(circuit)
+            # print(f"Gate counts (w/ pre-init passes): {isa_circuit.count_ops()}")
+            if self.verbose:
+                print("Returning subexperiments")
+                from qiskit.visualization import plot_coupling_map, plot_circuit_layout
+                plot_circuit_layout(isa_circuit, backend,'physical')
+                plt.tight_layout()
+                plt.savefig("test_couplingmap.png",dpi=300,bbox_inches='tight')
+                plt.show()     
+                
+            return isa_circuit
+
+    def run_device(self, circuit):
+        if self.distributed:
+            if self.device == 'statevector':
+                sampler = StatevectorSampler(default_shots=self.shots, seed=42)
+                jobs = {
+                    label: sampler.run(subsystem_subexpts, shots=self.shots)
+                    for label, subsystem_subexpts in circuit.items()
+                }
+
+            else:
+                
+                with Batch(backend=self.backend) as batch:
+                    sampler = Sampler(mode=batch)
+                    jobs = {
+                        label: sampler.run(subsystem_subexpts, shots=self.shots)
+                        for label, subsystem_subexpts in circuit.items()
+                    }
+            return jobs
+        else:
+            if self.device == 'statevector':
+                # Initialize ffsim Sampler
+                # Statevector
+                sampler = ffsim.qiskit.FfsimSampler(default_shots=self.shots, seed=42)
+                # Form PUB, submit job, retrieve job result, and extract first (and only) PUB result
+                job = sampler.run([circuit])
+                
+            else:
+                sampler = Sampler(mode=self.backend)
+                job = sampler.run([circuit],shots=self.shots)#,shots=200_000)
+            return job
+
+    def getresults(self, jobs):
+        if self.distributed:
+            # Retrieve results
+            results = {label: job.result() for label, job in jobs.items()}
+
+            a_res = results[0]
+            b_res = results[1]
+        
+            counts = []
+            for a,b in zip(a_res,b_res):
+                a_count = a.data['observable_measurements'].get_counts()
+                b_count = b.data['observable_measurements'].get_counts()
+
+                ab_count = {bk+ak:(av+bv)//2 for (ak,av),(bk,bv) in zip(a_count.items(),b_count.items())}
+                counts.append(ab_count)
+        else:
+            primitive_result = jobs.result()
+            pub_result = primitive_result[0]
+            counts = pub_result.data.meas.get_counts()
+        return counts
+    
+    def _batch_helper(self, batches, max_davidson_cycles, j):
+        energy_sci, coeffs_sci, avg_occs, spin = solve_fermion(
+            batches[j],
+            self.hcore,
+            self.eri,
+            open_shell=self.open_shell,
+            spin_sq=self.spin_sq,
+            max_davidson=max_davidson_cycles,
+        )
+        energy_sci += self.nuclear_repulsion_energy
+
+        return energy_sci, spin, avg_occs, coeffs_sci
+
+    def postprocess(self, counts, iterations, n_batches, samples_per_batch, max_davidson_cycles, num_jobs=1):
+        if self.distributed:
+            bit_prob_full = []
+            for i in counts:
+                bit_prob_full.append(counts_to_arrays(i))
+            bitstring_matrix_full, probs_arr_full = bit_prob_full[0]
+        else:
+            bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts)
+
+        rng = np.random.default_rng(12345)
+        jax.config.update("jax_enable_x64", True)
+
+        # tell JAX we are using CPU
+        jax.config.update('jax_platform_name', 'gpu')
+        # configure jax to use 64 bit mode        
+        # SQD options
+        energy_tol = 1e-3
+        occupancies_tol = 1e-3
+
+        # Eigenstate solver options
+        # TODO: Double check this
+        symmetrize_spin = not self.open_shell
+        carryover_threshold = 1e-4
+
+        # Pass options to the built-in eigensolver. If you just want to use the defaults,
+        # you can omit this step, in which case you would not specify the sci_solver argument
+        # in the call to diagonalize_fermionic_hamiltonian below.
+        # TODO: Make sure mpi_opts are fine
+        sci_solver = partial(solve_sci_batch, spin_sq=0.0)
+
+        # List to capture intermediate results
+        result_history = []
+
+        def callback(results: list[SCIResult]):
+            result_history.append(results)
+            iteration = len(result_history)
+            print(f"Iteration {iteration}")
+            for i, result in enumerate(results):
+                print(f"\tSubsample {i}")
+                print(f"\t\tEnergy: {result.energy + self.nuclear_repulsion_energy}")
+                print(
+                    f"\t\tSubspace dimension: {np.prod(result.sci_state.amplitudes.shape)}"
+                )
+
+        bit_array = BitArray.from_bool_array(bitstring_matrix_full)
+
+        result = diagonalize_fermionic_hamiltonian(
+            self.hcore,
+            self.eri,
+            bit_array,
+            samples_per_batch=samples_per_batch,
+            norb=self.num_orbitals,
+            nelec=(self.num_elec_a, self.num_elec_b), 
+            num_batches=n_batches,
+            energy_tol=energy_tol,
+            occupancies_tol=occupancies_tol,
+            max_iterations=iterations,
+            sci_solver=sci_solver,
+            symmetrize_spin=symmetrize_spin,
+            carryover_threshold=carryover_threshold,
+            callback=callback,
+            seed=12345,
+        )
+
+        return counts, result
+
+    def setupjob(self, circuit=None):
+        if circuit is None:
+            circuit = self.circuitsetup()
+        if not self.distributed:
+            circuit.measure_all()
+        isa_circuit = self.transpile(circuit)
+        job = self.run_device(isa_circuit)
+        return job
+
+    def __call__(self, iterations, n_batches, samples_per_batch, max_davidson_cycles, num_jobs=1):
+        # W/o LO use .measure_all()
+        job = self.setupjob()
+        counts = self.getresults(job)
+
+        # Convert counts into bitstring and probability arrays
+        return self.postprocess(counts, iterations, n_batches, samples_per_batch, max_davidson_cycles, num_jobs)
