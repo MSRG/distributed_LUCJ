@@ -64,12 +64,12 @@ class LUCJ:
                  optimization_level = 3, 
                  channel='ibm_quantum',
                  instance='ibm-q/open/main',
-                 # basis_gates = 'real', # GMJ removed as it's not implemented
+                 # basis_gates = 'real', # GMJ 11/14/25: removed as it's not implemented
                  distributed=False, 
                  backend_name='default',
                  verbose=False):
                  # shot_scaling=True
-                 # fractional_gates=False):# GMJ removed as it's not implemented
+                 # fractional_gates=False):# GMJ 11/14/25:removed as it's not implemented
         
         """
         Initialize PySCF, ffsim, and Qiskit parameters
