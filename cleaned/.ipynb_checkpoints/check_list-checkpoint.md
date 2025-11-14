@@ -11,43 +11,87 @@
             - [ ] Energies
         - [ ] Define how we want to save it
     - [ ] class LUCJ:
-        - [ ] def __init__
+        - [ ] def __init__ 
             - Removed shot-scaling keyword, if it's distributed, we're using shot-scaling. Othwerise, we aren't.
             - Removed unimplemented features, such as fractional gates and basis_gates.
             - Removed open_shell flag since we can define this using the spin_sq (2S)
-        - [ ] def toJSON (keep [ ], delete [ ], or modify [ ]?)
+        - [x] def toJSON (keep [ ], delete [x], or modify [ ]?)
+            - Not called elsewhere in `generallucj.py`... 
+        - [x] def quicksetup (keep [ ], delete [x], or modify [ ]?)
             - Not called elsewhere in `generallucj.py`...
-        - [ ] def quicksetup (keep [ ], delete [ ], or modify [ ]?)
-            - Not called elsewhere in `generallucj.py`...
-        - [ ] def getoverhead
+        - [x] def getoverhead (keep [ ], delete [x], or modify [ ]?)
             - Not called elsewhere in `generallucj.py`...
         - [x] def remove_global_phase
-        - [ ] def circuitsetup
-            - [x] HF (UHF [x]/RHF [x])
-            - [x] Define active space, frozen, active orbitals, active electrons
-            - [x] Run CASCI
-            - [x] Grab integrals
-            - [x] Initialize CCSD (RCCSD [x]/UCCSD [x])
-            - [ ] Create FCIDUMP file. (What other intermediates should we store from here?)
+        - [ ] def circuitsetup -> split into Initialize (electronic structure) and Circuit (circuit generation)
+            - [x] def Initialize
+                - [x] HF (UHF [x]/RHF [x])
+                - [x] Define active space, frozen, active orbitals, active electrons
+                - [x] Run CASCI
+                - [x] Grab integrals
+                - [x] Initialize CCSD (RCCSD [x]/UCCSD [x])
+                - [x] Create FCIDUMP file. (What other intermediates should we store from here?)
+            - [ ] def Circuit
+                - [x] Spin-balanced LUCJ
+                - [x] Spin-unbalanced LUCJ
+                - [x] calls cutcircuit
         - [x] def heavy_hex_layout
             - Removed in favor of the IBM Rust based code
         - [x] def find_layout 
             - Removed in favor of the IBM Rust based code
         - [ ] def cutcircuit
             - [ ] Add documentation
-            - [ ] Make sure we're storing the appropriate data here (come back)
+            - [ ] Make sure we're storing the appropriate data here:
+                - [ ] Coefficients
+                - [ ] Lowest cost found
+                - [ ] Number of cuts
+                - [ ] Sampling overhead (also used for shot scaling)
         - [ ] def transpile
-            - [ ] Make sure we're storing the appropriate data here (come back)
+            - [ ] Statevector
+            - [ ] Fake
+            - [ ] Real
+            - [ ] Make sure we're storing the appropriate data here
+                - [ ] Two-qubit depth
+                - [ ] Two-qubit gate count
+                - [ ] Circuit depth
         - [ ] def run_device
-            - [ ] Make sure we're storing the appropriate data here (come back)
+            - [ ] Statevector
+            - [ ] Fake
+            - [ ] Real
+            - [ ] Make sure we're storing the appropriate data here
+                - [ ] job_ids (distributed should include both $\alpha$- and $\beta$-job_ids + the batch id/non-distributed just the job_id)
+                - [ ] Results data (counts)
         - [ ] def getresults
-        - [ ] def _batch_helper
+        - [x] def _batch_helper(keep [ ], delete [x], or modify [ ]?)
+            - Not called elsewhere in `generallucj.py`...
         - [ ] def postprocess
+            - Called by __call__
         - [ ] def setupjob
+            - Called by __call__
         - [ ] def __call__
+
+Data that we need stored somewhere for reproducibility:
+- Electronic structure data:
+    - [x] xyz path and structure names -> defined by user (in our case excel or csv files)
+    - [x] Spin state ($2S$ in the pyscf notation) -> defined by user (in our case excel or csv files)
+    - [x] Charge -> defined by user (in our case excel or csv files)
+    - [x] Active space -> defined by user (in our case excel or csv files)
+    - [x] One- and two-electron integrals -> can be generated on the fly or from FCIDUMP files 
+    - [x] Nuclear repulsion energy  -> can be generated on the fly or from FCIDUMP files 
+- Circuit data:
+    - General:
+        - [ ] Two-qubit depth
+        - [ ] Two-qubit gate count
+        - [ ] Circuit depth
+    - dLUCJ
+        - [ ] QPD coefficients
+        - [ ] Lowest cost found
+        - [ ] Number of cuts (where would be nice too)
+        - [ ] Sampling overhead
+
+- Results: 
 
 Call sequence:
 - __init__: Initializes class parameters used throughout the run
 - circuitsetup: Runs classical initialization and produces quantum circuits (using the ffsim gate set)
 - transpile: Transpile circuits
-- run_device: 
+- run_device: Run device on backend (statevector, fake, real)
