@@ -94,17 +94,20 @@ class LUCJ:
             Basis set
             
         sym: str
-            Point group
+            Molecular point group
     
         n_froz: int
             Number of frozen orbitals
     
         active_space: list (default = None)
             Index of MOs in the active space. Default is the number of frozen orbitals to the total number of MOs
+
+        n_electrons: int (default = None)
+            Number of electrons in the active space
             
-        open_shell: bool (default = False)
-            Open-shell or closed-shell. Default is closed-shell.
-            
+        n_orbitals: int (default = None)
+            Number of spatial orbitals in the active space
+                        
         spin_sq: int (default = 0)
             Number of unpaired electrons 2S, default 2S=0, i.e. S=0
     
@@ -112,7 +115,8 @@ class LUCJ:
             Charge of the molecular system
             
         pattern: str/int (default = 'heavyhex')
-            Pattern of the qubit layout. Options: 'heavyhex', 'alltoall', custom integer referring to the number of interaction terms
+            Pattern of the qubit layout. 
+            Options: 'heavyhex', 'alltoall', custom integer referring to the number of interaction terms
     
         layers: int (default = 1)
             Number of repeats of the LUCJ ansatz on the circuit
@@ -137,43 +141,40 @@ class LUCJ:
         distributed: bool (default = False)
             Use distributed LUCJ
 
-         energy_tol: float
+         energy_tol: float (default = 1e-08)
              Tolerance for the recovered energy 
-             (default = 1e-08)
-         
-         occupancies_tol:
+             
+         occupancies_tol: float (default = 1e-05)
              Tolerance for the occupation numbers
-             (default = 1e-05)
+             
+         max_iterations: int (default = 100)
+             Number of SQD iterations
+             
+         num_batches: int (default = 1)
+             Number of SQD batches
          
-         max_iterations: int
-             (default = 100)
+         samples_per_batch: int (default = 300)
+             Number of samples in SQD batch
          
-         num_batches: int
-             (default = 1)
+         symmetrize_spin: bool (default = True)
+             Use True for closed shell systems, else False
          
-         samples_per_batch: int
-             (default = 300)
+         carryover_threshold: float (default = 1e-4)
          
-         symmetrize_spin: bool
-             (default = True)
+         max_cycle: int (default = 200)
+             Related to the Davidson algorithm cycles
          
-         carryover_threshold: float
-             (default = 1e-4)
+         temp_dir: str (default = "./")
+             Dice plugin parameter
          
-         max_cycle: int
-             (default = 200)
+         clean_temp_dir: bool (default = False)
+             Dice plugin parameter
          
-         temp_dir: str
-             (default = "./")
+         n_jobs: int (default = None)    
+             Dice plugin parameter. This is used in `mpirun -np n_jobs`
          
-         clean_temp_dir: bool
-             (default = False)
-         
-         n_jobs: int
-             (default = None)    
-         
-         verbose: bool
-             (default = False)             
+         verbose: bool (default = False)             
+             Printing option
         """
                  
 
