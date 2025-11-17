@@ -16,6 +16,7 @@ lucj_counts="./H2_STO-3G_L1_LUCJ_ibm_quebec_counts.npz"
 dlucj_fcifile="./H2_STO-3G_L1_dLUCJ_FCIDUMP"
 dlucj_counts="./H2_STO-3G_L1_dLUCJ_ibm_quebec_counts.npz"
 
+passed = []
 for _, row in df.iloc[0:2].iterrows():
     rowdict = row.to_dict()
     name = str(rowdict['name'])
@@ -79,9 +80,11 @@ for _, row in df.iloc[0:2].iterrows():
                         test.append(0)
     if sum(test)==number_tests:
         print("All passed")
+        passed.append(True)
     else:
         print(f"{sum(test)} out of {number_tests} passed; debug")
-
+        passed.append(False)
+        
     print("Check user defined active space")
     initlucj = LUCJ(f"../experiments/molecules/hydrogen_chains/{name}.xyz", 
                     basis,
@@ -130,10 +133,14 @@ for _, row in df.iloc[0:2].iterrows():
                         test.append(1)
                     else:
                         test.append(0)
+                        
     if sum(test)==number_tests:
         print("All passed")
+        passed.append(True)
     else:
         print(f"{sum(test)} out of {number_tests} passed; debug")
+        passed.append(False)
+
 
 
     print("Check user defined active space (worst case)")
@@ -186,5 +193,9 @@ for _, row in df.iloc[0:2].iterrows():
                         test.append(0)
     if sum(test)==number_tests:
         print("All passed")
+        passed.append(True)
     else:
         print(f"{sum(test)} out of {number_tests} passed; debug")
+        passed.append(False)
+
+print(np.all(passed))

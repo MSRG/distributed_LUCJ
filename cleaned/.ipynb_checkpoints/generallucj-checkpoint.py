@@ -207,10 +207,10 @@ class LUCJ:
         
         if self.distributed:
             self.shot_scaling = True
-            self.general_name = f"{self.name}_{self.basisset}_L{self.layers}_dLUCJ"
+            self.general_name = f"{self.name}_{self.basisset}_L{self.layers}_{self.device}_dLUCJ"
         else:
             self.shot_scaling = False
-            self.general_name = f"{self.name}_{self.basisset}_L{self.layers}_LUCJ"
+            self.general_name = f"{self.name}_{self.basisset}_L{self.layers}_{self.device}_LUCJ"
             
         self.backend_name = backend_name
         
@@ -534,7 +534,7 @@ class LUCJ:
                 subcircuits[c].draw('mpl')
 
         if self.shot_scaling:
-            self.shots = int((self.shots*overhead)/len(subcircuits))
+            self.shots = int((self.shots*self.overhead)/len(subcircuits))
 
         return subexperiments
 
@@ -629,19 +629,28 @@ class LUCJ:
                            
             self.gatecounts_alpha = dict(isa_subexperiments[0][0].count_ops())
             self.gatecounts_beta = dict(isa_subexperiments[1][0].count_ops())
-            self.two_qubit_depth_alpha = isa_circuit[0][0].depth(lambda instr: len(instr.qubits)==2)
-            self.two_qubit_depth_beta = isa_circuit[1][0].depth(lambda instr: len(instr.qubits)==2)
-            self.two_qubit_depth = max(two_qubit_depth_alpha, two_qubit_depth_beta)
-            depth_alpha = isa_circuit[0][0].depth()
-            depth_beta = isa_circuit[1][0].depth()
-            self.depth = max(depth_alpha, depth_beta)
-            self.two_qubit_count_alpha = isa_circuit[0][0].num_nonlocal_gates()
-            self.two_qubit_count_beta = isa_circuit[1][0].num_nonlocal_gates()
-            self.two_qubit_count = two_qubit_count_alpha + two_qubit_count_beta            
-            self.gatecounts = self._combine_dicts(gatecounts_alpha, gatecounts_beta)
             
-            with open(f'{self.general_name}_meta.json', 'w') as file:
-                json.dump({'coefficients': self.coefficients,
+            self.two_qubit_depth_alpha = isa_subexperiments[0][0].depth(lambda instr: len(instr.qubits)==2)
+            self.two_qubit_depth_beta = isa_subexperiments[1][0].depth(lambda instr: len(instr.qubits)==2)
+            
+            self.two_qubit_depth = max(self.two_qubit_depth_alpha, self.two_qubit_depth_beta)
+            
+            depth_alpha = isa_subexperiments[0][0].depth()
+            depth_beta = isa_subexperiments[1][0].depth()
+            self.depth = max(depth_alpha, depth_beta)
+            self.two_qubit_count_alpha = isa_subexperiments[0][0].num_nonlocal_gates()
+            self.two_qubit_count_beta = isa_subexperiments[1][0].num_nonlocal_gates()
+            self.two_qubit_count = self.two_qubit_count_alpha + self.two_qubit_count_beta            
+            self.gatecounts = self._combine_dicts(self.gatecounts_alpha, self.gatecounts_beta)
+
+            coefficients = list[tuple[float]](self.coefficients)
+            
+            for i in range(len(coefficients)):
+                coefficients[i] = float(coefficients[i][0])
+
+            self.coefficients = coefficients
+                
+            savemeta = {'coefficients': self.coefficients,
                            'gatecounts': self.gatecounts,
                            'gatecounts_alpha': self.gatecounts_alpha,
                            'gatecounts_beta': self.gatecounts_beta,
@@ -654,7 +663,10 @@ class LUCJ:
                            'two_qubit_count': self.two_qubit_count,
                            'two_qubit_count_alpha': self.two_qubit_count_alpha,
                            'two_qubit_count_beta': self.two_qubit_count_beta,
-                           'shots':self.shots}, file)                
+                           'shots':self.shots}
+            
+            with open(f'{self.general_name}_meta.json', 'w') as file:
+                json.dump(savemeta, file)                
 
             if self.verbose:
                 print("Returning subexperiments")
@@ -747,7 +759,7 @@ class LUCJ:
     
             bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts_compiled)                    
 
-            np.savez(f'{self.general_name}_{self.device}_counts.npz', bitstring_matrix_full=bitstring_matrix_full, probs_arr_full=probs_arr_full)
+            np.savez(f'{self.general_name}_counts.npz', bitstring_matrix_full=bitstring_matrix_full, probs_arr_full=probs_arr_full)
             
         else:
             if self.device == 'statevector':
@@ -768,7 +780,7 @@ class LUCJ:
 
             bitstring_matrix_full, probs_arr_full = bit_array_to_arrays(job.result()[0].data.meas)   
 
-            np.savez(f'{self.general_name}_{self.device}_counts.npz', bitstring_matrix_full=bitstring_matrix_full, probs_arr_full=probs_arr_full)
+            np.savez(f'{self.general_name}_counts.npz', bitstring_matrix_full=bitstring_matrix_full, probs_arr_full=probs_arr_full)
 
         # Set this so we can postprocess after a run 
         self.bitstring_matrix_full = bitstring_matrix_full
@@ -898,11 +910,6 @@ class LUCJ:
             
         # Initialize PySCF 
         self.Initialize()
-
-
-        # Case A: if both runjobs and postprocess is true, run the full process
-        # Case B: if runjobs is true and postprocess is false, just send the jobs
-        # Case C: if runjobs is false and postprocess is true, just postprocess
 
         # Build circuit and/or run device only if runjobs=True
         if self.runjobs:
