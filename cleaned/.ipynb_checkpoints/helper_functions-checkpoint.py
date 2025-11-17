@@ -541,8 +541,7 @@ class ExperimentManager:
             print(circuit.decompose(reps=3).draw(output='text',fold=-1))
 
         # pass this circuit though to transpile and send the job
-        if not distributed:
-            circuit.measure_all()
+
         isa_circuit = qc.transpile(circuit, verbose)
         if verbose:
             print("About to run device")

@@ -17,8 +17,7 @@ from qiskit.primitives import StatevectorSampler, BitArray
 from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
 
 from qiskit_aer import AerSimulator
-
-from qiskit_addon_sqd.counts import counts_to_arrays
+from qiskit_addon_sqd.counts import counts_to_arrays, bit_array_to_arrays
 from qiskit_addon_sqd.configuration_recovery import recover_configurations
 from qiskit_addon_sqd.fermion import solve_fermion
 from qiskit_addon_sqd.fermion import (
@@ -72,7 +71,6 @@ class LUCJ:
                  max_iterations = 100,
                  num_batches = 1,
                  samples_per_batch = 300,
-                 symmetrize_spin = True,
                  carryover_threshold = 1e-4,
                  max_cycle = 200,
                  temp_dir="./",
@@ -95,13 +93,13 @@ class LUCJ:
             
         sym: str
             Molecular point group
-    
+        
         n_froz: int
             Number of frozen orbitals
-    
+        
         active_space: list (default = None)
             Index of MOs in the active space. Default is the number of frozen orbitals to the total number of MOs
-
+        
         n_electrons: int (default = None)
             Number of electrons in the active space
             
@@ -110,71 +108,68 @@ class LUCJ:
                         
         spin_sq: int (default = 0)
             Number of unpaired electrons 2S, default 2S=0, i.e. S=0
-    
+        
         charge: int (default = 0)
             Charge of the molecular system
             
         pattern: str/int (default = 'heavyhex')
             Pattern of the qubit layout. 
             Options: 'heavyhex', 'alltoall', custom integer referring to the number of interaction terms
-    
+        
         layers: int (default = 1)
             Number of repeats of the LUCJ ansatz on the circuit
-    
+        
         save_molden: bool
             Save Molden file
-
+        
         device: str (default = statevector)
             Choose statevector, fake, otherwise it's the real device
-
+        
         shots: int (default = 10_000)
             Number of shots on the real or fake device
-
+        
         optimization_level: int (default = 3)
             Optimization level passed to transpiler
-
+        
         channel: str (default = 'ibm_quantum')
             Channel for qiskit-runtime
-
+        
         instance: str (default = 'ibm-q/open/main')
-
+        
         distributed: bool (default = False)
             Use distributed LUCJ
-
-         energy_tol: float (default = 1e-08)
-             Tolerance for the recovered energy 
-             
-         occupancies_tol: float (default = 1e-05)
-             Tolerance for the occupation numbers
-             
-         max_iterations: int (default = 100)
-             Number of SQD iterations
-             
-         num_batches: int (default = 1)
-             Number of SQD batches
-         
-         samples_per_batch: int (default = 300)
-             Number of samples in SQD batch
-         
-         symmetrize_spin: bool (default = True)
-             Use True for closed shell systems, else False
-         
-         carryover_threshold: float (default = 1e-4)
-         
-         max_cycle: int (default = 200)
-             Related to the Davidson algorithm cycles
-         
-         temp_dir: str (default = "./")
-             Dice plugin parameter
-         
-         clean_temp_dir: bool (default = False)
-             Dice plugin parameter
-         
-         n_jobs: int (default = None)    
-             Dice plugin parameter. This is used in `mpirun -np n_jobs`
-         
-         verbose: bool (default = False)             
-             Printing option
+        
+        energy_tol: float (default = 1e-08)
+            Tolerance for the recovered energy 
+        
+        occupancies_tol: float (default = 1e-05)
+            Tolerance for the occupation numbers
+        
+        max_iterations: int (default = 100)
+            Number of SQD iterations
+        
+        num_batches: int (default = 1)
+            Number of SQD batches
+        
+        samples_per_batch: int (default = 300)
+            Number of samples in SQD batch
+        
+        carryover_threshold: float (default = 1e-4)
+        
+        max_cycle: int (default = 200)
+            Related to the Davidson algorithm cycles
+        
+        temp_dir: str (default = "./")
+            Dice plugin parameter
+        
+        clean_temp_dir: bool (default = False)
+            Dice plugin parameter
+        
+        n_jobs: int (default = None)    
+            Dice plugin parameter. This is used in `mpirun -np n_jobs`
+        
+        verbose: bool (default = False)             
+            Printing option
         """
                  
 
@@ -225,7 +220,6 @@ class LUCJ:
         self.max_iterations = max_iterations
         self.num_batches = num_batches
         self.samples_per_batch = samples_per_batch
-        self.symmetrize_spin = symmetrize_spin
         self.carryover_threshold = carryover_threshold
         self.max_cycle = max_cycle
 
@@ -269,6 +263,7 @@ class LUCJ:
             spin=self.spin_sq,
             charge=self.charge
         )
+        mol.verbose = 0
         
         # Run Hartree-Fock
         if self.verbose:
@@ -279,9 +274,17 @@ class LUCJ:
         else:
             scf = pyscf.scf.RHF(mol).run()
         
+        if self.verbose:
+            print("Sanity check")
+            print(f"Number of frozen: {self.n_froz}")
+            print(f"Active space: {self.active_space}")
+            print(f"Number of active electrons: {self.n_electrons}")
+            print(f"Number of active orbitals: {self.num_orbitals}")
+            
+        
         # Number of frozen orbitals
         n_frozen = self.n_froz    
-            
+         
         # Determine number of orbitals
         if self.num_orbitals is not None:
             num_orbitals = self.num_orbitals
@@ -302,7 +305,7 @@ class LUCJ:
                 n_electrons = int(sum(mo_occ[active_space]))
         else:
             n_electrons = mol.tot_electrons() - 2 * n_frozen
-
+        
         # Save the orbitals to file
         if self.verbose:
             print("Saving orbitals to a molden file")
@@ -329,7 +332,7 @@ class LUCJ:
         # We also grab the nuclear repulsion energy here
         cas = pyscf.mcscf.CASCI(scf, num_orbitals, n_electrons)
         
-        if active_space is None:
+        if self.active_space is None:
             active_space = list(range(cas.ncore,cas.ncore+cas.ncas))
             self.active_space = active_space
         else:
@@ -498,19 +501,12 @@ class LUCJ:
         cut_circuit, metadata = find_cuts(CircuitRGP, optimization_settings, device_constraints)
         
         # observable.paulis needs to be measure_all() aka classical bits, not Paulis... 
-        # qc_w_ancilla = cut_wires(cut_circuit)
         observable = SparsePauliOp(['Z'*2*self.num_orbitals])
 
-        # if self.verbose:
-        #     print("Expanding observables")
-        # observables_expanded = expand_observables(observable.paulis, cut_circuit, qc_w_ancilla)
 
         if self.verbose:
             print("Partitioning")
-        # partitioned_problem = partition_problem(
-        #     circuit=qc_w_ancilla, observables=observables_expanded
-        # )
-
+            
         partitioned_problem = partition_problem(circuit=cut_circuit,
                                                 observables=observable.paulis)        
         subcircuits = partitioned_problem.subcircuits
@@ -645,20 +641,20 @@ class LUCJ:
             self.gatecounts = self._combine_dicts(gatecounts_alpha, gatecounts_beta)
             
             with open(f'{self.general_name}_meta.json', 'w') as file:
-    
                 json.dump({'coefficients': self.coefficients,
-                            'gatecounts': self.gatecounts,
-                            'gatecounts_alpha': self.gatecounts_alpha,
-                            'gatecounts_beta': self.gatecounts_beta,
-                            'overhead': self.overhead,
-                            'cuts': self.cuts,
-                            'n_qubits': self.num_qubits,
-                            'depth': self.depth,
-                            'two_qubit_depth': self.two_qubit_depth,
-                            'lowest_cost': self.lowest_cost, 
-                            'two_qubit_count': self.two_qubit_count,
-                            'two_qubit_count_alpha': self.two_qubit_count_alpha,
-                            'two_qubit_count_beta': self.two_qubit_count_beta}, file)                
+                           'gatecounts': self.gatecounts,
+                           'gatecounts_alpha': self.gatecounts_alpha,
+                           'gatecounts_beta': self.gatecounts_beta,
+                           'overhead': self.overhead,
+                           'cuts': self.cuts,
+                           'n_qubits': self.num_qubits,
+                           'depth': self.depth,
+                           'two_qubit_depth': self.two_qubit_depth,
+                           'lowest_cost': self.lowest_cost, 
+                           'two_qubit_count': self.two_qubit_count,
+                           'two_qubit_count_alpha': self.two_qubit_count_alpha,
+                           'two_qubit_count_beta': self.two_qubit_count_beta,
+                           'shots':self.shots}, file)                
 
             if self.verbose:
                 print("Returning subexperiments")
@@ -695,112 +691,109 @@ class LUCJ:
                 
             with open(f'{self.general_name}_meta.json', 'w') as file:
                 json.dump({'gatecounts': self.gatecounts,
-                    'n_qubits': self.num_qubits,
-                    'depth': self.depth,
-                    'two_qubit_depth': self.two_qubit_depth,
-                    'two_qubit_count': self.two_qubit_count}, file)          
+                           'n_qubits': self.num_qubits,
+                           'depth': self.depth,
+                           'two_qubit_depth': self.two_qubit_depth,
+                           'two_qubit_count': self.two_qubit_count,
+                           'shots':self.shots
+                          }, file)          
             return isa_circuit
 
     def RunDevice(self):
-        if self.JobID is None and self.BitArray is None:
-            circuit = self.Circuit()
-            circuit = self.Transpile(circuit)        
-            if self.distributed:
-                if self.device == 'statevector':
-                    sampler = StatevectorSampler(default_shots=self.shots, seed=42)
+        circuit = self.Circuit()
+        circuit = self.Transpile(circuit)        
+        if self.distributed:
+            if self.device == 'statevector':
+                sampler = StatevectorSampler(default_shots=self.shots, seed=42)
+                jobs = {
+                    label: sampler.run(subsystem_subexpts, shots=self.shots)
+                    for label, subsystem_subexpts in circuit.items()
+                }    
+
+            else:
+                
+                with Batch(backend=self.backend) as batch:
+                    sampler = Sampler(mode=batch)
                     jobs = {
                         label: sampler.run(subsystem_subexpts, shots=self.shots)
                         for label, subsystem_subexpts in circuit.items()
                     }
                     
-    
-                else:
-                    
-                    with Batch(backend=self.backend) as batch:
-                        sampler = Sampler(mode=batch)
-                        jobs = {
-                            label: sampler.run(subsystem_subexpts, shots=self.shots)
-                            for label, subsystem_subexpts in circuit.items()
-                        }
-                        self.batch_id = batch.session_id
-                self.job = jobs
-                
-            else:
-                if self.device == 'statevector':
-                    # Initialize ffsim Sampler
-                    # Statevector
-                    sampler = ffsim.qiskit.FfsimSampler(default_shots=self.shots, seed=42)
-                    # Form PUB, submit job, retrieve job result, and extract first (and only) PUB result
-                    job = sampler.run([circuit])
-                    
-                else:
-                    sampler = Sampler(mode=self.backend)
-                    job = sampler.run([circuit],shots=self.shots)#,shots=200_000)
-                self.job = job
-                
-        elif self.BitArray is None:
-            if self.verbose:
-                print(f"{self.JobID}")
-            
-            if self.distributed:
-                jobs=service.jobs(session_id=self.JobID)
-                # results = {label: job.result() for label, job in jobs.items()}
-    
-                # a_res = results[0]
-                # b_res = results[1]
-            
-                # counts = []
-                # for a,b in zip(a_res,b_res):
-                #     a_count = a.data['observable_measurements'].get_counts()
-                #     b_count = b.data['observable_measurements'].get_counts()
-    
-                #     ab_count = {bk+ak:(av+bv)//2 for (ak,av),(bk,bv) in zip(a_count.items(),b_count.items())}
-                #     counts.append(ab_count)
-                # return counts
-                self.job = jobs
-            else:
-                job = self.service.job(self.JobID)
-                # primitive_result = job.result()
-                # pub_result = primitive_result[0]
-                # self.bit_array = pub_result.data.meas
-                self.job = job
-                
-        elif self.JobID is None:
-            self.bit_array = self.BitArray
-             
-        else:
-            if self.verbose:
-                print("Both JobID and BitArray are already set — nothing to do.")   
-            
+                with open(f"{self.general_name}_jobid.txt",'w') as file:
+                    file.write(batch.session_id)
 
-    def getresults(self, jobs):
-        if self.distributed:
-            # Retrieve results
-            results = {label: job.result() for label, job in jobs.items()}
 
-            a_res = results[0]
-            b_res = results[1]
-        
+                        
+            # Regardless of device, compile the counts + SQD to file
+            a_res = jobs[0].result()
+            b_res = jobs[1].result()
+
             counts = []
             for a,b in zip(a_res,b_res):
                 a_count = a.data['observable_measurements'].get_counts()
                 b_count = b.data['observable_measurements'].get_counts()
-
+            
                 ab_count = {bk+ak:(av+bv)//2 for (ak,av),(bk,bv) in zip(a_count.items(),b_count.items())}
                 counts.append(ab_count)
+
+            counts_compiled = {}
+            
+            for i, coeff in enumerate(self.coefficients):
+                for key, value in counts[i].items():
+                    if key in counts_compiled.keys():
+                        counts_compiled[key] += coeff*value
+                    else:
+                        counts_compiled[key] = coeff*value
+    
+            bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts_compiled)                    
+
+            np.savez(f'{self.general_name}_{self.device}_counts.npz', bitstring_matrix_full=bitstring_matrix_full, probs_arr_full=probs_arr_full)
+            
         else:
-            primitive_result = jobs.result()
-            pub_result = primitive_result[0]
-            counts = pub_result.data.meas.get_counts()
-        return counts
+            if self.device == 'statevector':
+                # Initialize ffsim Sampler
+                # Statevector
+                sampler = ffsim.qiskit.FfsimSampler(default_shots=self.shots, seed=42)
+                # Form PUB, submit job, retrieve job result, and extract first (and only) PUB result
+                job = sampler.run([circuit])
+                
+            else:
+                sampler = Sampler(mode=self.backend)
+                job = sampler.run([circuit],shots=self.shots)#,shots=200_000)
+                
+            
+            with open(f"{self.general_name}_jobid.txt",'w') as file:
+                file.write(job.job_id())
+                
+
+            bitstring_matrix_full, probs_arr_full = bit_array_to_arrays(job.result()[0].data.meas)   
+
+            np.savez(f'{self.general_name}_{self.device}_counts.npz', bitstring_matrix_full=bitstring_matrix_full, probs_arr_full=probs_arr_full)
+
+        # Set this so we can postprocess after a run 
+        self.bitstring_matrix_full = bitstring_matrix_full
+
 
 
     def Postprocess(self):
         """
         
         """
-    
-    
+        if self.bitarraypath is not None:
+            counts = np.load(self.bitarraypath)
+            self.bitstring_matrix_full = counts['bitstring_matrix_full']
+            probs_arr_full = counts['probs_arr_full']
+            
+            
+        self.bit_array = BitArray.from_bool_array(self.bitstring_matrix_full)
+        
+        
+        
+        if self.spin_sq == 0:
+            self.symmetrize_spin = True
+        else:
+            self.symmetrize_spin = False
+            
         # Pass options to the built-in eigensolver. If you just want to use the defaults,
         # you can omit this step, in which case you would not specify the sci_solver argument
         # in the call to diagonalize_fermionic_hamiltonian below.
@@ -818,11 +811,12 @@ class LUCJ:
         def callback(results: list[SCIResult]):
             result_history.append(results)
             iteration = len(result_history)
-            print(f"Iteration {iteration}")
-            for i, result in enumerate(results):
-                print(f"\tSubsample {i}")
-                print(f"\t\tEnergy: {result.energy + self.nuclear_repulsion_energy}")
-                print(f"\t\tSubspace dimension: {np.prod(result.sci_state.amplitudes.shape)}")
+            if self.verbose:
+                print(f"Iteration {iteration}")
+                for i, result in enumerate(results):
+                    print(f"\tSubsample {i}")
+                    print(f"\t\tEnergy: {result.energy + self.nuclear_repulsion_energy}")
+                    print(f"\t\tSubspace dimension: {np.prod(result.sci_state.amplitudes.shape)}")
         try:
         
             self.result = diagonalize_fermionic_hamiltonian(
@@ -869,34 +863,59 @@ class LUCJ:
             )              
         self.result_history = result_history
 
-    def __call__(self,postprocess=False,JobID=None,BitArray=None,fcidump_file=None):
+    def __call__(self,
+                 runjobs=False, 
+                 postprocess=False,
+                 bitarraypath=None,
+                 fcidump_file=None):
         """
         Run the algorithm 
         
         parameters
         ----------
-        postprocess=True
-        JobID=None
-
-        return
-        ------
-        self.result_history, self.result
-        self.runtimejob
+        runjobs: bool (default = False)
+            Run the jobs in backend
+            
+        postprocess: bool (default = False)
+            Postprocess the data
+            
+        JobID: str (default = None)
+            job_id from a Qiskit runtime job 
+            
+        bitarraypath: str (default = None)
+            Path to stored bit arrays
+            
+        fcidump_file: str (default = None)
+            FCIDUMP file
         
         """
-        self.postprocess = postprocess
-        self.JobID = JobID
-        self.BitArray = BitArray
-        self.fcidump_file = fcidump_file
+        # Initiali parameters
+        self.runjobs=runjobs
+        self.postprocess=postprocess
+        self.bitarraypath=bitarraypath
+        self.fcidump_file=fcidump_file
         
             
-        
+        # Initialize PySCF 
         self.Initialize()
-        self.RunDevice()
+
+
+        # Case A: if both runjobs and postprocess is true, run the full process
+        # Case B: if runjobs is true and postprocess is false, just send the jobs
+        # Case C: if runjobs is false and postprocess is true, just postprocess
+
+        # Build circuit and/or run device only if runjobs=True
+        if self.runjobs:
+            self.Circuit()
+            if self.bitarraypath is None:
+                self.RunDevice()
         
-        if self.postprocess:
+        # Postprocess only if postprocess=True
+        if self.postprocess and (self.bitarraypath is not None or self.runjobs):
             self.Postprocess()
-            return self.result_history, self.result
+            return self.result_history
         else:
-            return self.job
+            print("You need to either run a job or provide path to the saved bitstrings")
+            
+
 

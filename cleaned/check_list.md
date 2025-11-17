@@ -15,6 +15,8 @@
             - Removed shot-scaling keyword, if it's distributed, we're using shot-scaling. Othwerise, we aren't.
             - Removed unimplemented features, such as fractional gates and basis_gates.
             - Removed open_shell flag since we can define this using the spin_sq (2S)
+            - [x] docstrings
+            - [ ] 
         - [x] def toJSON (keep [ ], delete [x], or modify [ ]?)
             - Not called elsewhere in `generallucj.py`... 
         - [x] def quicksetup (keep [ ], delete [x], or modify [ ]?)
@@ -69,7 +71,18 @@
             - Called by __call__
         - [ ] def __call__
 
-Data that we need stored somewhere for reproducibility:
+# Tests
+- [ ] LUCJ
+    - [ ] FCIDUMP
+    - [ ] From jobid
+    - [ ] From scratch
+    - [ ] Statevector
+- [ ] dLUCJ
+    - [ ] FCIDUMP
+    - [ ] From jobid
+    - [ ] From scratch
+    - [ ] Statevector
+# Data that we need stored somewhere for reproducibility:
 - Electronic structure data:
     - [x] xyz path and structure names -> defined by user (in our case excel or csv files)
     - [x] Spin state ($2S$ in the pyscf notation) -> defined by user (in our case excel or csv files)
@@ -88,10 +101,3 @@ Data that we need stored somewhere for reproducibility:
         - [ ] Number of cuts (where would be nice too)
         - [ ] Sampling overhead
 
-- Results: 
-
-Call sequence:
-- __init__: Initializes class parameters used throughout the run
-- circuitsetup: Runs classical initialization and produces quantum circuits (using the ffsim gate set)
-- transpile: Transpile circuits
-- run_device: Run device on backend (statevector, fake, real)
