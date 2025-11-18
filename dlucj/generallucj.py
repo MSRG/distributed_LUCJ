@@ -637,7 +637,7 @@ class LUCJ:
                 }
                 
             if self.savecircuits:
-                listedqc = list(circuit.values())
+                listedqc = list(isa_subexperiments.values())
                 with open(f"{self.general_name}_alpha.qpy",'wb') as qpyfile:
                     qpy.dump(listedqc[0],qpyfile)
                 with open(f"{self.general_name}_beta.qpy",'wb') as qpyfile:
