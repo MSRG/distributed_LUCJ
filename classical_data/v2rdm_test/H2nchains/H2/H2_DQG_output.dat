@@ -1,0 +1,780 @@
+
+    -----------------------------------------------------------------------
+          Psi4: An Open-Source Ab Initio Electronic Structure Package
+                               Psi4 1.9.1 release
+
+                         Git: Rev {} zzzzzzz 
+
+
+    D. G. A. Smith, L. A. Burns, A. C. Simmonett, R. M. Parrish,
+    M. C. Schieber, R. Galvelis, P. Kraus, H. Kruse, R. Di Remigio,
+    A. Alenaizan, A. M. James, S. Lehtola, J. P. Misiewicz, M. Scheurer,
+    R. A. Shaw, J. B. Schriber, Y. Xie, Z. L. Glick, D. A. Sirianni,
+    J. S. O'Brien, J. M. Waldrop, A. Kumar, E. G. Hohenstein,
+    B. P. Pritchard, B. R. Brooks, H. F. Schaefer III, A. Yu. Sokolov,
+    K. Patkowski, A. E. DePrince III, U. Bozkaya, R. A. King,
+    F. A. Evangelista, J. M. Turney, T. D. Crawford, C. D. Sherrill,
+    J. Chem. Phys. 152(18) 184108 (2020). https://doi.org/10.1063/5.0006002
+
+                            Additional Code Authors
+    E. T. Seidl, C. L. Janssen, E. F. Valeev, M. L. Leininger,
+    J. F. Gonthier, R. M. Richard, H. R. McAlexander, M. Saitow, X. Wang,
+    P. Verma, M. H. Lechner, A. Jiang, S. Behnle, A. G. Heide,
+    M. F. Herbst, and D. L. Poole
+
+             Previous Authors, Complete List of Code Contributors,
+                       and Citations for Specific Modules
+    https://github.com/psi4/psi4/blob/master/codemeta.json
+    https://github.com/psi4/psi4/graphs/contributors
+    http://psicode.org/psi4manual/master/introduction.html#citing-psifour
+
+    -----------------------------------------------------------------------
+
+
+    Psi4 started on: Monday, 14 April 2025 06:10PM
+
+    Process ID: 309758
+    Host:       debian
+    PSIDATADIR: /home/grierjones/miniconda3/envs/p4dev/share/psi4
+    Memory:     500.0 MiB
+    Threads:    1
+    
+  ==> Input File <==
+
+--------------------------------------------------------------------------
+sys.path.insert(0, '../../../..')
+import hilbert
+set_num_threads(12)
+molecule H2 {
+0 1
+H 0.000000 0.000000 0.000000
+H 0.000000 0.000000 0.740000
+
+}
+
+set {
+  basis sto-3g
+  scf_type pk
+  maxiter 500
+  d_convergence      1e-10  
+  restricted_docc [ 0, 0, 0, 0, 0, 0, 0, 0 ]
+  active [ 1, 0, 0, 0, 0, 1, 0, 0 ]
+  
+}
+
+scfe,scfwfn = energy('hf',return_wfn=True)
+set hilbert {
+  positivity DQG
+  # convergence in the primal/dual errors
+  r_convergence  1e-5
+  # Convergence in the primal/dual gap
+  e_convergence  1e-6  
+}
+
+activate(H2)
+
+energy('v2rdm-casscf',ref_wfn=scfwfn)
+--------------------------------------------------------------------------
+  Threads set to 12 by Python driver.
+
+Scratch directory: /tmp/
+   => Libint2 <=
+
+    Primary   basis highest AM E, G, H:  6, 6, 3
+    Auxiliary basis highest AM E, G, H:  7, 7, 4
+    Onebody   basis highest AM E, G, H:  -, -, -
+    Solid Harmonics ordering:            Gaussian
+
+*** tstart() called on debian
+*** at Mon Apr 14 18:10:43 2025
+
+   => Loading Basis Set <=
+
+    Name: STO-3G
+    Role: ORBITAL
+    Keyword: BASIS
+    atoms 1-2 entry H          line    19 file /home/grierjones/miniconda3/envs/p4dev/share/psi4/basis/sto-3g.gbs 
+
+
+         ---------------------------------------------------------
+                                   SCF
+               by Justin Turney, Rob Parrish, Andy Simmonett
+                          and Daniel G. A. Smith
+                              RHF Reference
+                       12 Threads,    500 MiB Core
+         ---------------------------------------------------------
+
+  ==> Geometry <==
+
+    Molecular point group: d2h
+    Full point group: D_inf_h
+
+    Geometry (in Angstrom), charge = 0, multiplicity = 1:
+
+       Center              X                  Y                   Z               Mass       
+    ------------   -----------------  -----------------  -----------------  -----------------
+         H            0.000000000000     0.000000000000    -0.370000000000     1.007825032230
+         H            0.000000000000     0.000000000000     0.370000000000     1.007825032230
+
+  Running in d2h symmetry.
+
+  Rotational constants: A = ************  B =     61.09110  C =     61.09110 [cm^-1]
+  Rotational constants: A = ************  B = 1831464.96157  C = 1831464.96157 [MHz]
+  Nuclear repulsion =    0.715104338743244
+
+  Charge       = 0
+  Multiplicity = 1
+  Electrons    = 2
+  Nalpha       = 1
+  Nbeta        = 1
+
+  ==> Algorithm <==
+
+  SCF Algorithm Type is PK.
+  DIIS enabled.
+  MOM disabled.
+  Fractional occupation disabled.
+  Guess Type is SAD.
+  Energy threshold   = 1.00e-06
+  Density threshold  = 1.00e-10
+  Integral threshold = 1.00e-12
+
+  ==> Primary Basis <==
+
+  Basis Set: STO-3G
+    Blend: STO-3G
+    Number of shells: 2
+    Number of basis functions: 2
+    Number of Cartesian functions: 2
+    Spherical Harmonics?: true
+    Max angular momentum: 0
+
+  ==> Integral Setup <==
+
+  Using in-core PK algorithm.
+  WARNING! More threads than unique shell quartets to compute!
+  Decreasing thread count to 6.
+   Calculation information:
+      Number of atoms:                   2
+      Number of AO shells:               2
+      Number of primitives:              6
+      Number of atomic orbitals:         2
+      Number of basis functions:         2
+
+      Integral cutoff                 1.00e-12
+      Number of threads:                 6
+
+  Performing in-core PK
+  Using 12 doubles for integral storage.
+  We computed 8 shell quartets total.
+  Whereas there are 6 unique shell quartets.
+    33.33 percent of shell quartets recomputed by reordering.
+
+  ==> DiskJK: Disk-Based J/K Matrices <==
+
+    J tasked:                  Yes
+    K tasked:                  Yes
+    wK tasked:                  No
+    Memory [MiB]:              375
+    Schwarz Cutoff:          1E-12
+
+    OpenMP threads:             12
+
+  Minimum eigenvalue in the overlap matrix is 1.0000000000E+00.
+  Reciprocal condition number of the overlap matrix is 1.0000000000E+00.
+    Using symmetric orthogonalization.
+
+  ==> Pre-Iterations <==
+
+  SCF Guess: Superposition of Atomic Densities via on-the-fly atomic UHF (no occupation information).
+
+   -------------------------
+    Irrep   Nso     Nmo    
+   -------------------------
+     Ag         1       1 
+     B1g        0       0 
+     B2g        0       0 
+     B3g        0       0 
+     Au         0       0 
+     B1u        1       1 
+     B2u        0       0 
+     B3u        0       0 
+   -------------------------
+    Total       2       2
+   -------------------------
+
+  ==> Iterations <==
+
+                        Total Energy        Delta E     RMS |[F,P]|
+
+   @RHF iter SAD:    -0.71831199467399   -7.18312e-01   0.00000e+00 
+   @RHF iter   1:    -1.11675930737816   -3.98447e-01   0.00000e+00 DIIS
+   @RHF iter   2:    -1.11675930737816    0.00000e+00   0.00000e+00 DIIS
+  Energy and wave function converged.
+
+
+  ==> Post-Iterations <==
+
+    Orbital Energies [Eh]
+    ---------------------
+
+    Doubly Occupied:                                                      
+
+       1Ag    -0.578554  
+
+    Virtual:                                                              
+
+       1B1u    0.671143  
+
+    Final Occupation by Irrep:
+             Ag   B1g   B2g   B3g    Au   B1u   B2u   B3u 
+    DOCC [     1,    0,    0,    0,    0,    0,    0,    0 ]
+    NA   [     1,    0,    0,    0,    0,    0,    0,    0 ]
+    NB   [     1,    0,    0,    0,    0,    0,    0,    0 ]
+
+  @RHF Final Energy:    -1.11675930737816
+
+   => Energetics <=
+
+    Nuclear Repulsion Energy =              0.7151043387432436
+    One-Electron Energy =                  -2.5066195728691341
+    Two-Electron Energy =                   0.6747559267477323
+    Total Energy =                         -1.1167593073781581
+
+Computation Completed
+
+
+Properties will be evaluated at   0.000000,   0.000000,   0.000000 [a0]
+
+Properties computed using the SCF density matrix
+
+
+ Multipole Moments:
+
+ ------------------------------------------------------------------------------------
+     Multipole            Electronic (a.u.)      Nuclear  (a.u.)        Total (a.u.)
+ ------------------------------------------------------------------------------------
+
+ L = 1.  Multiply by 2.5417464519 to convert [e a0] to [Debye]
+ Dipole X            :          0.0000000            0.0000000            0.0000000
+ Dipole Y            :          0.0000000            0.0000000            0.0000000
+ Dipole Z            :          0.0000000            0.0000000            0.0000000
+ Magnitude           :                                                    0.0000000
+
+ ------------------------------------------------------------------------------------
+
+*** tstop() called on debian at Mon Apr 14 18:10:43 2025
+Module time:
+	user time   =       0.66 seconds =       0.01 minutes
+	system time =       0.06 seconds =       0.00 minutes
+	total time  =          0 seconds =       0.00 minutes
+Total time:
+	user time   =       0.66 seconds =       0.01 minutes
+	system time =       0.06 seconds =       0.00 minutes
+	total time  =          0 seconds =       0.00 minutes
+
+Scratch directory: /tmp/
+ MINTS: Wrapper to libmints.
+   by Justin Turney
+
+   Calculation information:
+      Number of threads:                12
+      Number of atoms:                   2
+      Number of AO shells:               2
+      Number of SO shells:               1
+      Number of primitives:              6
+      Number of atomic orbitals:         2
+      Number of basis functions:         2
+
+      Number of irreps:                  8
+      Integral cutoff                 1.00e-12
+      Number of functions per irrep: [   1    0    0    0    0    1    0    0 ]
+
+ OEINTS: Overlap, kinetic, potential, dipole, and quadrupole integrals
+         stored in file 35.
+
+      Computing two-electron integrals...done
+      Computed 4 non-zero two-electron integrals.
+        Stored in file 33.
+
+
+Reading options from the HILBERT block
+Calling plugin hilbert.so.
+
+
+Plugins that use gradients: set Da, Db, and Lagrangian for gradient theory on the wavefunction. The old way of passing these will stop working as soon as 1.8.
+
+        ****************************************************
+        *                                                  *
+        *    v2RDM-CASSCF                                  *
+        *                                                  *
+        *    A variational 2-RDM-driven approach to the    *
+        *    active space self-consistent field method     *
+        *                                                  *
+        ****************************************************
+
+
+        The following papers should be cited when using v2RDM-CASSCF:
+
+        J. Fosso-Tande, D. R. Nascimento, and A. E. DePrince III,
+        Mol. Phys. 114, 423-430 (2015).
+
+            URL: http://dx.doi.org/10.1080/00268976.2015.1078008
+
+        J. Fosso-Tande, T.-S. Nguyen, G. Gidofalvi, and
+        A. E. DePrince III, J. Chem. Theory Comput. 12, 2260-2271 (2016).
+
+            URL: http://dx.doi.org/10.1021/acs.jctc.6b00190
+
+
+
+  ==> Hamiltonian type <==
+
+        molecular
+
+  ==> Convergence parameters <==
+
+        r_convergence:                      1.000e-05
+        e_convergence:                      1.000e-06
+        cg_convergence:                     1.000e-09
+        maxiter:                                  500
+        cg_maxiter:                             10000
+
+  ==> Active space details <==
+
+        Number of frozen core orbitals:             0
+        Number of restricted occupied orbitals:     0
+        Number of active occupied orbitals:         1
+        Number of active virtual orbitals:          1
+        Number of restricted virtual orbitals:      0
+        Number of frozen virtual orbitals:          0
+
+
+  ==> Memory requirements <==
+
+        D2:                          0.00 mb
+        Q2:                          0.00 mb
+        G2:                          0.00 mb
+
+        Total number of variables:             84
+        Total number of constraints:          109
+        Total memory requirements:        0.01 mb
+
+        Irrep:             Ag, B1g, B2g, B3g,  Au, B1u, B2u, B3u 
+ 
+        frozen_docc     [   0,   0,   0,   0,   0,   0,   0,   0 ]
+        restricted_docc [   0,   0,   0,   0,   0,   0,   0,   0 ]
+        active          [   1,   0,   0,   0,   0,   1,   0,   0 ]
+        restricted_uocc [   0,   0,   0,   0,   0,   0,   0,   0 ]
+        frozen_uocc     [   0,   0,   0,   0,   0,   0,   0,   0 ]
+
+  ==> Orbital optimization parameters <==
+
+        1-step algorithm:                    true
+        g_convergence:                      1.000e-04
+        e_convergence:                      1.000e-08
+        maximum iterations:                    10
+        frequency:                            500
+        active-active rotations:            false
+        exact diagonal Hessian:              true
+        number of DIIS vectors:                 0
+        print iteration info:               false
+    ==> Transform two-electron integrals <==
+
+	Presorting SO-basis two-electron integrals.
+	Sorting File: SO Ints (nn|nn) nbuckets = 1
+	Constructing frozen core operators
+	Starting first half-transformation.
+	Sorting half-transformed integrals.
+	First half integral transformation complete.
+	Starting second half-transformation.
+	Two-electron integral transformation complete.
+
+        Time for integral transformation:     0.00 s
+
+  ==> Active space details <==
+
+        Number of frozen core orbitals:             0
+        Number of restricted occupied orbitals:     0
+        Number of active orbitals:                  2
+        Number of restricted virtual orbitals:      0
+        Number of frozen virtual orbitals:          0
+
+        Irrep:             Ag, B1g, B2g, B3g,  Au, B1u, B2u, B3u 
+ 
+        frozen_docc     [   0,   0,   0,   0,   0,   0,   0,   0 ]
+        restricted_docc [   0,   0,   0,   0,   0,   0,   0,   0 ]
+        active          [   1,   0,   0,   0,   0,   1,   0,   0 ]
+        restricted_uocc [   0,   0,   0,   0,   0,   0,   0,   0 ]
+        frozen_uocc     [   0,   0,   0,   0,   0,   0,   0,   0 ]
+
+  ==> Orbital optimization parameters <==
+
+        g_convergence:                  1.000e-04
+        e_convergence:                  1.000e-08
+        maximum iterations:                    10
+        exact diagonal Hessian:              true
+        print iteration info:               false
+        algorithm:                    HAGER_ZHANG
+        active-active rotations:            false
+
+    Molecular point group: d2h
+    Full point group: D_inf_h
+
+    Geometry (in Angstrom), charge = 0, multiplicity = 1:
+
+       Center              X                  Y                   Z               Mass       
+    ------------   -----------------  -----------------  -----------------  -----------------
+         H            0.000000000000     0.000000000000    -0.370000000000     1.007825032230
+         H            0.000000000000     0.000000000000     0.370000000000     1.007825032230
+
+  -AO BASIS SET INFORMATION:
+    Name                   = STO-3G
+    Blend                  = STO-3G
+    Total number of shells = 2
+    Number of primitives   = 6
+    Number of AO           = 2
+    Number of SO           = 2
+    Maximum AM             = 0
+    Spherical Harmonics    = TRUE
+
+  -Contraction Scheme:
+    Atom   Type   All Primitives // Shells:
+   ------ ------ --------------------------
+       1     H     3s // 1s 
+       2     H     3s // 1s 
+
+  ==> AO Basis Functions <==
+
+    [ STO-3G ]
+    spherical
+    ****
+    H   1
+    S   3 1.00
+                         3.42525091           0.15432897
+                         0.62391373           0.53532814
+                         0.16885540           0.44463454
+    ****
+
+
+        Read integrals......done.
+
+
+    initial primal energy:       2.831167526911
+
+      oiter iiter        E(p)        E(d)       E(gap)      mu      eps(p)      eps(d)
+          0    20   -2.115163    1.335903 3.451066e+00   0.100 1.17258e+00 1.26674e+00
+          1    18   -2.643842   -1.395355 1.248487e+00   0.100 1.96439e+00 1.35589e-01
+          2    19   -2.544164   -1.962475 5.816894e-01   0.100 1.73975e+00 4.03042e-02
+          3    22   -2.218557   -2.258962 4.040464e-02   0.100 9.02041e-01 1.04401e-01
+          4     7   -1.868179   -2.267801 3.996219e-01   0.100 1.88583e-01 1.05683e-01
+          5    15   -1.648497   -2.104534 4.560376e-01   0.100 5.38263e-01 6.26703e-02
+          6    17   -1.606563   -1.909613 3.030504e-01   0.100 6.24865e-01 1.22131e-02
+          7    20   -1.684661   -1.779514 9.485278e-02   0.100 4.39926e-01 2.27107e-02
+          8    19   -1.798361   -1.741281 5.708017e-02   0.100 1.94686e-01 3.25387e-02
+          9    14   -1.884331   -1.771227 1.131046e-01   0.100 1.38622e-01 2.46873e-02
+         10    19   -1.917544   -1.827642 8.990270e-02   0.100 1.89009e-01 9.87697e-03
+         11    20   -1.906884   -1.875481 3.140350e-02   0.100 1.70365e-01 3.00576e-03
+         12    22   -1.875743   -1.898187 2.244422e-02   0.100 1.27125e-01 8.97449e-03
+         13    10   -1.845781   -1.896710 5.092959e-02   0.100 1.19082e-01 8.70980e-03
+         14    17   -1.829439   -1.881858 5.241864e-02   0.100 1.31450e-01 4.95214e-03
+         15    17   -1.827779   -1.865413 3.763395e-02   0.100 1.31835e-01 1.01605e-03
+         16    21   -1.835434   -1.854833 1.939935e-02   0.100 1.20965e-01 2.15825e-03
+         17    18   -1.845355   -1.851958 6.603048e-03   0.100 1.10384e-01 2.80245e-03
+         18    18   -1.852524   -1.854573 2.048456e-03   0.100 1.04961e-01 2.06469e-03
+         19    19   -1.855184   -1.859136 3.952390e-03   0.100 1.02512e-01 9.11380e-04
+         20    21   -1.854268   -1.862791 8.523347e-03   0.100 1.00951e-01 6.36157e-04
+         21    22   -1.851735   -1.864283 1.254822e-02   0.100 1.00035e-01 9.45671e-04
+         22    21   -1.849447   -1.863801 1.435414e-02   0.100 9.94455e-02 8.90103e-04
+         23    15   -1.848257   -1.862299 1.404236e-02   0.100 9.85071e-02 6.41563e-04
+         24    21   -1.848409   -1.860721 1.231234e-02   0.100 9.70087e-02 4.95414e-04
+         25    16   -1.849280   -1.859674 1.039342e-02   0.100 9.51139e-02 5.09927e-04
+         26    21   -1.850226   -1.859294 9.067487e-03   0.100 9.32207e-02 5.12190e-04
+         27    22   -1.850939   -1.859361 8.421706e-03   0.100 9.15491e-02 4.70372e-04
+         28    21   -1.851241   -1.859571 8.329782e-03   0.100 9.01310e-02 4.33399e-04
+         29    22   -1.851242   -1.859692 8.449990e-03   0.100 8.88998e-02 4.20630e-04
+         30    21   -1.851131   -1.859629 8.498001e-03   0.100 8.77685e-02 4.14065e-04
+         31    22   -1.851044   -1.859408 8.364471e-03   0.100 8.66656e-02 4.01938e-04
+         32    21   -1.851049   -1.859112 8.062604e-03   0.100 8.55529e-02 3.87725e-04
+         33    22   -1.851155   -1.858822 7.666857e-03   0.100 8.44242e-02 3.75920e-04
+         34    22   -1.851315   -1.858584 7.269548e-03   0.100 8.33022e-02 3.66142e-04
+         35    23   -1.851475   -1.858405 6.930231e-03   0.100 8.22117e-02 3.56735e-04
+         36    22   -1.851606   -1.858266 6.660301e-03   0.100 8.11668e-02 3.47487e-04
+         37    22   -1.851702   -1.858140 6.438077e-03   0.100 8.01691e-02 3.38830e-04
+         38    22   -1.851771   -1.858008 6.237766e-03   0.100 7.92127e-02 3.30764e-04
+         39    22   -1.851817   -1.857865 6.047109e-03   0.100 7.82914e-02 3.22996e-04
+         40    21   -1.851876   -1.857710 5.834001e-03   0.100 7.73920e-02 3.15496e-04
+         41    22   -1.851935   -1.857554 5.619333e-03   0.100 7.65151e-02 3.08207e-04
+         42    22   -1.851995   -1.857401 5.405864e-03   0.100 7.56592e-02 3.01202e-04
+         43    23   -1.852060   -1.857256 5.195327e-03   0.100 7.48236e-02 2.94501e-04
+         44    23   -1.852125   -1.857118 4.993387e-03   0.100 7.40100e-02 2.88076e-04
+         45    22   -1.852177   -1.856986 4.809348e-03   0.100 7.32210e-02 2.81873e-04
+         46    22   -1.852230   -1.856857 4.627022e-03   0.100 7.24520e-02 2.75940e-04
+         47    23   -1.852278   -1.856730 4.452632e-03   0.100 7.17042e-02 2.70217e-04
+         48    23   -1.852324   -1.856605 4.280349e-03   0.100 7.09751e-02 2.64703e-04
+         49    22   -1.852369   -1.856480 4.111198e-03   0.100 7.02640e-02 2.59378e-04
+         50    22   -1.852409   -1.856358 3.949338e-03   0.100 6.95709e-02 2.54217e-04
+         51    23   -1.852445   -1.856238 3.792855e-03   0.100 6.88947e-02 2.49230e-04
+         52    22   -1.852478   -1.856121 3.642845e-03   0.100 6.82351e-02 2.44408e-04
+         53    22   -1.852513   -1.856006 3.493047e-03   0.100 6.75900e-02 2.39767e-04
+         54    23   -1.852551   -1.855894 3.343249e-03   0.100 6.69587e-02 2.35292e-04
+         55    22   -1.852581   -1.855784 3.202815e-03   0.100 6.63434e-02 2.30938e-04
+         56    22   -1.852611   -1.855676 3.064252e-03   0.100 6.57416e-02 2.26732e-04
+         57    23   -1.852638   -1.855569 2.931433e-03   0.100 6.51538e-02 2.22649e-04
+         58    22   -1.852659   -1.855465 2.805359e-03   0.100 6.45800e-02 2.18683e-04
+         59    23   -1.852686   -1.855362 2.675159e-03   0.100 6.40166e-02 2.14867e-04
+         60    22   -1.852708   -1.855260 2.552465e-03   0.100 6.34665e-02 2.11147e-04
+         61    22   -1.852730   -1.855161 2.431409e-03   0.100 6.29275e-02 2.07544e-04
+         62    22   -1.852754   -1.855063 2.308740e-03   0.100 6.23988e-02 2.04064e-04
+         63    22   -1.852770   -1.854967 2.197526e-03   0.100 6.18830e-02 2.00649e-04
+         64    22   -1.852792   -1.854872 2.080332e-03   0.100 6.13757e-02 1.97370e-04
+         65    23   -1.852809   -1.854780 1.970737e-03   0.100 6.08797e-02 1.94160e-04
+         66    22   -1.852820   -1.854688 1.867936e-03   0.100 6.03949e-02 1.91030e-04
+         67    23   -1.852839   -1.854598 1.758747e-03   0.100 5.99171e-02 1.88020e-04
+         68    23   -1.852853   -1.854509 1.655878e-03   0.100 5.94498e-02 1.85075e-04
+         69    22   -1.852868   -1.854422 1.553783e-03   0.100 5.89910e-02 1.82214e-04
+         70    23   -1.852876   -1.854336 1.459822e-03   0.100 5.85425e-02 1.79408e-04
+         71    23   -1.852889   -1.854251 1.362261e-03   0.100 5.81009e-02 1.76702e-04
+         72    23   -1.852900   -1.854167 1.267913e-03   0.100 5.76678e-02 1.74061e-04
+         73    23   -1.852909   -1.854085 1.176307e-03   0.100 5.72428e-02 1.71484e-04
+         74    22   -1.852916   -1.854004 1.087757e-03   0.100 5.68259e-02 1.68970e-04
+         75    23   -1.852926   -1.853924 9.978181e-04   0.100 5.64344e-02 1.67244e-04
+         76    23   -1.852929   -1.853846 9.171490e-04   0.100 5.60846e-02 1.69498e-04
+         77    22   -1.852930   -1.853772 8.416404e-04   0.100 5.57084e-02 1.62578e-04
+         78    22   -1.852929   -1.853697 7.680431e-04   0.100 5.53453e-02 1.61310e-04
+         79    22   -1.852923   -1.853625 7.015207e-04   0.100 5.49957e-02 1.61647e-04
+         80    23   -1.852905   -1.853559 6.540605e-04   0.100 5.46577e-02 1.66657e-04
+         81    22   -1.852859   -1.853507 6.485949e-04   0.100 5.43129e-02 1.85419e-04
+         82    24   -1.852730   -1.853493 7.626642e-04   0.100 5.39001e-02 2.39019e-04
+         83    19   -1.852394   -1.853572 1.178033e-03   0.100 5.33355e-02 3.45224e-04
+         84    21   -1.851636   -1.853823 2.187051e-03   0.100 5.27681e-02 4.73190e-04
+         85    21   -1.850362   -1.854187 3.825034e-03   0.100 5.27095e-02 5.36171e-04
+         86    20   -1.848945   -1.854345 5.399951e-03   0.100 5.32505e-02 4.87125e-04
+         87    20   -1.847906   -1.854082 6.175902e-03   0.100 5.38626e-02 3.50115e-04
+         88    20   -1.847469   -1.853534 6.065387e-03   0.100 5.40758e-02 1.87280e-04
+         89    22   -1.847570   -1.852972 5.402303e-03   0.100 5.37916e-02 1.05326e-04
+         90    23   -1.848002   -1.852590 4.588433e-03   0.100 5.31864e-02 1.48553e-04
+         91    23   -1.848527   -1.852450 3.923067e-03   0.100 5.25091e-02 1.69172e-04
+         92    20   -1.848949   -1.852505 3.556249e-03   0.100 5.19417e-02 1.46521e-04
+         93    21   -1.849164   -1.852656 3.492403e-03   0.100 5.15570e-02 1.09318e-04
+         94    20   -1.849180   -1.852806 3.625500e-03   0.100 5.13417e-02 9.17113e-05
+         95    22   -1.849059   -1.852890 3.830877e-03   0.100 5.12414e-02 9.60731e-05
+         96    20   -1.848899   -1.852889 3.989893e-03   0.100 5.11813e-02 9.94652e-05
+         97    22   -1.848765   -1.852816 4.051418e-03   0.100 5.11018e-02 9.49341e-05
+         98    21   -1.848705   -1.852707 4.002089e-03   0.100 5.09638e-02 8.86475e-05
+         99    22   -1.848714   -1.852596 3.881667e-03   0.100 5.07657e-02 8.64072e-05
+        100    21   -1.848775   -1.852507 3.732287e-03   0.100 5.05252e-02 8.73515e-05
+        101    22   -1.848854   -1.852449 3.594874e-03   0.100 5.02705e-02 8.79097e-05
+        102    22   -1.849210   -1.852417 3.207319e-03   0.100 4.87873e-02 1.05923e-04
+        103    21   -1.852666   -1.852460 2.057824e-04   0.100 3.77286e-02 8.37366e-04
+        104    18   -1.851594   -1.853567 1.972504e-03   0.100 3.75837e-02 5.89768e-04
+        105    20   -1.850351   -1.853915 3.564104e-03   0.100 3.80405e-02 4.54120e-04
+        106    22   -1.852395   -1.853537 1.141958e-03   0.100 2.14065e-02 7.02842e-04
+        107    20   -1.853740   -1.853535 2.046343e-04   0.100 5.99321e-03 1.22855e-03
+        108    18   -1.852507   -1.854481 1.973802e-03   0.100 8.34443e-04 6.78952e-04
+        109    15   -1.851618   -1.854170 2.551913e-03   0.100 3.43324e-03 5.56009e-04
+        110    19   -1.851104   -1.853496 2.392517e-03   0.100 6.00514e-03 3.44958e-04
+        111    18   -1.850944   -1.852726 1.782006e-03   0.100 6.77808e-03 1.07444e-04
+        112    22   -1.851114   -1.852052 9.379827e-04   0.100 5.96733e-03 1.05483e-04
+        113    19   -1.851515   -1.851596 8.144765e-05   0.100 4.07473e-03 2.47197e-04
+        114    18   -1.852015   -1.851405 6.096778e-04   0.100 1.73383e-03 3.07196e-04
+        115     8   -1.852512   -1.851459 1.052849e-03   0.100 4.83687e-04 2.90276e-04
+        116    18   -1.852838   -1.851702 1.135392e-03   0.100 2.12419e-03 2.15579e-04
+        117    18   -1.853018   -1.852034 9.846876e-04   0.100 2.95881e-03 1.11685e-04
+        118    20   -1.853028   -1.852370 6.576846e-04   0.100 2.99332e-03 1.05095e-05
+        119    22   -1.852900   -1.852638 2.618016e-04   0.100 2.39366e-03 7.80805e-05
+        120    17   -1.852692   -1.852796 1.038200e-04   0.100 1.42130e-03 1.27408e-04
+        121    15   -1.852467   -1.852834 3.664260e-04   0.100 3.70911e-04 1.39435e-04
+        122    15   -1.852268   -1.852771 5.031442e-04   0.100 5.67525e-04 1.19730e-04
+        123    19   -1.852142   -1.852640 4.975217e-04   0.100 1.15960e-03 7.90280e-05
+        124    19   -1.852093   -1.852484 3.911094e-04   0.100 1.38441e-03 3.05749e-05
+        125    22   -1.852117   -1.852342 2.249156e-04   0.100 1.27178e-03 1.47233e-05
+        126    19   -1.852193   -1.852240 4.700877e-05   0.100 9.17434e-04 4.63531e-05
+        127    19   -1.852293   -1.852191 1.025214e-04   0.100 4.50984e-04 6.16976e-05
+        128     8   -1.852393   -1.852194 1.992667e-04   0.100 9.60011e-05 6.08349e-05
+        129    15   -1.852471   -1.852237 2.346556e-04   0.100 3.91340e-04 4.73842e-05
+        130    19   -1.852513   -1.852303 2.097211e-04   0.100 5.90589e-04 2.68492e-05
+        131    19   -1.852521   -1.852373 1.480740e-04   0.100 6.25570e-04 5.29921e-06
+        132    22   -1.852499   -1.852431 6.830982e-05   0.100 5.24137e-04 1.32758e-05
+        133    18   -1.852459   -1.852467 8.582187e-06   0.100 3.37836e-04 2.47112e-05
+        134    17   -1.852412   -1.852479 6.716908e-05   0.100 1.34946e-04 2.85289e-05
+        135    13   -1.852367   -1.852470 1.029713e-04   0.100 1.10319e-04 2.55895e-05
+        136    18   -1.852342   -1.852445 1.031451e-04   0.100 2.30587e-04 1.78694e-05
+        137    19   -1.852329   -1.852414 8.504589e-05   0.100 2.87607e-04 8.06211e-06
+        138    21   -1.852331   -1.852384 5.259520e-05   0.100 2.75898e-04 1.61051e-06
+        139    22   -1.852345   -1.852361 1.604582e-05   0.100 2.12354e-04 8.51737e-06
+        140    20   -1.852365   -1.852349 1.607258e-05   0.100 1.25157e-04 1.22891e-05
+        141    12   -1.852385   -1.852348 3.758327e-05   0.100 6.20359e-05 1.26719e-05
+        142    18   -1.852402   -1.852355 4.721408e-05   0.100 8.90256e-05 1.03213e-05
+        143    19   -1.852413   -1.852368 4.446698e-05   0.100 1.27649e-04 6.30646e-06
+        144    21   -1.852415   -1.852382 3.297097e-05   0.100 1.39063e-04 1.85476e-06
+        145    22   -1.852412   -1.852395 1.704607e-05   0.100 1.23370e-04 2.12849e-06
+        146    19   -1.852404   -1.852403 9.635598e-07   0.100 9.10298e-05 4.73188e-06
+        147    19   -1.852395   -1.852407 1.179815e-05   0.100 5.85815e-05 5.79266e-06
+        148    13   -1.852386   -1.852406 1.993589e-05   0.100 4.93954e-05 5.42085e-06
+        149    20   -1.852380   -1.852401 2.129582e-05   0.100 6.18628e-05 3.98592e-06
+        150    21   -1.852376   -1.852395 1.827925e-05   0.100 7.17612e-05 2.02582e-06
+        151    20   -1.852376   -1.852388 1.204764e-05   0.100 7.09563e-05 2.21776e-07
+        152    24   -1.852379   -1.852383 4.614623e-06   0.100 6.11887e-05 1.52277e-06
+        153    19   -1.852383   -1.852380 2.210027e-06   0.100 4.83282e-05 2.42001e-06
+        154    15   -1.852387   -1.852380 6.962699e-06   0.100 3.99756e-05 2.61836e-06
+        155    20   -1.852391   -1.852381 9.474637e-06   0.100 3.98273e-05 2.22691e-06
+        156    21   -1.852393   -1.852384 9.319291e-06   0.100 4.30628e-05 1.45392e-06
+        157    21   -1.852394   -1.852386 7.246179e-06   0.100 4.42384e-05 5.51830e-07
+        158    21   -1.852393   -1.852389 4.108087e-06   0.100 4.19298e-05 3.26174e-07
+        159    24   -1.852392   -1.852391 7.669899e-07   0.100 3.74936e-05 8.95081e-07
+        160    20   -1.852390   -1.852392 1.997107e-06   0.100 3.33634e-05 1.16892e-06
+        161    14   -1.852388   -1.852392 3.726527e-06   0.100 3.13534e-05 1.14005e-06
+        162    21   -1.852387   -1.852391 4.351500e-06   0.100 3.11947e-05 8.81108e-07
+        163    20   -1.852386   -1.852390 3.892848e-06   0.100 3.13223e-05 4.97265e-07
+        164    22   -1.852386   -1.852388 2.713533e-06   0.100 3.06318e-05 1.28351e-07
+        165    24   -1.852386   -1.852387 1.215333e-06   0.100 2.90576e-05 2.75437e-07
+        166    21   -1.852387   -1.852387 2.192522e-07   0.100 2.72077e-05 4.76703e-07
+        167    15   -1.852388   -1.852386 1.285746e-06   0.100 2.57463e-05 5.41440e-07
+        168    21   -1.852389   -1.852387 1.884263e-06   0.100 2.48944e-05 4.81299e-07
+        169    21   -1.852389   -1.852387 1.941578e-06   0.100 2.43848e-05 3.36707e-07
+        170    22   -1.852389   -1.852388 1.578463e-06   0.100 2.38217e-05 1.63035e-07
+        171    24   -1.852389   -1.852388 9.590166e-07   0.100 2.30239e-05 8.38889e-08
+        172    22   -1.852389   -1.852389 2.765658e-07   0.100 2.20608e-05 1.79027e-07
+        173    23   -1.852389   -1.852389 3.212228e-07   0.100 2.11241e-05 2.41743e-07
+        174    20   -1.852388   -1.852389 7.082937e-07   0.100 2.03452e-05 2.45885e-07
+        175    18   -1.852388   -1.852389 8.791019e-07   0.100 1.97207e-05 2.01533e-07
+        176    21   -1.852388   -1.852389 8.224530e-07   0.100 1.91561e-05 1.31412e-07
+        177    22   -1.852388   -1.852388 6.024753e-07   0.100 1.85650e-05 6.97674e-08
+        178    22   -1.852388   -1.852388 3.047846e-07   0.100 1.79282e-05 7.32906e-08
+        179    17   -1.852388   -1.852388 1.332395e-08   0.100 1.72816e-05 1.06738e-07
+        180    20   -1.852388   -1.852388 2.391852e-07   0.100 1.66736e-05 1.22103e-07
+        181    22   -1.852388   -1.852388 3.722356e-07   0.100 1.61215e-05 1.14124e-07
+        182    24   -1.852388   -1.852388 3.989397e-07   0.100 1.56124e-05 9.00463e-08
+        183    22   -1.852388   -1.852388 3.408646e-07   0.100 1.51195e-05 6.25618e-08
+        184    23   -1.852388   -1.852388 2.197482e-07   0.100 1.46272e-05 4.94166e-08
+        185    22   -1.852388   -1.852388 8.461219e-08   0.100 1.41364e-05 5.59132e-08
+        186    23   -1.852388   -1.852388 4.332515e-08   0.100 1.36592e-05 6.47823e-08
+        187    22   -1.852388   -1.852388 1.319437e-07   0.100 1.32049e-05 6.61164e-08
+        188    20   -1.852388   -1.852388 1.705172e-07   0.100 1.27745e-05 5.96878e-08
+        189    17   -1.852388   -1.852388 1.567382e-07   0.100 1.23617e-05 4.93770e-08
+        190    20   -1.852388   -1.852388 1.277547e-07   0.100 1.19606e-05 4.15074e-08
+        191    17   -1.852388   -1.852388 6.219336e-08   0.100 1.15680e-05 3.96056e-08
+        192    20   -1.852388   -1.852388 6.602756e-09   0.100 1.11861e-05 4.13959e-08
+        193    21   -1.852388   -1.852388 4.346419e-08   0.100 1.08172e-05 4.24655e-08
+        194    21   -1.852388   -1.852388 7.448382e-08   0.100 1.04626e-05 4.10216e-08
+        195    22   -1.852388   -1.852388 8.347232e-08   0.100 1.01215e-05 3.76743e-08
+        196    21   -1.852388   -1.852388 7.439188e-08   0.100 9.79161e-06 3.41749e-08
+
+        ==> Orbital Optimization <==
+
+            Orbital Optimization converged in   1 iterations 
+            Total energy change: 0.000000e+00
+            Final gradient norm: 0.000000e+00
+
+            Total energy:      -1.137283881888
+
+
+      v2RDM iterations converged!
+
+      na:                                    1.000000
+      nb:                                    1.000000
+      v2RDM total spin [S(S+1)]:            -0.000000
+
+    Molecular point group: d2h
+    Full point group: D_inf_h
+
+    Geometry (in Angstrom), charge = 0, multiplicity = 1:
+
+       Center              X                  Y                   Z               Mass       
+    ------------   -----------------  -----------------  -----------------  -----------------
+         H            0.000000000000     0.000000000000    -0.370000000000     1.007825032230
+         H            0.000000000000     0.000000000000     0.370000000000     1.007825032230
+
+  -AO BASIS SET INFORMATION:
+    Name                   = STO-3G
+    Blend                  = STO-3G
+    Total number of shells = 2
+    Number of primitives   = 6
+    Number of AO           = 2
+    Number of SO           = 2
+    Maximum AM             = 0
+    Spherical Harmonics    = TRUE
+
+  -Contraction Scheme:
+    Atom   Type   All Primitives // Shells:
+   ------ ------ --------------------------
+       1     H     3s // 1s 
+       2     H     3s // 1s 
+
+  ==> AO Basis Functions <==
+
+    [ STO-3G ]
+    spherical
+    ****
+    H   1
+    S   3 1.00
+                         3.42525091           0.15432897
+                         0.62391373           0.53532814
+                         0.16885540           0.44463454
+    ****
+
+      Nuclear Repulsion Energy:                0.715104338743
+      Two-Electron Energy:                     0.634516842122
+      Kinetic Energy:                          1.225029187132
+      Electron-Nuclear Potential Energy:      -3.711934249886
+
+    * v2RDM total energy:                     -1.137283881888
+
+
+ # Natural Orbital Occupation Numbers (alpha) #
+ Irrep: 1
+      1:    0.987333929344054
+
+ Irrep: 2
+
+ Irrep: 3
+
+ Irrep: 4
+
+ Irrep: 5
+
+ Irrep: 6
+      1:    0.012666073129726
+
+ Irrep: 7
+
+ Irrep: 8
+
+
+ # Natural Orbital Occupation Numbers (beta) #
+ Irrep: 1
+      1:    0.987333926901083
+
+ Irrep: 2
+
+ Irrep: 3
+
+ Irrep: 4
+
+ Irrep: 5
+
+ Irrep: 6
+      1:    0.012666073124859
+
+ Irrep: 7
+
+ Irrep: 8
+
+
+  ==> Iteration count <==
+
+      Microiterations:                    3988
+      Macroiterations:                     197
+      Orbital optimization steps:            1
+
+  ==> Wall time <==
+
+      Orbital optimization:               0.00 s
+      Total:                              0.21 s
+
+
+    Psi4 stopped on: Monday, 14 April 2025 06:10PM
+    Psi4 wall time for execution: 0:00:00.34
+
+*** Psi4 exiting successfully. Buy a developer a beer!
