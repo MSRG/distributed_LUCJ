@@ -322,7 +322,8 @@ class LUCJ:
             # with open(f"{self.general_name}.molden", 'w') as f1:
                 # molden.header(mol, f1)
                 # molden.orbital_coeff(mol, f1, scf.mo_coeff, ene=scf.mo_energy, occ=scf.mo_occ)
-            molden.dump_scf(scf,f"{self.general_name}.molden")
+            molden.from_mo(mol, f"{self.general_name}.molden", scf.mo_coeff,ene=scf.mo_energy, occ=scf.mo_occ)
+            # molden.dump_scf(scf,f"{self.general_name}.molden")
 
         # Determine the number of alpha and beta electrons
         num_elec_a = (n_electrons + mol.spin) // 2
