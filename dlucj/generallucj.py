@@ -36,7 +36,7 @@ from qiskit_addon_cutting.automated_cut_finding import (
     OptimizationParameters,
     DeviceConstraints,
 )
-from ibm_layout_finder import get_zigzag_physical_layout
+from .ibm_layout_finder import get_zigzag_physical_layout
 
 from qiskit.converters import circuit_to_dag, dag_to_circuit
 
@@ -205,15 +205,17 @@ class LUCJ:
         self.distributed=distributed
         self.verbose = verbose
         
-        if self.distributed:
-            self.shot_scaling = True
-            self.general_name = f"{self.name}_{self.basisset}_L{self.layers}_{self.device}_dLUCJ"
-        else:
-            self.shot_scaling = False
-            self.general_name = f"{self.name}_{self.basisset}_L{self.layers}_{self.device}_LUCJ"
+
             
         self.backend_name = backend_name
         
+        if self.distributed:
+            self.shot_scaling = True
+            self.general_name = f"{self.name}_{self.basisset}_L{self.layers}_{self.device}_{self.backend_name}_dLUCJ"
+        else:
+            self.shot_scaling = False
+            self.general_name = f"{self.name}_{self.basisset}_L{self.layers}_{self.device}_{self.backend_name}_LUCJ"
+            
         # SQD and configuration recovery
         self.energy_tol = energy_tol
         self.occupancies_tol = occupancies_tol
@@ -925,9 +927,9 @@ class LUCJ:
         # Postprocess only if postprocess=True
         if self.postprocess and (self.bitarraypath is not None or self.runjobs):
             self.Postprocess()
-            return self.result_history
+            return self.result_history, self.general_name
+
         else:
-            print("You need to either run a job or provide path to the saved bitstrings")
-            
+            return self.general_name
 
 
