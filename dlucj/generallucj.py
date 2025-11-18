@@ -12,37 +12,32 @@ import json
 from joblib import Parallel, delayed
 from functools import partial
 
-from qiskit import QuantumCircuit, QuantumRegister
+from qiskit import QuantumCircuit, QuantumRegister, qpy
 from qiskit.primitives import StatevectorSampler, BitArray
+from qiskit.converters import circuit_to_dag, dag_to_circuit
+from qiskit.quantum_info import SparsePauliOp
 from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
+from qiskit.visualization import plot_coupling_map, plot_circuit_layout
 
 from qiskit_aer import AerSimulator
+
 from qiskit_addon_sqd.counts import counts_to_arrays, bit_array_to_arrays
 from qiskit_addon_sqd.configuration_recovery import recover_configurations
-from qiskit_addon_sqd.fermion import solve_fermion
-from qiskit_addon_sqd.fermion import (
-    SCIResult,
-    diagonalize_fermionic_hamiltonian,
-    solve_sci_batch,
-)
+from qiskit_addon_sqd.fermion import solve_fermion,SCIResult,diagonalize_fermionic_hamiltonian,solve_sci_batch
 from qiskit_addon_sqd.subsampling import postselect_and_subsample
 
 from qiskit_ibm_runtime.fake_provider import FakeQuebec
 from qiskit_ibm_runtime import QiskitRuntimeService, Batch
 from qiskit_ibm_runtime import SamplerV2 as Sampler
 
-from qiskit_addon_cutting.automated_cut_finding import (
-    find_cuts,
-    OptimizationParameters,
-    DeviceConstraints,
-)
+from qiskit_addon_cutting import partition_problem, generate_cutting_experiments, reconstruct_expectation_values
+from qiskit_addon_cutting.automated_cut_finding import find_cuts,OptimizationParameters,DeviceConstraints
+
+
 from .ibm_layout_finder import get_zigzag_physical_layout
 
-from qiskit.converters import circuit_to_dag, dag_to_circuit
 
-from qiskit_addon_cutting import partition_problem, generate_cutting_experiments, reconstruct_expectation_values
 
-from qiskit.quantum_info import SparsePauliOp
 
 class LUCJ:
     def __init__(self, 
@@ -75,7 +70,8 @@ class LUCJ:
                  max_cycle = 200,
                  temp_dir="./",
                  clean_temp_dir=False,
-                 n_jobs=None,                 
+                 n_jobs=None,   
+                 savecircuits=True,
                  verbose=False):
                  # shot_scaling=True
                  # fractional_gates=False):# GMJ 11/14/25:removed as it's not implemented
@@ -167,6 +163,9 @@ class LUCJ:
         
         n_jobs: int (default = None)    
             Dice plugin parameter. This is used in `mpirun -np n_jobs`
+
+        savecircuits: bool (default = True)
+            Save the ISA circuits to a qpy file and a png of the circuit on the physical hardware
         
         verbose: bool (default = False)             
             Printing option
@@ -203,6 +202,9 @@ class LUCJ:
         self.channel=channel
         self.instance=instance
         self.distributed=distributed
+
+        # Print options
+        self.savecircuits = savecircuits
         self.verbose = verbose
         
 
@@ -229,6 +231,8 @@ class LUCJ:
         self.temp_dir=temp_dir
         self.clean_temp_dir=clean_temp_dir
         self.n_jobs=n_jobs
+
+        
     
     def remove_global_phase(self,circuit: QuantumCircuit):
         '''
@@ -265,7 +269,10 @@ class LUCJ:
             spin=self.spin_sq,
             charge=self.charge
         )
-        mol.verbose = 0
+        if self.verbose:
+            mol.verbose = 4
+        else:
+            mol.verbose = 0
         
         # Run Hartree-Fock
         if self.verbose:
@@ -312,9 +319,10 @@ class LUCJ:
         if self.verbose:
             print("Saving orbitals to a molden file")
         if self.save_molden:
-            with open(f"{self.general_name}.molden", 'w') as f1:
-                molden.header(mol, f1)
-                molden.orbital_coeff(mol, f1, scf.mo_coeff, ene=scf.mo_energy, occ=scf.mo_occ)
+            # with open(f"{self.general_name}.molden", 'w') as f1:
+                # molden.header(mol, f1)
+                # molden.orbital_coeff(mol, f1, scf.mo_coeff, ene=scf.mo_energy, occ=scf.mo_occ)
+            molden.dump_scf(scf,f"{self.general_name}.molden")
 
         # Determine the number of alpha and beta electrons
         num_elec_a = (n_electrons + mol.spin) // 2
@@ -627,6 +635,14 @@ class LUCJ:
                 isa_subexperiments = {label: pass_managers[label].run(partition_subexpts)
                     for label, partition_subexpts in circuit.items()
                 }
+                
+            if self.savecircuits:
+                listedqc = list(circuit.values())
+                with open(f"{self.general_name}_alpha.qpy",'wb') as qpyfile:
+                    qpy.dump(listedqc[0],qpyfile)
+                with open(f"{self.general_name}_beta.qpy",'wb') as qpyfile:
+                    qpy.dump(listedqc[1],qpyfile)
+                
 
                            
             self.gatecounts_alpha = dict(isa_subexperiments[0][0].count_ops())
@@ -688,6 +704,16 @@ class LUCJ:
             # We will use the circuit generated by this pass manager for hardware execution
             pass_manager.pre_init = ffsim.qiskit.PRE_INIT
             isa_circuit = pass_manager.run(circuit)
+
+            if self.savecircuits:
+                with open(f"{self.general_name}.qpy",'wb') as qpyfile:
+                    qpy.dump(isa_circuit,qpyfile)
+                
+                ax = plot_circuit_layout(isa_circuit, self.backend,'physical')
+                ax.tight_layout()
+                ax.savefig(f"{self.general_name}_couplingmap.png",dpi=300,bbox_inches='tight')
+                # plt.show()     
+                
             
             self.gatecounts = dict(isa_circuit.count_ops())
             self.depth = isa_circuit.depth()
@@ -697,12 +723,8 @@ class LUCJ:
             # print(f"Gate counts (w/ pre-init passes): {isa_circuit.count_ops()}")
             if self.verbose:
                 print("Returning subexperiments")
-                from qiskit.visualization import plot_coupling_map, plot_circuit_layout
-                plot_circuit_layout(isa_circuit, backend,'physical')
-                plt.tight_layout()
-                plt.savefig("test_couplingmap.png",dpi=300,bbox_inches='tight')
-                plt.show()     
                 
+     
             with open(f'{self.general_name}_meta.json', 'w') as file:
                 json.dump({'gatecounts': self.gatecounts,
                            'n_qubits': self.num_qubits,
