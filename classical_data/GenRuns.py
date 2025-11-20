@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[2]:
+# In[ ]:
 
 
 import pyscf
@@ -22,7 +22,7 @@ import numpy as np
 import re
 
 
-# In[3]:
+# In[ ]:
 
 
 # os.mkdir('nacenes')
@@ -36,7 +36,7 @@ import re
 
 
 
-# In[4]:
+# In[ ]:
 
 
 def WriteFile(PathFile,Struct,StructurePath,BasisSet,Symmetry,Spin,Charge,ActiveSpace,NFroz,verbose=True):
@@ -182,7 +182,7 @@ NElec = int(np.sum(UHF.mo_occ.T[{ActiveSpace}].T))
 print(f"CAS({{NElec}},{{NOrb}})")
     
 try:
-    cas = mcscf.CASCI(UHF, NOrb, NElec)
+    cas = mcscf.UCASCI(UHF, NOrb, NElec)
     CASCI_energy = cas.run().e_tot
 except MemoryError:
     CASCI_energy = None
@@ -237,7 +237,7 @@ pd.DataFrame.from_dict(EnergyDict,orient="index").to_csv("Energy.csv")
         f.write(file)
 
 
-# In[5]:
+# In[ ]:
 
 
 def str_to_range(s):
@@ -251,7 +251,7 @@ def str_to_range(s):
     return range(*parts)
 
 
-# In[6]:
+# In[ ]:
 
 
 # dfNacenes = pd.read_excel("../experiments/nacenes_parameters.xlsx",index_col=0)
@@ -265,7 +265,7 @@ dfDiatomics = pd.read_excel('../experiments/updated_diatomics_parameters.xlsx',i
 
 
 
-# In[7]:
+# In[ ]:
 
 
 energies = []
@@ -293,7 +293,6 @@ for row in dfDiatomics.itertuples(index=False):
     print(BasisPath)
     print(StructurePath)
     print(PathFile)
-    print(active_space)
     if os.path.exists(BasisPath) == False:
         os.mkdir(BasisPath)
 
@@ -305,5 +304,3 @@ for row in dfDiatomics.itertuples(index=False):
         
         WriteFile(PathFile,Struct,StructPath,BasisSet,Symmetry,Spin,Charge,active_space,NFroz,verbose=True)
 
-
-# In[25]:
