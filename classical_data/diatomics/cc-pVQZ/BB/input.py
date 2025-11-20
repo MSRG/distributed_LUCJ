@@ -42,7 +42,7 @@ NElec = int(np.sum(UHF.mo_occ.T[range(2, 10)].T))
 print(f"CAS({NElec},{NOrb})")
     
 try:
-    cas = mcscf.CASCI(UHF, NOrb, NElec)
+    cas = mcscf.UCASCI(UHF, NOrb, NElec)
     CASCI_energy = cas.run().e_tot
 except MemoryError:
     CASCI_energy = None
