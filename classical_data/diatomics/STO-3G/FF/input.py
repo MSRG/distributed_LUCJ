@@ -20,7 +20,7 @@ t0 = time.time()
 # Build molecule
 mol = gto.Mole()
 mol.build(
-    atom='/home/ubuntu/distributed_LUCJ/experiments/molecules/diatomics/FF.xyz',
+    atom='/Users/grierjones/distributed_LUCJ/experiments/molecules/diatomics/FF.xyz',
     basis='STO-3G',
     symmetry='c2v',
     spin=0,
@@ -40,7 +40,7 @@ NElec = int(sum(RHF.mo_occ[range(2, 10)]))
 # CASCI
 
 print(f"CAS({NElec},{NOrb})")
-    
+
 try:
     cas = mcscf.CASCI(RHF, NOrb, NElec)
     CASCI_energy = cas.run().e_tot
