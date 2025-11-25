@@ -837,7 +837,7 @@ class LUCJ:
         if self.n_jobs == 1 or self.n_jobs == None:
             from qiskit_addon_sqd.fermion import solve_sci_batch
             
-            sci_solver = partial(solve_sci_batch, spin_sq=self.spin_sq, max_cycle=self.max_cycle)
+            sci_solver = None
         else:
             from qiskit_addon_dice_solver import solve_sci_batch
             sci_solver = partial(solve_sci_batch, spin_sq=self.spin_sq, mpirun_options= ["-quiet", "-n", f"{self.n_jobs}"],temp_dir=self.temp_dir,clean_temp_dir=self.clean_temp_dir)
@@ -854,50 +854,51 @@ class LUCJ:
                     print(f"\tSubsample {i}")
                     print(f"\t\tEnergy: {result.energy + self.nuclear_repulsion_energy}")
                     print(f"\t\tSubspace dimension: {np.prod(result.sci_state.amplitudes.shape)}")
-        try:
+        # try:
         
-            self.result = diagonalize_fermionic_hamiltonian(
-                self.hcore,
-                self.eri,
-                self.bit_array,
-                samples_per_batch=self.samples_per_batch,
-                norb=self.num_orbitals,
-                nelec=(self.num_elec_a,self.num_elec_b),
-                num_batches=self.num_batches,
-                energy_tol=self.energy_tol,
-                occupancies_tol=self.occupancies_tol,
-                max_iterations=self.max_iterations,
-                sci_solver=sci_solver,
-                symmetrize_spin=self.symmetrize_spin,
-                carryover_threshold=self.carryover_threshold,
-                callback=callback,
-                seed=12345
-            )        
-        except ValueError:
-            # if the above fails, give the HF wave function as an initial guess
-            occ_a = np.zeros(self.num_orbitals,dtype=int)
-            occ_a[-self.num_elec_a:] = np.ones(self.num_elec_a,dtype=int)
-            occ_b = np.zeros(self.num_orbitals,dtype=int)
-            occ_b[-self.num_elec_b:] = np.ones(self.num_elec_b,dtype=int)            
-            
-            self.result = diagonalize_fermionic_hamiltonian(
-                self.hcore,
-                self.eri,
-                self.bit_array,
-                samples_per_batch=self.samples_per_batch,
-                norb=self.num_orbitals,
-                nelec=(self.num_elec_a,self.num_elec_b),
-                num_batches=self.num_batches,
-                energy_tol=self.energy_tol,
-                occupancies_tol=self.occupancies_tol,
-                max_iterations=self.max_iterations,
-                sci_solver=sci_solver,
-                symmetrize_spin=self.symmetrize_spin,
-                carryover_threshold=self.carryover_threshold,
-                callback=callback,
-                initial_occupancies=(occ_a,occ_b),
-                seed=12345
-            )              
+        #     self.result = diagonalize_fermionic_hamiltonian(
+        #         self.hcore,
+        #         self.eri,
+        #         self.bit_array,
+        #         samples_per_batch=self.samples_per_batch,
+        #         norb=self.num_orbitals,
+        #         nelec=(self.num_elec_a,self.num_elec_b),
+        #         num_batches=self.num_batches,
+        #         energy_tol=self.energy_tol,
+        #         occupancies_tol=self.occupancies_tol,
+        #         max_iterations=self.max_iterations,
+        #         sci_solver=sci_solver,
+        #         symmetrize_spin=self.symmetrize_spin,
+        #         carryover_threshold=self.carryover_threshold,
+        #         callback=callback,
+        #         seed=12345
+        #     )        
+        # except ValueError:
+        # if the above fails, give the HF wave function as an initial guess
+        # Always pass the initial occupancy, just in case
+        occ_a = np.zeros(self.num_orbitals,dtype=int)
+        occ_a[-self.num_elec_a:] = np.ones(self.num_elec_a,dtype=int)
+        occ_b = np.zeros(self.num_orbitals,dtype=int)
+        occ_b[-self.num_elec_b:] = np.ones(self.num_elec_b,dtype=int)            
+        
+        self.result = diagonalize_fermionic_hamiltonian(
+            self.hcore,
+            self.eri,
+            self.bit_array,
+            samples_per_batch=self.samples_per_batch,
+            norb=self.num_orbitals,
+            nelec=(self.num_elec_a,self.num_elec_b),
+            num_batches=self.num_batches,
+            energy_tol=self.energy_tol,
+            occupancies_tol=self.occupancies_tol,
+            max_iterations=self.max_iterations,
+            sci_solver=sci_solver,
+            symmetrize_spin=self.symmetrize_spin,
+            carryover_threshold=self.carryover_threshold,
+            callback=callback,
+            initial_occupancies=(occ_a,occ_b), # Pass the HF guess
+            seed=12345
+        )              
         self.result_history = result_history
 
     def __call__(self,
