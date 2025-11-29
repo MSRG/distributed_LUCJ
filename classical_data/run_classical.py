@@ -144,23 +144,23 @@ def run_classical(structure,
 
 
 
-diatomic_params = pd.read_excel("../experiments/updated_diatomics_parameters.xlsx",index_col=0)
-refDF = pd.read_excel("./diatomics/energies.xlsx",index_col=0)
-
-ref = []
-for _, row in tqdm(diatomic_params.iterrows()):
-    rowdict = row.to_dict()
-    structure = os.path.join("../experiments/",str(rowdict['structure']))
-    basis = str(rowdict['basis'])
-    sym = str(rowdict['sym'])
-    spin_sq = int(rowdict['spin_sq'])
-    charge = int(rowdict['charge'])
-    n_froz  = int(rowdict['n_froz'])
-    active_space = eval(rowdict['active_space'])
-    ref.append(run_classical(structure,basis,active_space,sym,spin_sq,charge,n_froz))
-
-refdf_new = pd.concat(ref).reset_index(drop=True)
-refdf_new.to_excel("./diatomics/energies.xlsx")    
+# diatomic_params = pd.read_excel("../experiments/updated_diatomics_parameters.xlsx",index_col=0)
+# refDF = pd.read_excel("./diatomics/energies.xlsx",index_col=0)
+# 
+# ref = []
+# for _, row in tqdm(diatomic_params.iterrows()):
+#     rowdict = row.to_dict()
+#     structure = os.path.join("../experiments/",str(rowdict['structure']))
+#     basis = str(rowdict['basis'])
+#     sym = str(rowdict['sym'])
+#     spin_sq = int(rowdict['spin_sq'])
+#     charge = int(rowdict['charge'])
+#     n_froz  = int(rowdict['n_froz'])
+#     active_space = eval(rowdict['active_space'])
+#     ref.append(run_classical(structure,basis,active_space,sym,spin_sq,charge,n_froz))
+# 
+# refdf_new = pd.concat(ref).reset_index(drop=True)
+# refdf_new.to_excel("./diatomics/energies.xlsx")    
 
 
 
