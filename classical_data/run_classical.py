@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
+# In[ ]:
 
 
 import sys
@@ -38,9 +39,10 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import os
 from sklearn.metrics import mean_absolute_error
-from tqdm import tqdm
+from tqdm.notebook import tqdm
 
 
+# In[ ]:
 
 
 # Pull from .pyscf_conf.py
@@ -48,6 +50,7 @@ from pyscf import __config__
 print(getattr(__config__, 'MAX_MEMORY'))
 
 
+# In[ ]:
 
 
 def run_classical(structure,
@@ -137,16 +140,12 @@ def run_classical(structure,
     return datadf
 
 
+# In[ ]:
 
 
-
-
-
-
-
-# diatomic_params = pd.read_excel("../experiments/updated_diatomics_parameters.xlsx",index_col=0)
+diatomic_params = pd.read_excel("../experiments/updated_diatomics_parameters.xlsx",index_col=0)
 # refDF = pd.read_excel("./diatomics/energies.xlsx",index_col=0)
-# 
+diatomic_params
 # ref = []
 # for _, row in tqdm(diatomic_params.iterrows()):
 #     rowdict = row.to_dict()
@@ -158,11 +157,34 @@ def run_classical(structure,
 #     n_froz  = int(rowdict['n_froz'])
 #     active_space = eval(rowdict['active_space'])
 #     ref.append(run_classical(structure,basis,active_space,sym,spin_sq,charge,n_froz))
-# 
-# refdf_new = pd.concat(ref).reset_index(drop=True)
-# refdf_new.to_excel("./diatomics/energies.xlsx")    
+
+# # refdf_new = pd.concat(ref).reset_index(drop=True)
+# # refdf_new.to_excel("./diatomics/energies.xlsx")    
 
 
+# In[ ]:
+
+
+diatomic_params = pd.read_excel("../experiments/updated_diatomics_parameters.xlsx",index_col=0)
+refDF = pd.read_excel("./diatomics/energies.xlsx",index_col=0)
+
+ref = []
+for _, row in tqdm(diatomic_params.iterrows()):
+    rowdict = row.to_dict()
+    structure = os.path.join("../experiments/",str(rowdict['structure']))
+    basis = str(rowdict['basis'])
+    sym = str(rowdict['sym'])
+    spin_sq = int(rowdict['spin_sq'])
+    charge = int(rowdict['charge'])
+    n_froz  = int(rowdict['n_froz'])
+    active_space = eval(rowdict['active_space'])
+    ref.append(run_classical(structure,basis,active_space,sym,spin_sq,charge,n_froz))
+
+refdf_new = pd.concat(ref).reset_index(drop=True)
+refdf_new.to_excel("./diatomics/energies.xlsx")    
+
+
+# In[ ]:
 
 
 hchains_params = pd.read_excel("../experiments/h2n_parameters.xlsx",index_col=0)
@@ -186,6 +208,7 @@ refdf_new = pd.concat(ref).reset_index(drop=True)
 refdf_new.to_excel("./hchains/energies.xlsx")        
 
 
+# In[ ]:
 
 
 nacene_params = pd.read_excel("../experiments/nacenes_parameters.xlsx",index_col=0)
@@ -210,3 +233,22 @@ for _, row in tqdm(nacene_params.iterrows()):
 
 refdf_new = pd.concat(ref).reset_index(drop=True)
 refdf_new.to_excel("./nacenes/energies.xlsx")        
+
+
+# In[ ]:
+
+
+# Basis Set	Method	
+
+
+# In[ ]:
+
+
+
+
+
+# In[ ]:
+
+
+
+
