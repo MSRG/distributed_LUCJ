@@ -12,7 +12,7 @@ if [ -z "$NAME" ]; then
 fi
 
 echo "Job name: $NAME"
-scontrol update JobId=$SLURM_JOB_ID JobName="${NAME##*/}"
+scontrol update JobId=$SLURM_JOB_ID JobName="H10"
 
 echo 'About to run python file'
 module load python/3.10
