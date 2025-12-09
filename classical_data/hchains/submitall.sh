@@ -4,7 +4,7 @@ topdir=$(pwd)
 
 for i in $files; do
     dirpath=$(dirname "$i")
-    cp "${topdir}/run.sh" "${dirpath}/run.sh"
+   #cp "${topdir}/run.sh" "${dirpath}/run.sh"
 
     cd "$dirpath" || { echo "Cannot cd to $dirpath"; continue; }
 
