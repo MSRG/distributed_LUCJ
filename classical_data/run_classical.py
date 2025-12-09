@@ -1,7 +1,6 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[ ]:
 
 
 import sys
@@ -39,10 +38,9 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import os
 from sklearn.metrics import mean_absolute_error
-from tqdm.notebook import tqdm
+from tqdm import tqdm
 
 
-# In[ ]:
 
 
 # Pull from .pyscf_conf.py
@@ -50,7 +48,6 @@ from pyscf import __config__
 print(getattr(__config__, 'MAX_MEMORY'))
 
 
-# In[ ]:
 
 
 def run_classical(structure,
@@ -125,7 +122,7 @@ def run_classical(structure,
     astrs = pyscf.fci.cistring.gen_strings4orblist(orb_range,num_elec_a)
     bstrs = pyscf.fci.cistring.gen_strings4orblist(orb_range,num_elec_b)
     try:
-        SCIResult = solve_sci((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin,temp_dir='./',clean_temp_dir=True,mpirun_options= ["-quiet", "-np", "8"])
+        SCIResult = solve_sci((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin,temp_dir='./',clean_temp_dir=True,mpirun_options= ["-quiet", "-np", "64"])
     except TypeError as e:
         print(f"Error {e}\nRemoving Dice mpirun options")
         SCIResult = solve_sci((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin)
@@ -140,51 +137,11 @@ def run_classical(structure,
     return datadf
 
 
-# In[ ]:
 
 
-diatomic_params = pd.read_excel("../experiments/updated_diatomics_parameters.xlsx",index_col=0)
-# refDF = pd.read_excel("./diatomics/energies.xlsx",index_col=0)
-diatomic_params
-# ref = []
-# for _, row in tqdm(diatomic_params.iterrows()):
-#     rowdict = row.to_dict()
-#     structure = os.path.join("../experiments/",str(rowdict['structure']))
-#     basis = str(rowdict['basis'])
-#     sym = str(rowdict['sym'])
-#     spin_sq = int(rowdict['spin_sq'])
-#     charge = int(rowdict['charge'])
-#     n_froz  = int(rowdict['n_froz'])
-#     active_space = eval(rowdict['active_space'])
-#     ref.append(run_classical(structure,basis,active_space,sym,spin_sq,charge,n_froz))
-
-# # refdf_new = pd.concat(ref).reset_index(drop=True)
-# # refdf_new.to_excel("./diatomics/energies.xlsx")    
 
 
-# In[ ]:
 
-
-diatomic_params = pd.read_excel("../experiments/updated_diatomics_parameters.xlsx",index_col=0)
-refDF = pd.read_excel("./diatomics/energies.xlsx",index_col=0)
-
-ref = []
-for _, row in tqdm(diatomic_params.iterrows()):
-    rowdict = row.to_dict()
-    structure = os.path.join("../experiments/",str(rowdict['structure']))
-    basis = str(rowdict['basis'])
-    sym = str(rowdict['sym'])
-    spin_sq = int(rowdict['spin_sq'])
-    charge = int(rowdict['charge'])
-    n_froz  = int(rowdict['n_froz'])
-    active_space = eval(rowdict['active_space'])
-    ref.append(run_classical(structure,basis,active_space,sym,spin_sq,charge,n_froz))
-
-refdf_new = pd.concat(ref).reset_index(drop=True)
-refdf_new.to_excel("./diatomics/energies.xlsx")    
-
-
-# In[ ]:
 
 
 hchains_params = pd.read_excel("../experiments/h2n_parameters.xlsx",index_col=0)
@@ -208,7 +165,6 @@ refdf_new = pd.concat(ref).reset_index(drop=True)
 refdf_new.to_excel("./hchains/energies.xlsx")        
 
 
-# In[ ]:
 
 
 nacene_params = pd.read_excel("../experiments/nacenes_parameters.xlsx",index_col=0)
@@ -235,19 +191,16 @@ refdf_new = pd.concat(ref).reset_index(drop=True)
 refdf_new.to_excel("./nacenes/energies.xlsx")        
 
 
-# In[ ]:
 
 
 # Basis Set	Method	
 
 
-# In[ ]:
 
 
 
 
 
-# In[ ]:
 
 
 
