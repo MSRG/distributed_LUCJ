@@ -7,16 +7,12 @@
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
 
-# Note: Slurm directives are parsed before variable expansion
-# So you can't use $NAME here directly.
-# Instead, set the job name dynamically below:
-
 if [ -z "$NAME" ]; then
     NAME="unnamed_job"
 fi
 
 echo "Job name: $NAME"
-scontrol update JobId=$SLURM_JOB_ID JobName="${NAME##*/}"  # sets Slurm job name dynamically
+scontrol update JobId=$SLURM_JOB_ID JobName="${NAME##*/}"
 
 echo 'About to run python file'
 module load python/3.10
@@ -31,4 +27,3 @@ echo "Using input file: input.py"
 python input.py
 
 echo "File run complete for $NAME."
-
