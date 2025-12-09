@@ -18,7 +18,8 @@ def run_classical(structure,
                   sym,
                   spin_sq,
                   charge,
-                  n_froz
+                  n_froz,
+                  n_jobs = None
                   
                  ):
     mol = pyscf.gto.Mole()
@@ -83,11 +84,14 @@ def run_classical(structure,
     orb_range = range(num_orbitals)
     astrs = pyscf.fci.cistring.gen_strings4orblist(orb_range,num_elec_a)
     bstrs = pyscf.fci.cistring.gen_strings4orblist(orb_range,num_elec_b)
-    try:
-        SCIResult = solve_sci((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin,temp_dir='./',clean_temp_dir=True,mpirun_options= ["-quiet", "-np", "8"])
-    except TypeError as e:
-        print(f"Error {e}\nRemoving Dice mpirun options")
+    if n_jobs is None:
         SCIResult = solve_sci((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin)
+    else:        
+        try:
+            SCIResult = solve_sci((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin,temp_dir='./',clean_temp_dir=True,mpirun_options= ["-quiet", "-np", f"{n_jobs}"])
+        except TypeError as e:
+            print(f"Error {e}\nRemoving Dice mpirun options")
+            SCIResult = solve_sci((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin)
     
     dice_sci_e = SCIResult.energy + nuclear_repulsion_energy
     
