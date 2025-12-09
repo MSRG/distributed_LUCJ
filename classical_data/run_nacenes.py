@@ -1,37 +1,43 @@
-#!/usr/bin/env python3
 import os
 import pandas as pd
 from tqdm import tqdm
 
-# ============================================================
-# Load nacene parameters
-# ============================================================
+# Load parameters
+nacenes_params = pd.read_excel("../experiments/nacenes_parameters.xlsx", index_col=0)
 
-param_path = "../experiments/nacenes_parameters.xlsx"
-df = pd.read_excel(param_path, index_col=0)
+# Root directory for generated jobs
+root = "nacenes"
 
-# Generate molecule names
-df["name"] = [
-    os.path.basename(p).replace(".xyz", "")
-    for p in df.structure
-]
+# -------------------------------------------------------------------------
+# Templates
+# -------------------------------------------------------------------------
 
-# Target only undecacene + dodecacene
-targets = ["undecacene", "dodecacene"]
-df = df[df["name"].isin(targets)]
+input_template = """\
+import os
+import pandas as pd
+from dlucj.classical import run_classical
 
-# All basis sets used in these rows
-basis_sets = sorted(df["basis"].unique())
+structure = {structure!r}
+basis = {basis!r}
+active_space = {active_space!r}
+sym = {sym!r}
+spin_sq = {spin_sq}
+charge = {charge}
+n_froz = {n_froz}
+n_jobs = {n_jobs}
+out_csv = "Energy.csv"
 
-# Base output directory
-ROOT = "nacenes"
-os.makedirs(ROOT, exist_ok=True)
+# Skip if already computed
+if os.path.exists(out_csv):
+    print("Skipping because Energy.csv already exists.")
+else:
+    df = run_classical(structure, basis, active_space, sym, spin_sq, charge, n_froz,n_jobs)
+    df.to_csv(out_csv, index=False)
+    print("Done writing Energy.csv")
+"""
 
-# ============================================================
-# SLURM script template
-# ============================================================
-
-slurm_template = """#!/bin/bash
+slurm_template = """\
+#!/bin/bash
 #SBATCH --time=0-4:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
@@ -55,6 +61,7 @@ module load hdf5
 module load openblas
 source /lustre09/project/6004825/gjones/ENV/bin/activate
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
+
 echo "Running in directory: $(pwd)"
 echo "Using input file: input.py"
 
@@ -63,62 +70,64 @@ python input.py
 echo "File run complete for $NAME."
 """
 
-# ============================================================
-# Generate directory tree
-# ============================================================
+# -------------------------------------------------------------------------
+# Directory and file generation
+# -------------------------------------------------------------------------
 
-print("\n=== Generating N-acene directory tree ===")
+os.makedirs(root, exist_ok=True)
 
-for basis in tqdm(basis_sets, desc="Basis sets"):
+for _, row in tqdm(nacenes_params.iterrows(), total=len(nacenes_params)):
 
-    basis_dir = os.path.join(ROOT, basis)
-    os.makedirs(basis_dir, exist_ok=True)
+    rowdata = row.to_dict()
 
-    subdf = df[df["basis"] == basis]
+    # Compute correct relative structure path
+    #
+    # You are generating:
+    #   nacenes/<basis>/<chain>/input.py
+    #
+    # From this directory to reach:
+    #   ../experiments/molecules/n_acenes/H.xyz
+    #
+    # We need:
+    #   ../../../../experiments/molecules/n_acenes/HX.xyz
+    #
+    structure_rel = os.path.join(
+        "../../../../experiments",
+        rowdata["structure"]
+    )
 
-    for _, row in tqdm(subdf.iterrows(), total=len(subdf), leave=False):
+    basis = str(rowdata["basis"])
+    sym = str(rowdata["sym"])
+    spin_sq = int(rowdata["spin_sq"])
+    charge = int(rowdata["charge"])
+    n_froz = int(rowdata["n_froz"])
+    active_space = eval(rowdata["active_space"])
 
-        name = row["name"]
-        mol_dir = os.path.join(basis_dir, name)
-        os.makedirs(mol_dir, exist_ok=True)
+    # Example: "H10"
+    chain = os.path.basename(rowdata["structure"]).replace(".xyz", "")
 
-        # Structure path relative to the run folder
-        structure_rel = os.path.join(
-            "../../../../experiments",
-            str(row["structure"])
-        )
+    # Directory to create
+    job_dir = os.path.join(root, basis, chain)
+    os.makedirs(job_dir, exist_ok=True)
 
-        # -----------------------------------------------------
-        # input.py
-        # -----------------------------------------------------
-        input_text = f"""from dlucj.classical import run_classical
+    # Write input.py
+    with open(os.path.join(job_dir, "input.py"), "w") as f:
+        f.write(input_template.format(
+            structure=structure_rel,
+            basis=basis,
+            active_space=active_space,
+            sym=sym,
+            spin_sq=spin_sq,
+            charge=charge,
+            n_froz=n_froz,
+            n_jobs=64
+        ))
 
-structure = "{structure_rel}"
-basis = "{basis}"
-active_space = {row['active_space']}
-sym = "{row['sym']}"
-spin_sq = {int(row['spin_sq'])}
-charge = {int(row['charge'])}
-n_froz = {int(row['n_froz'])}
+    # Write run.sh
+    with open(os.path.join(job_dir, "run.sh"), "w") as f:
+        f.write(slurm_template)
 
-run_classical(structure, basis, active_space, sym, spin_sq, charge, n_froz)
-"""
+    # Make run.sh executable
+    os.chmod(os.path.join(job_dir, "run.sh"), 0o755)
 
-        with open(os.path.join(mol_dir, "input.py"), "w") as f:
-            f.write(input_text)
-
-        # -----------------------------------------------------
-        # run.sh
-        # -----------------------------------------------------
-        with open(os.path.join(mol_dir, "run.sh"), "w") as f:
-            f.write(slurm_template)
-
-# ============================================================
-# submitall.sh (in top-level nacenes directory)
-# ============================================================
-
-submitall_path = os.path.join(ROOT, "submitall.sh")
-with open(submitall_path, "w") as f:
-    f.write("#!/bin/bash\n\nfind . -name run.sh -execdir sbatch {} \\;\n")
-
-print("\nFinished. Tree written to ./nacenes/")
+print("All job directories created successfully.")
