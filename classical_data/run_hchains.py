@@ -51,7 +51,7 @@ if [ -z "$NAME" ]; then
 fi
 
 echo "Job name: $NAME"
-scontrol update JobId=$SLURM_JOB_ID JobName="${NAME##*/}"
+scontrol update JobId=$SLURM_JOB_ID JobName="{job_id}"
 
 echo 'About to run python file'
 module load python/3.10
@@ -104,10 +104,10 @@ for _, row in tqdm(hchains_params.iterrows(), total=len(hchains_params)):
     active_space = eval(rowdata["active_space"])
 
     # Example: "H10"
-    chain = os.path.basename(rowdata["structure"]).replace(".xyz", "")
+    name = os.path.basename(rowdata["structure"]).replace(".xyz", "")
 
     # Directory to create
-    job_dir = os.path.join(root, basis, chain)
+    job_dir = os.path.join(root, basis, name)
     os.makedirs(job_dir, exist_ok=True)
 
     # Write input.py
@@ -125,7 +125,10 @@ for _, row in tqdm(hchains_params.iterrows(), total=len(hchains_params)):
 
     # Write run.sh
     with open(os.path.join(job_dir, "run.sh"), "w") as f:
-        f.write(slurm_template)
+        f.write(slurm_template.format(
+            job_id=name
+        ))
+
 
     # Make run.sh executable
     os.chmod(os.path.join(job_dir, "run.sh"), 0o755)

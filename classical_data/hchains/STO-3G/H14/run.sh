@@ -3,7 +3,7 @@
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=64
-#SBATCH --mem-per-cpu=7500M
+#SBATCH --mem-per-cpu=5000M
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
 
@@ -12,7 +12,7 @@ if [ -z "$NAME" ]; then
 fi
 
 echo "Job name: $NAME"
-scontrol update JobId=$SLURM_JOB_ID JobName="${NAME##*/}"
+scontrol update JobId=$SLURM_JOB_ID JobName="H14"
 
 echo 'About to run python file'
 module load python/3.10
