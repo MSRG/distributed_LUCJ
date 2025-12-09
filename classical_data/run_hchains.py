@@ -1,0 +1,130 @@
+import os
+import pandas as pd
+from tqdm import tqdm
+
+# Load parameters
+hchains_params = pd.read_excel("../experiments/h2n_parameters.xlsx", index_col=0)
+
+# Root directory for generated jobs
+root = "hchains"
+
+# -------------------------------------------------------------------------
+# Templates
+# -------------------------------------------------------------------------
+
+input_template = """\
+import os
+import pandas as pd
+from dlucj.classical import run_classical
+
+structure = {structure!r}
+basis = {basis!r}
+active_space = {active_space!r}
+sym = {sym!r}
+spin_sq = {spin_sq}
+charge = {charge}
+n_froz = {n_froz}
+
+out_csv = "Energy.csv"
+
+# Skip if already computed
+if os.path.exists(out_csv):
+    print("Skipping because Energy.csv already exists.")
+else:
+    df = run_classical(structure, basis, active_space, sym, spin_sq, charge, n_froz)
+    df.to_csv(out_csv, index=False)
+    print("Done writing Energy.csv")
+"""
+
+slurm_template = """\
+#!/bin/bash
+#SBATCH --time=0-4:00:00
+#SBATCH --account=rrg-jacobsen-ab
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=64
+#SBATCH --mem-per-cpu=5000M
+#SBATCH --error=job.e%J
+#SBATCH --output=job.o%J
+
+if [ -z "$NAME" ]; then
+    NAME="unnamed_job"
+fi
+
+echo "Job name: $NAME"
+scontrol update JobId=$SLURM_JOB_ID JobName="${NAME##*/}"
+
+echo 'About to run python file'
+module load python/3.10
+module load openmpi
+module load symengine rust
+module load hdf5
+source /lustre09/project/6004825/gjones/ENV/bin/activate
+
+echo "Running in directory: $(pwd)"
+echo "Using input file: input.py"
+
+python input.py
+
+echo "File run complete for $NAME."
+"""
+
+# -------------------------------------------------------------------------
+# Directory and file generation
+# -------------------------------------------------------------------------
+
+os.makedirs(root, exist_ok=True)
+
+for _, row in tqdm(hchains_params.iterrows(), total=len(hchains_params)):
+
+    rowdata = row.to_dict()
+
+    # Compute correct relative structure path
+    #
+    # You are generating:
+    #   hchains/<basis>/<chain>/input.py
+    #
+    # From this directory to reach:
+    #   ../experiments/molecules/hydrogen_chains/HX.xyz
+    #
+    # We need:
+    #   ../../../../experiments/molecules/hydrogen_chains/HX.xyz
+    #
+    structure_rel = os.path.join(
+        "../../../../experiments",
+        rowdata["structure"]
+    )
+
+    basis = str(rowdata["basis"])
+    sym = str(rowdata["sym"])
+    spin_sq = int(rowdata["spin_sq"])
+    charge = int(rowdata["charge"])
+    n_froz = int(rowdata["n_froz"])
+    active_space = eval(rowdata["active_space"])
+
+    # Example: "H10"
+    chain = os.path.basename(rowdata["structure"]).replace(".xyz", "")
+
+    # Directory to create
+    job_dir = os.path.join(root, basis, chain)
+    os.makedirs(job_dir, exist_ok=True)
+
+    # Write input.py
+    with open(os.path.join(job_dir, "input.py"), "w") as f:
+        f.write(input_template.format(
+            structure=structure_rel,
+            basis=basis,
+            active_space=active_space,
+            sym=sym,
+            spin_sq=spin_sq,
+            charge=charge,
+            n_froz=n_froz
+        ))
+
+    # Write run.sh
+    with open(os.path.join(job_dir, "run.sh"), "w") as f:
+        f.write(slurm_template)
+
+    # Make run.sh executable
+    os.chmod(os.path.join(job_dir, "run.sh"), 0o755)
+
+print("All job directories created successfully.")
