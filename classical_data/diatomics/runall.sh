@@ -1,7 +1,4 @@
 #!/bin/bash
-export OPENBLAS_CORETYPE=generic
-export OPENBLAS_NUM_THREADS=64
-export OMP_NUM_THREADS=64
 
 files=$(find . -name "*py")
 topdir=$(pwd)

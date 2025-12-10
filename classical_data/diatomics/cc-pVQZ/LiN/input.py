@@ -9,7 +9,7 @@ sym = 'c2v'
 spin_sq = 2
 charge = 0
 n_froz = 2
-n_jobs = 16
+n_jobs = 8
 out_csv = "Energy.csv"
 
 # Skip if already computed

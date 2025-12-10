@@ -120,7 +120,7 @@ for _, row in tqdm(diatomics_params.iterrows(), total=len(diatomics_params)):
             spin_sq=spin_sq,
             charge=charge,
             n_froz=n_froz,
-            n_jobs=16
+            n_jobs=8
         ))
 
     # Write run.sh
