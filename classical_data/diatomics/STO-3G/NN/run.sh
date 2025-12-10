@@ -1,0 +1,31 @@
+#!/bin/bash
+#SBATCH --time=0-2:00:00
+#SBATCH --account=rrg-jacobsen-ab
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=16
+#SBATCH --mem-per-cpu=4000M
+#SBATCH --error=job.e%J
+#SBATCH --output=job.o%J
+
+if [ -z "$NAME" ]; then
+    NAME="unnamed_job"
+fi
+
+echo "Job name: $NAME"
+scontrol update JobId=$SLURM_JOB_ID JobName="NN"
+
+echo 'About to run python file'
+module load python/3.10
+module load openmpi
+module load symengine rust
+module load hdf5
+module load openblas
+source /lustre09/project/6004825/gjones/ENV/bin/activate
+export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
+
+echo "Running in directory: $(pwd)"
+echo "Using input file: input.py"
+
+python input.py
+
+echo "File run complete for $NAME."
