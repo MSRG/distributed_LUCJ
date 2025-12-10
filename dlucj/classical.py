@@ -1,9 +1,11 @@
 import os
+import shutil
 import pandas as pd
 import pyscf
-import pyscf.cc
-import pyscf.mcscf
-import ffsim
+# import pyscf.cc
+# import pyscf.mcscf
+from pyscf import gto, scf, mcscf, cc
+from pyscf.shciscf import shci
 try:
     from qiskit_addon_dice_solver import solve_sci
 except ModuleNotFoundError as e:
@@ -21,7 +23,6 @@ def run_classical(StructurePath,
         NFroz,
         n_jobs=None):
     
-    t0 = time.time()
     # Build molecule
     mol = gto.Mole()
     mol.build(
@@ -66,7 +67,7 @@ def run_classical(StructurePath,
     print(f"CAS({NElec},{NOrb})")
         
     
-    mc.fcisolver.runtimeDir = "runtime"
+    #mc.fcisolver.runtimeDir = "runtime"
     mc.fcisolver.nroots = 1
     mc.fcisolver.davidsonTol = 1e-5
     mc.fcisolver.dE = 1e-10
@@ -88,7 +89,6 @@ def run_classical(StructurePath,
     SHCI_energy = mc.e_tot
     
     
-    print("Total Time:    ", time.time() - t0)
     print(f"HF: {scf_energy:.6f} Eh")
     try:
         print(f"CASCI: {CASCI_energy:.6f} Eh")
@@ -99,12 +99,13 @@ def run_classical(StructurePath,
     # File cleanup
     mc.fcisolver.cleanup_dice_files()
     if os.path.exists(mc.fcisolver.scratchDirectory):
-        os.rmdir(mc.fcisolver.scratchDirectory)
+        shutil.rmtree(mc.fcisolver.scratchDirectory)
+    print(mc.fcisolver.runtimeDir) 
+#   if os.path.exists(mc.fcisolver.runtimeDir):    
+#       shutil.rmtree(mc.fcisolver.runtimeDir)
     
-    if os.path.exists(mc.fcisolver.runtimeDir):    
-        os.rmdir(mc.fcisolver.runtimeDir)
     
-    EnergyDict = {"Name":os.path.basename(StructurePath).replace('.xyz',''),"Basis Set":BasisSet,"HF":scf_energy,"CASCI":CASCI_energy,"SHCI":SHCI_energy}
-    
-    datadf = pd.DataFrame.from_dict(EnergyDict,orient="index")
+    datadf = pd.DataFrame.from_dict({"HF":scf_energy,"CASCI":CASCI_energy,"SHCI":SHCI_energy},orient='index').reset_index().rename(columns={"index":"Method",0:"Energy"})
+    datadf["Name"] = os.path.basename(StructurePath).replace('.xyz','')
+    datadf['Basis Set'] = BasisSet
     return datadf
