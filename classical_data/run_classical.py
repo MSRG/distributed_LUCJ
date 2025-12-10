@@ -50,7 +50,7 @@ print(getattr(__config__, 'MAX_MEMORY'))
 
 
 
-def run_classical(structure,
+def run_dice_addon(structure,
                   basis,
                   active_space,
                   sym,
@@ -159,7 +159,7 @@ for _, row in tqdm(hchains_params.iterrows()):
     n_froz  = int(rowdict['n_froz'])
     active_space = eval(rowdict['active_space'])
     print(structure,basis,active_space,sym,spin_sq,charge,n_froz)
-    ref.append(run_classical(structure,basis,active_space,sym,spin_sq,charge,n_froz))
+    ref.append(run_dice_addon(structure,basis,active_space,sym,spin_sq,charge,n_froz))
 
 refdf_new = pd.concat(ref).reset_index(drop=True)
 refdf_new.to_excel("./hchains/energies.xlsx")        
@@ -185,7 +185,7 @@ for _, row in tqdm(nacene_params.iterrows()):
     n_froz  = int(rowdict['n_froz'])
     active_space = eval(rowdict['active_space'])
     print(structure,basis,active_space,sym,spin_sq,charge,n_froz)
-    ref.append(run_classical(structure,basis,active_space,sym,spin_sq,charge,n_froz))
+    ref.append(run_dice_addon(structure,basis,active_space,sym,spin_sq,charge,n_froz))
 
 refdf_new = pd.concat(ref).reset_index(drop=True)
 refdf_new.to_excel("./nacenes/energies.xlsx")        
