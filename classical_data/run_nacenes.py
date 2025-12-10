@@ -40,9 +40,9 @@ slurm_template = """\
 #!/bin/bash
 #SBATCH --time=1-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
-#SBATCH --nodes=2
+#SBATCH --nodes=1
 #SBATCH --ntasks-per-node=64
-#SBATCH --mem-per-cpu=5000M
+#SBATCH --mem-per-cpu=7500M
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
 
@@ -120,7 +120,7 @@ for _, row in tqdm(nacenes_params.iterrows(), total=len(nacenes_params)):
             spin_sq=spin_sq,
             charge=charge,
             n_froz=n_froz,
-            n_jobs=128
+            n_jobs=64
         ))
 
     # Write run.sh
