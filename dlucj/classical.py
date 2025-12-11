@@ -172,8 +172,10 @@ def run_dice_addon(structure,
     nelec = (num_elec_a,num_elec_b)
     # Use CASCI code to create the one- and two-electron integrals
     # We also grab the nuclear repulsion energy here
-    cas = pyscf.mcscf.CASCI(scf, num_orbitals, n_electrons).run()
-            
+    if np.sum(nelec)<=20 and num_orbitals<=20:
+        cas = pyscf.mcscf.CASCI(scf, num_orbitals, n_electrons).run()
+    else:     
+        cas = pyscf.mcscf.CASCI(scf, num_orbitals, n_electrons)
     
     mo = cas.sort_mo(active_space, base=0)
     hcore, nuclear_repulsion_energy = cas.get_h1cas(mo)
