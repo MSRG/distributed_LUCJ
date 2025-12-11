@@ -24,7 +24,13 @@ sym = {sym!r}
 spin_sq = {spin_sq}
 charge = {charge}
 n_froz = {n_froz}
-n_jobs = {n_jobs}
+# Use the SLURM-allocated number of tasks
+
+
+if n_jobs is None:
+    n_jobs = os.environ.get("SLURM_NTASKS")
+else:
+    n_jobs = {n_jobs}
 out_csv = "Energy.csv"
 
 # Skip if already computed
@@ -42,7 +48,8 @@ slurm_template = """\
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=64
-#SBATCH --mem-per-cpu=7500M
+#SBATCH --cpus-per-task=1
+#SBATCH --mem-per-cpu=10000M
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
 
@@ -61,6 +68,11 @@ module load hdf5
 module load openblas
 source /lustre09/project/6004825/gjones/ENV/bin/activate
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
+
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export NUMEXPR_NUM_THREADS=$SLURM_CPUS_PER_TASK
 
 echo "Running in directory: $(pwd)"
 echo "Using input file: input.py"
@@ -120,13 +132,13 @@ for _, row in tqdm(hchains_params.iterrows(), total=len(hchains_params)):
             spin_sq=spin_sq,
             charge=charge,
             n_froz=n_froz,
-            n_jobs=64
+            n_jobs=None
         ))
 
     # Write run.sh
     with open(os.path.join(job_dir, "run.sh"), "w") as f:
         f.write(slurm_template.format(
-            job_id=name
+            job_id=f"{basis}/{name}"
         ))
 
 
