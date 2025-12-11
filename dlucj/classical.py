@@ -8,10 +8,10 @@ import pyscf
 from pyscf import gto, scf, mcscf, cc
 from pyscf.shciscf import shci
 try:
-    from qiskit_addon_dice_solver import solve_sci
+    from qiskit_addon_dice_solver import solve_sci_batch
 except ModuleNotFoundError as e:
     print(f'{e} not found Using PySCF')
-    from qiskit_addon_sqd.fermion import solve_sci
+    from qiskit_addon_sqd.fermion import solve_sci_batch
 
 
 
@@ -186,13 +186,13 @@ def run_dice_addon(structure,
     astrs = pyscf.fci.cistring.gen_strings4orblist(orb_range,num_elec_a)
     bstrs = pyscf.fci.cistring.gen_strings4orblist(orb_range,num_elec_b)
     if n_jobs is None:
-        SCIResult = solve_sci((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin)
+        SCIResult = solve_sci_batch((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin)
     else:        
         try:
-            SCIResult = solve_sci((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin,temp_dir='./',clean_temp_dir=True,mpirun_options= ["-quiet", "-np", f"{n_jobs}"])
+            SCIResult = solve_sci_batch((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin,temp_dir='./',clean_temp_dir=True,mpirun_options= ["-quiet", "-np", f"{n_jobs}"])
         except TypeError as e:
             print(f"Error {e}\nRemoving Dice mpirun options")
-            SCIResult = solve_sci((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin)
+            SCIResult = solve_sci_batch((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin)
     
     dice_sci_e = SCIResult.energy + nuclear_repulsion_energy
     
