@@ -1,5 +1,3 @@
 # TODO
-- [ ] HCI reference data using Dice
-- [ ] Overlap between SCI
-- [ ] HOMO-LUMO gap for n-acenes -> would require orbital optimization
-- [ ] Merge the n-acene/h-chain data into my system
+- [ ] HCI reference data using Dice *Proper dice, not the addon*
+- [ ] Finish postprocessing and re-postprocessing 
