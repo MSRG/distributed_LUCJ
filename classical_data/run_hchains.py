@@ -24,13 +24,14 @@ sym = {sym!r}
 spin_sq = {spin_sq}
 charge = {charge}
 n_froz = {n_froz}
-# Use the SLURM-allocated number of tasks
 
+
+n_jobs = {n_jobs}
 
 if n_jobs is None:
+    # Use the SLURM-allocated number of tasks
     n_jobs = os.environ.get("SLURM_NTASKS")
-else:
-    n_jobs = {n_jobs}
+
 out_csv = "Energy.csv"
 
 # Skip if already computed
