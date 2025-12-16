@@ -131,7 +131,7 @@ slurm_template = """\
 #SBATCH --time=1-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
-#SBATCH --job-name="{job_id}"
+#SBATCH --job-name="{job_id!r}"
 #SBATCH --ntasks-per-node=80
 #SBATCH --cpus-per-task=1
 #SBATCH --mem-per-cpu=15000M
@@ -244,9 +244,11 @@ for _, row in h2n_params[h2n_params['2n']>30].iterrows():
         if distributed:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ"
             save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy.txt")
+            job_id=f"dLUCJ/{basis}/{name}",
         else:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ"
             save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy.txt")
+            job_id=f"LUCJ/{basis}/{name}",
 
         energy_path = os.path.join(name_basis_layer_path,general_name+"_energy.txt")
         print(energy_path)
@@ -269,7 +271,7 @@ for _, row in h2n_params[h2n_params['2n']>30].iterrows():
         # Write run.sh
         with open(f"{general_name}_run.sh", "w") as f:
             f.write(slurm_template.format(
-                job_id=f"{basis}/{name}",
+                job_id=job_id,
                 input_name=f"{general_name}_post_process"
             ))
 
@@ -352,7 +354,7 @@ for _, row in subnacenes.iterrows():
         # Write run.sh
         with open(f"{general_name}_run.sh", "w") as f:
             f.write(slurm_template.format(
-                job_id=job_id,
+                job_id=f"{job_id}",
                 input_name=f"{general_name}_post_process"
             ))
 
