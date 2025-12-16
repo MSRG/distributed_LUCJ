@@ -6,8 +6,8 @@
 #SBATCH --ntasks-per-node=64
 #SBATCH --cpus-per-task=1
 #SBATCH --mem-per-cpu=10000M
-#SBATCH --error=job.e%J
-#SBATCH --output=job.o%J
+#SBATCH --error=H34_STO-3G_L1_real_ibm_quebec_LUCJ_post_process.e%J
+#SBATCH --output=H34_STO-3G_L1_real_ibm_quebec_LUCJ_post_process.o%J
 
 if [ -z "$NAME" ]; then
     NAME="unnamed_job"
