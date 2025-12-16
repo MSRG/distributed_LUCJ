@@ -1,0 +1,315 @@
+#!/usr/bin/env python
+# coding: utf-8
+
+# In[ ]:
+
+
+import pandas as pd
+import numpy as np
+import os, json
+from shutil import move
+import seaborn as sns
+import matplotlib.pyplot as plt
+from dlucj.generallucj import LUCJ
+from itertools import product
+from qiskit import qpy
+from glob import glob
+from tqdm import tqdm
+
+
+# In[ ]:
+
+
+h2n_params = pd.read_excel("h2n_parameters.xlsx",index_col=0)
+hchaindf = pd.read_csv("GMJ_hchains.csv",header=None)
+hchaindf.columns = ['molecule','basis','layers','distributed','jobid']
+h2n_params['2n'] = [int(os.path.basename(i).replace("H","").replace(".xyz","")) for i in h2n_params['structure']]
+
+
+# In[ ]:
+
+
+input_template = """\
+import pandas as pd
+import numpy as np
+import os, json
+from shutil import move
+import seaborn as sns
+import matplotlib.pyplot as plt
+from dlucj.generallucj import LUCJ
+from itertools import product
+from qiskit import qpy
+from glob import glob
+from tqdm import tqdm
+
+structure = {structure!r}
+basis = {basis!r}
+active_space = {active_space}
+sym = {sym!r}
+spin_sq = {spin_sq}
+charge = {charge}
+n_froz = {n_froz}
+distributed = {distributed}
+n_jobs = {n_jobs}
+layers = {layers}
+
+if n_jobs is None:
+    # Use the SLURM-allocated number of tasks
+    n_jobs = os.environ.get("SLURM_NTASKS")
+
+name = os.path.basename(structure).replace(".xyz","")
+
+name_basis_path = os.path.join(name,basis)
+
+if os.path.exists(name) is False:
+    os.mkdir(name)
+if os.path.exists(name_basis_path) is False:
+    os.mkdir(name_basis_path)
+
+name_basis_layer_path = os.path.join(name_basis_path,f"L{{layers}}")
+if os.path.exists(name_basis_layer_path) is False:
+    os.mkdir(name_basis_layer_path)
+
+print(distributed, layers)
+if distributed:
+    pattern = 'alltoall'
+    counts = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_counts.npz")
+    FCIDUMP = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_FCIDUMP")
+    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_energy_pyscf.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_SCI_pyscf")
+else:
+    pattern = 'heavyhex'
+    counts = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_counts.npz")
+    FCIDUMP = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_FCIDUMP")
+    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_energy_pyscf.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_SCI_pyscf")
+
+initlucj = LUCJ(structure, 
+                basis,
+                sym, 
+                n_froz=n_froz, 
+                active_space=active_space, 
+                n_electrons=None, 
+                n_orbitals=None, 
+                spin_sq=spin_sq, 
+                charge=charge, 
+                pattern=pattern, 
+                layers=1,
+                device='real',
+                shots=10_000, 
+                optimization_level=3, 
+                channel='ibm_quantum_platform',
+                instance="***REMOVED-INSTANCE***",
+                distributed=distributed, 
+                backend_name='ibm_quebec', 
+                samples_per_batch=20000,
+                max_iterations=5,
+                num_batches=15,
+                max_cycle=200,
+                save_molden=False,
+                n_jobs=n_jobs,
+                verbose=False)
+
+print(name, basis, distributed, layers)
+if os.path.exists(counts) is True:
+    out, general_name = initlucj(runjobs=False, postprocess=True, bitarraypath=counts)
+    finalE = initlucj.nuclear_repulsion_energy + out[-1][-1].energy
+    out[-1][-1].sci_state.save(save_SCI)
+    with open(save_energy, 'w') as f:
+        for i in name, basis, distributed, layers, finalE:
+            f.writelines(f"{{i}}\\n")"""
+
+
+slurm_template = """\
+#!/bin/bash
+#SBATCH --time=1-0:00:00
+#SBATCH --account=rrg-jacobsen-ab
+#SBATCH --nodes=1
+#SBATCH --job-name="{job_id}"
+#SBATCH --ntasks-per-node=64
+#SBATCH --cpus-per-task=1
+#SBATCH --mem-per-cpu=10000M
+#SBATCH --error=job.e%J
+#SBATCH --output=job.o%J
+
+if [ -z "$NAME" ]; then
+    NAME="unnamed_job"
+fi
+
+echo "Job name: $NAME"
+
+echo 'About to run python file'
+module load python/3.10
+module load openmpi
+module load symengine rust
+module load hdf5
+module load openblas
+source /lustre09/project/6004825/gjones/ENV/bin/activate
+export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
+
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export NUMEXPR_NUM_THREADS=$SLURM_CPUS_PER_TASK
+
+echo "Running in directory: $(pwd)"
+echo "Using input file: input.py"
+
+python {input_name}.py
+
+echo "File run complete for $NAME."
+"""
+
+
+# In[ ]:
+
+
+for _, row in h2n_params[h2n_params['2n']>30].iterrows():
+    rowdict = row.to_dict()
+    structure = rowdict['structure']
+    basis = rowdict['basis']
+    sym = rowdict['sym']
+    spin_sq = rowdict['spin_sq']
+    charge = rowdict['charge']
+    n_froz = rowdict['n_froz']
+    active_space = rowdict['active_space']
+
+    name = os.path.basename(structure).replace(".xyz","")
+
+    for _, rowchain in tqdm(hchaindf[(hchaindf['molecule']==name)&(hchaindf['basis']==basis)&(hchaindf['layers']==1)].iterrows()):
+        rowchaindict = rowchain.to_dict()
+
+        name = rowchaindict['molecule']
+        layers = 1
+        distributed = bool(rowchaindict['distributed'])
+
+        device = 'real'
+        backend_name = 'ibm_quebec'
+
+        name_basis_path = os.path.join(name,basis)
+        name_basis_layer_path = os.path.join(name_basis_path,f"L{layers}")    
+        if distributed:
+            general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ"
+            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy.txt")
+        else:
+            general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ"
+            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy.txt")
+
+        energy_path = os.path.join(name_basis_layer_path,general_name+"_energy.txt")
+        print(energy_path)
+        # if not os.path.exists(energy_path):
+
+        with open(f"{general_name}_post_process.py", "w") as f:
+            f.write(input_template.format(
+                structure=structure,
+                basis=basis,
+                active_space=active_space,
+                sym=sym,
+                spin_sq=spin_sq,
+                charge=charge,
+                n_froz=n_froz,
+                distributed=distributed,
+                n_jobs=None,
+                layers=layers
+            ))
+
+        # Write run.sh
+        with open(f"{general_name}_run.sh", "w") as f:
+            f.write(slurm_template.format(
+                job_id=f"{basis}/{name}",
+                input_name=f"{general_name}_post_process"
+            ))
+
+
+        # Make run.sh executable
+        os.chmod(f"{general_name}_run.sh", 0o755)    
+
+
+# In[ ]:
+
+
+dodecacenedf = pd.read_csv("GMJ_dodecacene.csv")
+undecacenedf = pd.read_csv("GMJ_undecacene.csv")
+nacenes = pd.read_excel("nacenes_parameters.xlsx",index_col=0)
+nacenes['name'] = [os.path.basename(i).replace('.xyz','') for i in nacenes['structure']]
+subnacenes = nacenes[(nacenes['name'].isin(['dodecacene','undecacene']))&(nacenes['basis']=='STO-3G')]
+nacene_data = pd.concat([dodecacenedf[dodecacenedf['layers']==1],undecacenedf[undecacenedf['layers']==1]])
+
+
+# In[ ]:
+
+
+nacene_data
+
+
+# In[ ]:
+
+
+for _, row in subnacenes.iterrows():
+    rowdict = row.to_dict()
+    structure = rowdict['structure']
+    basis = rowdict['basis']
+    sym = rowdict['sym']
+    spin_sq = rowdict['spin_sq']
+    charge = rowdict['charge']
+    n_froz = rowdict['n_froz']
+    active_space = rowdict['active_space']
+
+    name = os.path.basename(structure).replace(".xyz","")
+
+    for _, rowchain in tqdm(nacene_data[nacene_data['molecule'] == name].iterrows()):
+        rowchaindict = rowchain.to_dict()
+
+        name = rowchaindict['molecule']
+        layers = 1
+        distributed = bool(rowchaindict['distributed'])
+
+        device = 'real'
+        backend_name = 'ibm_quebec'
+
+        name_basis_path = os.path.join(name,basis)
+        name_basis_layer_path = os.path.join(name_basis_path,f"L{layers}")    
+        if distributed:
+            general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ"
+            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy.txt")
+            job_id=f"dLUCJ/{basis}/{name}",
+        else:
+            general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ"
+            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy.txt")
+            job_id=f"LUCJ/{basis}/{name}",
+
+        energy_path = os.path.join(name_basis_layer_path,general_name+"_energy.txt")
+        print(energy_path)
+        # if not os.path.exists(energy_path):
+
+        with open(f"{general_name}_post_process.py", "w") as f:
+            f.write(input_template.format(
+                structure=structure,
+                basis=basis,
+                active_space=active_space,
+                sym=sym,
+                spin_sq=spin_sq,
+                charge=charge,
+                n_froz=n_froz,
+                distributed=distributed,
+                n_jobs=None,
+                layers=layers
+            ))
+
+        # Write run.sh
+        with open(f"{general_name}_run.sh", "w") as f:
+            f.write(slurm_template.format(
+                job_id=job_id,
+                input_name=f"{general_name}_post_process"
+            ))
+
+
+        # Make run.sh executable
+        os.chmod(f"{general_name}_run.sh", 0o755)    
+
+
+# In[ ]:
+
+
+
+
