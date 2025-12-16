@@ -1,10 +1,10 @@
 #!/bin/bash
-#SBATCH --time=0-4:00:00
+#SBATCH --time=1-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=64
 #SBATCH --cpus-per-task=1
-#SBATCH --mem-per-cpu=15000M
+#SBATCH --mem-per-cpu=10000M
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
 
