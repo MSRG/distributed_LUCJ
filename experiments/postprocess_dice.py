@@ -129,8 +129,8 @@ slurm_template = """\
 #SBATCH --ntasks-per-node=64
 #SBATCH --cpus-per-task=1
 #SBATCH --mem-per-cpu=10000M
-#SBATCH --error=job.e%J
-#SBATCH --output=job.o%J
+#SBATCH --error={input_name}.e%J
+#SBATCH --output={input_name}.o%J
 
 if [ -z "$NAME" ]; then
     NAME="unnamed_job"
