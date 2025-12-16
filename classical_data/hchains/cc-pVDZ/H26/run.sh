@@ -2,7 +2,7 @@
 #SBATCH --time=1-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
-#SBATCH --ntasks-per-node=64
+#SBATCH --ntasks-per-node=80
 #SBATCH --cpus-per-task=1
 #SBATCH --mem-per-cpu=10000M
 #SBATCH --error=job.e%J
