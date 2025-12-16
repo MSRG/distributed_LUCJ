@@ -4,7 +4,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=64
 #SBATCH --cpus-per-task=1
-#SBATCH --mem-per-cpu=10000M
+#SBATCH --mem-per-cpu=15000M
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
 
