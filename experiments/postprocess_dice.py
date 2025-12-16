@@ -21,9 +21,15 @@ from tqdm import tqdm
 
 
 h2n_params = pd.read_excel("h2n_parameters.xlsx",index_col=0)
-hchaindf = pd.read_csv("GMJ_hchains.csv",header=None)
-hchaindf.columns = ['molecule','basis','layers','distributed','jobid']
+hchaindf = pd.read_csv("GMJ_hchains.csv",index_col=0)
+# hchaindf.columns = ['molecule','basis','layers','distributed','jobid']
 h2n_params['2n'] = [int(os.path.basename(i).replace("H","").replace(".xyz","")) for i in h2n_params['structure']]
+
+
+# In[ ]:
+
+
+h2n_params
 
 
 # In[ ]:
@@ -126,9 +132,9 @@ slurm_template = """\
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
 #SBATCH --job-name="{job_id}"
-#SBATCH --ntasks-per-node=64
+#SBATCH --ntasks-per-node=80
 #SBATCH --cpus-per-task=1
-#SBATCH --mem-per-cpu=10000M
+#SBATCH --mem-per-cpu=15000M
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
 
@@ -159,6 +165,53 @@ python {input_name}.py
 
 echo "File run complete for $NAME."
 """
+
+
+# In[ ]:
+
+
+h2n_params[h2n_params['2n']>30]
+
+
+# In[ ]:
+
+
+hchaindf
+
+
+# In[ ]:
+
+
+# rows = []
+# for i in glob("H50/*/*/*jobid.txt"):
+#     molecule, basis, layers = i.split('/')[0:3]
+#     layers = int(layers.strip('L'))
+#     if 'dlucj' in i.lower():
+#         distributed = True
+#     else:
+#         distributed = False
+
+#     with open(i,'r') as f:
+#         jobid = f.readlines()
+#     if type(jobid) is list:
+#         jobid = jobid[0]
+
+#     rows.append({
+#         'molecule': molecule,
+#         'basis': basis,
+#         'layers': layers,
+#         'distributed': distributed,
+#         'jobid': jobid,
+#     })
+
+# updated = pd.DataFrame(rows, columns=hchaindf.columns)
+# pd.concat([hchaindf,updated]).reset_index(drop=True).to_csv("GMJ_hchains.csv")
+
+
+# In[ ]:
+
+
+
 
 
 # In[ ]:

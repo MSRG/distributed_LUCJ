@@ -3,9 +3,9 @@
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
 #SBATCH --job-name="('LUCJ/STO-3G/undecacene',)"
-#SBATCH --ntasks-per-node=64
+#SBATCH --ntasks-per-node=80
 #SBATCH --cpus-per-task=1
-#SBATCH --mem-per-cpu=10000M
+#SBATCH --mem-per-cpu=15000M
 #SBATCH --error=undecacene_STO-3G_L1_real_ibm_quebec_LUCJ_post_process.e%J
 #SBATCH --output=undecacene_STO-3G_L1_real_ibm_quebec_LUCJ_post_process.o%J
 
