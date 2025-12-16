@@ -32,6 +32,6 @@ export NUMEXPR_NUM_THREADS=$SLURM_CPUS_PER_TASK
 echo "Running in directory: $(pwd)"
 echo "Using input file: input.py"
 
-python input.py
+python H42_STO-3G_L1_real_ibm_quebec_dLUCJ_post_process.py
 
 echo "File run complete for $NAME."

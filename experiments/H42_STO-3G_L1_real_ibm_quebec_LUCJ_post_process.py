@@ -12,14 +12,14 @@ from tqdm import tqdm
 
 structure = 'molecules/hydrogen_chains/H42.xyz'
 basis = 'STO-3G'
-active_space = 'range(0, 42)'
+active_space = range(0, 42)
 sym = 'Dooh'
 spin_sq = 0
 charge = 0
 n_froz = 0
-
 distributed = False
 n_jobs = None
+layers = 1
 
 if n_jobs is None:
     # Use the SLURM-allocated number of tasks
