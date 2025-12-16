@@ -2,18 +2,13 @@
 #SBATCH --time=1-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
-#SBATCH --ntasks-per-node=80
+#SBATCH --ntasks-per-node=64
 #SBATCH --cpus-per-task=1
-#SBATCH --mem-per-cpu=10000M
+#SBATCH --job-name="HCI/STO-3G/H34"
+#SBATCH --mem-per-cpu=15000M
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
 
-if [ -z "$NAME" ]; then
-    NAME="unnamed_job"
-fi
-
-echo "Job name: $NAME"
-scontrol update JobId=$SLURM_JOB_ID JobName="STO-3G/H34"
 
 echo 'About to run python file'
 module load python/3.10
