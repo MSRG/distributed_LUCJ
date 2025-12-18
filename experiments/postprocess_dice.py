@@ -108,7 +108,7 @@ initlucj = LUCJ(structure,
                 instance="***REMOVED-INSTANCE***",
                 distributed=distributed, 
                 backend_name='ibm_quebec', 
-                samples_per_batch=20000,
+                samples_per_batch=5000,
                 max_iterations=5,
                 num_batches=15,
                 max_cycle=200,
@@ -244,11 +244,11 @@ for _, row in h2n_params[h2n_params['2n']>30].iterrows():
         if distributed:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ"
             save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy.txt")
-            job_id=f"dLUCJ/{basis}/{name}",
+            job_id=f"dLUCJ/{basis}/{name}"
         else:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ"
             save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy.txt")
-            job_id=f"LUCJ/{basis}/{name}",
+            job_id=f"LUCJ/{basis}/{name}"
 
         energy_path = os.path.join(name_basis_layer_path,general_name+"_energy.txt")
         print(energy_path)
