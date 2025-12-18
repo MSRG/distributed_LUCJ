@@ -2,7 +2,7 @@
 #SBATCH --time=1-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
-#SBATCH --job-name=""('dLUCJ/STO-3G/undecacene',)""
+#SBATCH --job-name="'dLUCJ/STO-3G/undecacene'"
 #SBATCH --ntasks-per-node=80
 #SBATCH --cpus-per-task=1
 #SBATCH --mem-per-cpu=15000M

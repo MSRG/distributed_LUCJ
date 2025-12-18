@@ -108,7 +108,7 @@ initlucj = LUCJ(structure,
                 instance="crn:v1:bluemix:public:quantum-computing:us-east:a/d2c50f33c43a44abb94280706332351d:dfaa8f95-7d7a-4bd4-b0e8-522617538979::",
                 distributed=distributed, 
                 backend_name='ibm_quebec', 
-                samples_per_batch=20000,
+                samples_per_batch=5000,
                 max_iterations=5,
                 num_batches=15,
                 max_cycle=200,
@@ -244,11 +244,11 @@ for _, row in h2n_params[h2n_params['2n']>30].iterrows():
         if distributed:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ"
             save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy.txt")
-            job_id=f"dLUCJ/{basis}/{name}",
+            job_id=f"dLUCJ/{basis}/{name}"
         else:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ"
             save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy.txt")
-            job_id=f"LUCJ/{basis}/{name}",
+            job_id=f"LUCJ/{basis}/{name}"
 
         energy_path = os.path.join(name_basis_layer_path,general_name+"_energy.txt")
         print(energy_path)
