@@ -817,7 +817,7 @@ class LUCJ:
         
         """
         if self.bitarraypath is not None:
-            counts = np.load(self.bitarraypath)
+            counts = np.load(self.bitarraypath,allow_pickle=True)
             self.bitstring_matrix_full = counts['bitstring_matrix_full']
             probs_arr_full = counts['probs_arr_full']
             
