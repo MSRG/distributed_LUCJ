@@ -12,7 +12,7 @@ for i in $files; do
         echo "$PWD" >> "${topdir}/done.txt"
     else
         echo "Submitting from $PWD"
-        sbatch --export=ALL,NAME="$dirpath" run.sh
+        sbatch --export=ALL run.sh
     fi
 
     cd "$topdir" || exit
