@@ -128,7 +128,7 @@ for _, row in tqdm(hchains_params.iterrows(), total=len(hchains_params)):
             spin_sq=spin_sq,
             charge=charge,
             n_froz=n_froz,
-            n_jobs=None
+            n_jobs=1
         ))
 
     # Write run.sh
