@@ -30,8 +30,8 @@ n_jobs = {n_jobs}
 
 if n_jobs is None:
     # Use the SLURM-allocated number of tasks
-    n_jobs = os.environ.get("SLURM_NTASKS")
-
+    n_jobs = int(os.environ["SLURM_NTASKS"])
+    
 out_csv = "Energy.csv"
 
 # Skip if already computed
@@ -47,11 +47,11 @@ slurm_template = """\
 #!/bin/bash
 #SBATCH --time=1-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
-#SBATCH --nodes=1
-#SBATCH --ntasks-per-node=64
-#SBATCH --cpus-per-task=1
+#SBATCH --nodes=1 
+#SBATCH --ntasks=1 
+#SBATCH --cpus-per-task=32 
+#SBATCH --mem=64G
 #SBATCH --job-name="{job_id}"
-#SBATCH --mem-per-cpu=15000M
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
 
