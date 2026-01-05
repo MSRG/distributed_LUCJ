@@ -199,8 +199,7 @@ def run_dice_addon(structure,
         SCIResult = solve_sci((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin)
     else:        
         try:
-            SCIResult = solve_hci(ci_strs=(astrs,bstrs), 
-                                  hcore=hcore, 
+            SCIResult = solve_hci(hcore=hcore, 
                                   eri=eri, 
                                   norb=num_orbitals, 
                                   nelec=(num_elec_a,num_elec_b), 
@@ -209,6 +208,17 @@ def run_dice_addon(structure,
                                   clean_temp_dir=True,
                                   mpirun_options= ["-quiet", "-np", f"{n_jobs}"]
                                  )
+            
+            # SCIResult = solve_hci(ci_strs=(astrs,bstrs), 
+            #                       hcore=hcore, 
+            #                       eri=eri, 
+            #                       norb=num_orbitals, 
+            #                       nelec=(num_elec_a,num_elec_b), 
+            #                       spin_sq=total_spin,
+            #                       temp_dir='./',
+            #                       clean_temp_dir=True,
+            #                       mpirun_options= ["-quiet", "-np", f"{n_jobs}"]
+            #                      )
         except TypeError as e:
             print(f"Error {e}\nRemoving Dice mpirun options")
             SCIResult = solve_sci((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin)
