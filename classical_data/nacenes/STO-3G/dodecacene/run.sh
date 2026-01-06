@@ -2,10 +2,9 @@
 #SBATCH --time=1-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
-#SBATCH --ntasks-per-node=80
-#SBATCH --cpus-per-task=1
+#SBATCH --ntasks-per-node=64
+#SBATCH --mem=400GB
 #SBATCH --job-name="HCI/STO-3G/dodecacene"
-#SBATCH --mem-per-cpu=15000M
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
 
