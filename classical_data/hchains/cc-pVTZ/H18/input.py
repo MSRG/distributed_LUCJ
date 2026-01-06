@@ -5,7 +5,8 @@ from dlucj.classical import run_dice_addon
 structure = '../../../../experiments/molecules/hydrogen_chains/H18.xyz'
 basis = 'cc-pVTZ'
 active_space = range(0, 18)
-sym = 'Dooh'
+sym = 'D2h'
+# sym = 'Dooh'
 spin_sq = 0
 charge = 0
 n_froz = 0
