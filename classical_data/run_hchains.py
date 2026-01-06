@@ -47,10 +47,9 @@ slurm_template = """\
 #!/bin/bash
 #SBATCH --time=1-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
-#SBATCH --nodes=1 
-#SBATCH --ntasks=1 
-#SBATCH --cpus-per-task=32 
-#SBATCH --mem=64G
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=64
+#SBATCH --mem=400GB
 #SBATCH --job-name="{job_id}"
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
@@ -128,7 +127,7 @@ for _, row in tqdm(hchains_params.iterrows(), total=len(hchains_params)):
             spin_sq=spin_sq,
             charge=charge,
             n_froz=n_froz,
-            n_jobs=1
+            n_jobs=None
         ))
 
     # Write run.sh
