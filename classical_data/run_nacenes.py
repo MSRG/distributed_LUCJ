@@ -47,7 +47,8 @@ slurm_template = """\
 #SBATCH --time=1-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
-#SBATCH --ntasks-per-node=64
+#SBATCH --ntasks=64
+#SBATCH --cpus-per-task=1
 #SBATCH --mem=400GB
 #SBATCH --job-name="{job_id}"
 #SBATCH --error=job.e%J
@@ -63,6 +64,7 @@ module load openblas
 source /lustre09/project/6004825/gjones/ENV/bin/activate
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
 
+echo "slurm cpus per task: $SLURM_CPUS_PER_TASK "
 export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
