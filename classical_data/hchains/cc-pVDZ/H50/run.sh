@@ -4,7 +4,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=64
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=400GB
+#SBATCH --mem=700GB
 #SBATCH --job-name="HCI/cc-pVDZ/H50"
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
