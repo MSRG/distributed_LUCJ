@@ -4,7 +4,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=64
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=600GB
+#SBATCH --mem=1000GB
 #SBATCH --job-name="HCI/STO-3G/H50"
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
