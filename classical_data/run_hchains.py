@@ -47,10 +47,9 @@ slurm_template = """\
 #!/bin/bash
 #SBATCH --time=1-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
-#SBATCH --nodes=1
-#SBATCH --ntasks=64
-#SBATCH --cpus-per-task=1
-#SBATCH --mem=400GB
+#SBATCH --nodes=4
+#SBATCH --ntasks-per-node=64
+#SBATCH --mem=0   # use full node memory
 #SBATCH --job-name="{job_id}"
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
