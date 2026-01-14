@@ -15,7 +15,7 @@ n_jobs = None
 if n_jobs is None:
     # Use the SLURM-allocated number of tasks
     n_jobs = os.environ.get("SLURM_NTASKS")
-
+print("SLURM_NTASKS",n_jobs)
 out_csv = "Energy.csv"
 
 # Skip if already computed
