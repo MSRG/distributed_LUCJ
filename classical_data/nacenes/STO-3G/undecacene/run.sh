@@ -1,10 +1,9 @@
 #!/bin/bash
-#SBATCH --time=1-0:00:00
+#SBATCH --time=7-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
-#SBATCH --nodes=1
-#SBATCH --ntasks=64
-#SBATCH --cpus-per-task=1
-#SBATCH --mem=1000GB
+#SBATCH --nodes=4
+#SBATCH --ntasks-per-node=64
+#SBATCH --mem=0
 #SBATCH --job-name="HCI/STO-3G/undecacene"
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
