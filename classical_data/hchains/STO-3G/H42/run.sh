@@ -1,9 +1,10 @@
 #!/bin/bash
 #SBATCH --time=2-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
-#SBATCH --nodes=2
-#SBATCH --ntasks-per-node=64
-#SBATCH --mem=0
+#SBATCH --nodes=1
+#SBATCH --ntasks=8
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=740G
 #SBATCH --job-name="HCI/STO-3G/H42"
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
