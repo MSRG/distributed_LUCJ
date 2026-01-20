@@ -1,19 +1,15 @@
 #!/bin/bash
-#SBATCH --time=7-0:00:00
+#SBATCH --time=1-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
+#SBATCH --job-name="'LUCJ/cc-pVDZ/H42'"
 #SBATCH --nodes=1
-#SBATCH --job-name="'cc-pVDZ/H42'"
-#SBATCH --ntasks-per-node=80
-#SBATCH --cpus-per-task=1
-#SBATCH --mem-per-cpu=15000M
+#SBATCH --ntasks=8
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=740G
 #SBATCH --error=H42_cc-pVDZ_L1_real_ibm_quebec_LUCJ_post_process.e%J
 #SBATCH --output=H42_cc-pVDZ_L1_real_ibm_quebec_LUCJ_post_process.o%J
 
-if [ -z "$NAME" ]; then
-    NAME="unnamed_job"
-fi
 
-echo "Job name: $NAME"
 
 echo 'About to run python file'
 module load python/3.10
