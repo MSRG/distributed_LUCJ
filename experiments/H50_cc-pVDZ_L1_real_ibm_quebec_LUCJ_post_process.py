@@ -18,13 +18,10 @@ spin_sq = 0
 charge = 0
 n_froz = 0
 distributed = False
-n_jobs = None
 layers = 1
 
-if n_jobs is None:
-    # Use the SLURM-allocated number of tasks
-    n_jobs = os.environ.get("SLURM_NTASKS")
-
+n_jobs = os.environ.get("SLURM_NTASKS")
+print("SLURM_NTASKS",n_jobs)
 name = os.path.basename(structure).replace(".xyz","")
 
 name_basis_path = os.path.join(name,basis)
