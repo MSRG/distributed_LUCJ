@@ -837,7 +837,7 @@ class LUCJ:
         s = self.spin_sq / 2
         total_spin = s * (s + 1)
         
-        print(f"n_jobs={n_jobs}")
+        print(f"n_jobs={self.n_jobs}")
         print(f"S={s}")
         print(f"S*(S+1)={total_spin}")
         if self.n_jobs == 1 or self.n_jobs == None:
