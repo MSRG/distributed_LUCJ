@@ -147,7 +147,8 @@ def run_dice_addon(structure,
         open_shell=False
     else:
         open_shell=True
-        
+    print(f"2S {spin_sq}")   
+    print(f"S * (S+1) {total_spin}") 
     if open_shell:
         scf = pyscf.scf.UHF(mol).run()
     else:
@@ -182,10 +183,10 @@ def run_dice_addon(structure,
     nelec = (num_elec_a,num_elec_b)
     # Use CASCI code to create the one- and two-electron integrals
     # We also grab the nuclear repulsion energy here
-    if np.sum(nelec)<=20 and num_orbitals<=20:
-        cas = pyscf.mcscf.CASCI(scf, num_orbitals, n_electrons).run()
-    else:     
-        cas = pyscf.mcscf.CASCI(scf, num_orbitals, n_electrons)
+#   if np.sum(nelec)<=20 and num_orbitals<=20:
+#       cas = pyscf.mcscf.CASCI(scf, num_orbitals, n_electrons).run()
+#   else:     
+    cas = pyscf.mcscf.CASCI(scf, num_orbitals, n_electrons)
     
     mo = cas.sort_mo(active_space, base=0)
     hcore, nuclear_repulsion_energy = cas.get_h1cas(mo)
@@ -193,12 +194,14 @@ def run_dice_addon(structure,
     
     # α and β determinants
     orb_range = range(num_orbitals)
-    astrs = pyscf.fci.cistring.gen_strings4orblist(orb_range,num_elec_a)
-    bstrs = pyscf.fci.cistring.gen_strings4orblist(orb_range,num_elec_b)
+
     if n_jobs is None:
+        astrs = pyscf.fci.cistring.gen_strings4orblist(orb_range,num_elec_a)
+        bstrs = pyscf.fci.cistring.gen_strings4orblist(orb_range,num_elec_b)
         SCIResult = solve_sci((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin)
     else:        
         try:
+            print("Running HCI")
             SCIResult = solve_hci(hcore=hcore, 
                                   eri=eri, 
                                   norb=num_orbitals, 
@@ -221,12 +224,15 @@ def run_dice_addon(structure,
             #                      )
         except TypeError as e:
             print(f"Error {e}\nRemoving Dice mpirun options")
+            astrs = pyscf.fci.cistring.gen_strings4orblist(orb_range,num_elec_a)
+            bstrs = pyscf.fci.cistring.gen_strings4orblist(orb_range,num_elec_b)
             SCIResult = solve_sci((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin)
     
     dice_sci_e = SCIResult[0] + nuclear_repulsion_energy
-    
+    print(f"SCF Energy {scf.e_tot:.6f} Eh") 
+    print(f"HCI Energy {dice_sci_e:.6f} Eh") 
     name = os.path.basename(structure).replace(".xyz","")
-    datadf = pd.DataFrame.from_dict({"HF":scf.e_tot,"CASCI":cas.e_tot,"SCI":dice_sci_e},orient='index').reset_index().rename(columns={"index":"Method",0:"Energy"})
+    datadf = pd.DataFrame.from_dict({"HF":scf.e_tot,"SCI":dice_sci_e},orient='index').reset_index().rename(columns={"index":"Method",0:"Energy"})
     
     datadf["Name"] = name
     datadf['Basis Set'] = basis
