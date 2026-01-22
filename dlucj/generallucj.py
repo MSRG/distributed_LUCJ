@@ -847,7 +847,7 @@ class LUCJ:
         else:
             print("Using DICE")
             from qiskit_addon_dice_solver import solve_sci_batch
-            sci_solver = partial(solve_sci_batch, spin_sq=total_spin, mpirun_options= ["-quiet", "-n", f"{self.n_jobs}"],temp_dir=self.temp_dir,clean_temp_dir=self.clean_temp_dir)
+            sci_solver = partial(solve_sci_batch, spin_sq=total_spin, mpirun_options= ["-quiet", "-np", f"{self.n_jobs}"],temp_dir=self.temp_dir,clean_temp_dir=self.clean_temp_dir)
         # List to capture intermediate results
         result_history = []
         
