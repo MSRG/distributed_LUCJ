@@ -836,12 +836,17 @@ class LUCJ:
         # in the call to diagonalize_fermionic_hamiltonian below.
         s = self.spin_sq / 2
         total_spin = s * (s + 1)
+        
+        print(f"n_jobs={n_jobs}")
+        print(f"S={s}")
+        print(f"S*(S+1)={total_spin}")
         if self.n_jobs == 1 or self.n_jobs == None:
+            print("Using PySCF")
             from qiskit_addon_sqd.fermion import solve_sci_batch
             sci_solver = partial(solve_sci_batch, spin_sq=total_spin)
         else:
+            print("Using DICE")
             from qiskit_addon_dice_solver import solve_sci_batch
-            
             sci_solver = partial(solve_sci_batch, spin_sq=total_spin, mpirun_options= ["-quiet", "-n", f"{self.n_jobs}"],temp_dir=self.temp_dir,clean_temp_dir=self.clean_temp_dir)
         # List to capture intermediate results
         result_history = []
@@ -850,12 +855,11 @@ class LUCJ:
         def callback(results: list[SCIResult]):
             result_history.append(results)
             iteration = len(result_history)
-            if self.verbose:
-                print(f"Iteration {iteration}")
-                for i, result in enumerate(results):
-                    print(f"\tSubsample {i}")
-                    print(f"\t\tEnergy: {result.energy + self.nuclear_repulsion_energy}")
-                    print(f"\t\tSubspace dimension: {np.prod(result.sci_state.amplitudes.shape)}")
+            print(f"Iteration {iteration}")
+            for i, result in enumerate(results):
+                print(f"\tSubsample {i}")
+                print(f"\t\tEnergy: {result.energy + self.nuclear_repulsion_energy}")
+                print(f"\t\tSubspace dimension: {np.prod(result.sci_state.amplitudes.shape)}")
         try:
         
             self.result = diagonalize_fermionic_hamiltonian(
@@ -875,7 +879,8 @@ class LUCJ:
                 callback=callback,
                 seed=12345
             )        
-        except ValueError:
+        except ValueError as e:
+            print(f"ValueError {e}")
             # if the above fails, give the HF wave function as an initial guess
             # Always pass the initial occupancy, just in case
             occ_a = np.zeros(self.num_orbitals,dtype=int)
