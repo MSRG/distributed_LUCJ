@@ -24,7 +24,7 @@ n_jobs = os.environ.get("SLURM_NTASKS")
 print("SLURM_NTASKS",n_jobs)
 name = os.path.basename(structure).replace(".xyz","")
 
-name_basis_path = os.path.join(name,basis)
+name_basis_path = os.path.join(os.getcwd(),name,basis)
 
 if os.path.exists(name) is False:
     os.mkdir(name)
@@ -41,13 +41,13 @@ if distributed:
     counts = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_counts.npz")
     FCIDUMP = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_FCIDUMP")
     save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_pyscf.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_SCI_pyscf")
+    save_SCI = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_SCI")
 else:
     pattern = 'heavyhex'
     counts = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_counts.npz")
     FCIDUMP = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_FCIDUMP")
     save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_pyscf.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_SCI_pyscf")
+    save_SCI = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_SCI")
 
 initlucj = LUCJ(structure, 
                 basis,
