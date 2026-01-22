@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --time=1-0:00:00
+#SBATCH --time=0-2:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
 #SBATCH --ntasks=8
@@ -19,11 +19,11 @@ module load openblas
 source /lustre09/project/6004825/gjones/ENV/bin/activate
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
 
-echo "slurm cpus per task: $SLURM_CPUS_PER_TASK "
-export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
-export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
-export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
-export NUMEXPR_NUM_THREADS=$SLURM_CPUS_PER_TASK
+# echo "slurm cpus per task: $SLURM_CPUS_PER_TASK "
+# export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+# export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
+# export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
+# export NUMEXPR_NUM_THREADS=$SLURM_CPUS_PER_TASK
 
 echo "Running in directory: $(pwd)"
 echo "Using input file: input.py"
