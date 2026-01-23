@@ -1,10 +1,10 @@
 #!/bin/bash
-#SBATCH --time=0-1:00:00
+#SBATCH --time=0-0:40:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
 #SBATCH --ntasks=8
 #SBATCH --cpus-per-task=8
-#SBATCH --mem=740G
+#SBATCH --mem=300G
 #SBATCH --job-name="HCI/cc-pVTZ/H42"
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
