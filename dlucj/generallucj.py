@@ -281,8 +281,14 @@ class LUCJ:
         if self.open_shell:
             scf = pyscf.scf.UHF(mol).run()
         else:
-            scf = pyscf.scf.RHF(mol).run()
-        
+            if np.sum(mol.nelec)<=30 and len(active_space)<=30:
+                scf = pyscf.scf.RHF(mol).run()
+            else:
+                # Increase cycles and remove linear dependence
+                mol.max_cycle = 500
+                scf = pyscf.scf.RHF(mol).apply(pyscf.scf.addons.remove_linear_dep_).run()            
+
+                
         if self.verbose:
             print("Sanity check")
             print(f"Number of frozen: {self.n_froz}")
