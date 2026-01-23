@@ -147,12 +147,18 @@ def run_dice_addon(structure,
         open_shell=False
     else:
         open_shell=True
+    
     print(f"2S {spin_sq}")   
     print(f"S * (S+1) {total_spin}") 
+    
     if open_shell:
         scf = pyscf.scf.UHF(mol).run()
     else:
-        scf = pyscf.scf.RHF(mol).run()
+        if np.sum(nelec)<=30 and num_orbitals<=30:
+            scf = pyscf.scf.RHF(mol).run()
+        else:
+            mol.max_cycle = 500
+            scf = pyscf.scf.RHF(mol).apply(pyscf.scf.addons.remove_linear_dep_).run()
     
         
     
