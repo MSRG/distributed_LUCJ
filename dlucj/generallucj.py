@@ -281,7 +281,7 @@ class LUCJ:
         if self.open_shell:
             scf = pyscf.scf.UHF(mol).run()
         else:
-            if np.sum(mol.nelec)<=30 and len(active_space)<=30:
+            if np.sum(mol.nelec)<=30 and len(self.active_space)<=30:
                 scf = pyscf.scf.RHF(mol).run()
             else:
                 # Increase cycles and remove linear dependence
