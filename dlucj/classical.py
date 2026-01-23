@@ -154,9 +154,10 @@ def run_dice_addon(structure,
     if open_shell:
         scf = pyscf.scf.UHF(mol).run()
     else:
-        if np.sum(nelec)<=30 and num_orbitals<=30:
+        if np.sum(nelec)<=30 and len(active_space)<=30:
             scf = pyscf.scf.RHF(mol).run()
         else:
+            # Increase cycles and remove linear dependence
             mol.max_cycle = 500
             scf = pyscf.scf.RHF(mol).apply(pyscf.scf.addons.remove_linear_dep_).run()
     
