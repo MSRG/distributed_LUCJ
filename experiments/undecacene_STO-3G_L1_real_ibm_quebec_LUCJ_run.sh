@@ -1,11 +1,11 @@
 #!/bin/bash
-#SBATCH --time=1-0:00:00
+#SBATCH --time=7-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="'LUCJ/STO-3G/undecacene'"
 #SBATCH --nodes=1
 #SBATCH --ntasks=8
 #SBATCH --cpus-per-task=8
-#SBATCH --mem=740G
+#SBATCH --mem=300G
 #SBATCH --error=undecacene_STO-3G_L1_real_ibm_quebec_LUCJ_post_process.e%J
 #SBATCH --output=undecacene_STO-3G_L1_real_ibm_quebec_LUCJ_post_process.o%J
 

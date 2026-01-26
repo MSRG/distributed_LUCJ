@@ -77,14 +77,9 @@ initlucj = LUCJ(structure,
 
 print(name, basis, distributed, layers)
 if os.path.exists(counts) is True:
-    print("Counts exist")
     out, general_name = initlucj(runjobs=False, postprocess=True, bitarraypath=counts)
-    print(out,general_name)
     finalE = initlucj.nuclear_repulsion_energy + out[-1][-1].energy
-    print(f"Final Energy: {finalE:.6f}")
     out[-1][-1].sci_state.save(save_SCI)
     with open(save_energy, 'w') as f:
         for i in name, basis, distributed, layers, finalE:
             f.writelines(f"{i}\n")
-else:
-    print("Create counts!")

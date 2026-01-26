@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[ ]:
+# In[1]:
 
 
 import pandas as pd
@@ -17,7 +17,7 @@ from glob import glob
 from tqdm import tqdm
 
 
-# In[ ]:
+# In[2]:
 
 
 h2n_params = pd.read_excel("h2n_parameters.xlsx",index_col=0)
@@ -26,13 +26,13 @@ hchaindf = pd.read_csv("GMJ_hchains.csv",index_col=0)
 h2n_params['2n'] = [int(os.path.basename(i).replace("H","").replace(".xyz","")) for i in h2n_params['structure']]
 
 
-# In[ ]:
+# In[3]:
 
 
 h2n_params
 
 
-# In[ ]:
+# In[4]:
 
 
 input_template = """\
@@ -56,13 +56,10 @@ spin_sq = {spin_sq}
 charge = {charge}
 n_froz = {n_froz}
 distributed = {distributed}
-n_jobs = {n_jobs}
 layers = {layers}
 
-if n_jobs is None:
-    # Use the SLURM-allocated number of tasks
-    n_jobs = os.environ.get("SLURM_NTASKS")
-
+n_jobs = os.environ.get("SLURM_NTASKS")
+print("SLURM_NTASKS",n_jobs)
 name = os.path.basename(structure).replace(".xyz","")
 
 name_basis_path = os.path.join(name,basis)
@@ -128,21 +125,17 @@ if os.path.exists(counts) is True:
 
 slurm_template = """\
 #!/bin/bash
-#SBATCH --time=1-0:00:00
+#SBATCH --time=7-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
-#SBATCH --nodes=1
 #SBATCH --job-name="{job_id!r}"
-#SBATCH --ntasks-per-node=80
-#SBATCH --cpus-per-task=1
-#SBATCH --mem-per-cpu=15000M
+#SBATCH --nodes=1
+#SBATCH --ntasks=8
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=300G
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
 
-if [ -z "$NAME" ]; then
-    NAME="unnamed_job"
-fi
 
-echo "Job name: $NAME"
 
 echo 'About to run python file'
 module load python/3.10
@@ -167,19 +160,13 @@ echo "File run complete for $NAME."
 """
 
 
-# In[ ]:
+# In[5]:
 
 
 h2n_params[h2n_params['2n']>30]
 
 
-# In[ ]:
-
-
-hchaindf
-
-
-# In[ ]:
+# In[7]:
 
 
 # rows = []
@@ -214,9 +201,10 @@ hchaindf
 
 
 
-# In[ ]:
+# In[10]:
 
 
+#for _, row in h2n_params[(h2n_params['2n']==18)&(h2n_params['basis']=='cc-pVDZ')].iterrows():
 for _, row in h2n_params[h2n_params['2n']>30].iterrows():
     rowdict = row.to_dict()
     structure = rowdict['structure']
@@ -264,7 +252,6 @@ for _, row in h2n_params[h2n_params['2n']>30].iterrows():
                 charge=charge,
                 n_froz=n_froz,
                 distributed=distributed,
-                n_jobs=None,
                 layers=layers
             ))
 
@@ -327,11 +314,11 @@ for _, row in subnacenes.iterrows():
         if distributed:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ"
             save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy.txt")
-            job_id=f"dLUCJ/{basis}/{name}",
+            job_id=f"dLUCJ/{basis}/{name}"
         else:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ"
             save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy.txt")
-            job_id=f"LUCJ/{basis}/{name}",
+            job_id=f"LUCJ/{basis}/{name}"
 
         energy_path = os.path.join(name_basis_layer_path,general_name+"_energy.txt")
         print(energy_path)
@@ -347,14 +334,13 @@ for _, row in subnacenes.iterrows():
                 charge=charge,
                 n_froz=n_froz,
                 distributed=distributed,
-                n_jobs=None,
                 layers=layers
             ))
 
         # Write run.sh
         with open(f"{general_name}_run.sh", "w") as f:
             f.write(slurm_template.format(
-                job_id=f"{job_id}",
+                job_id=job_id,
                 input_name=f"{general_name}_post_process"
             ))
 
