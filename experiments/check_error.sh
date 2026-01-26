@@ -1,6 +1,6 @@
 #!/bin/bash
 
-for i in *post_process.e*; do
+for i in H34*post_process.e*; do
   echo "------------------------------"
   echo "Processing: $i"
   
@@ -25,4 +25,6 @@ for i in *post_process.e*; do
   echo "method=$method"
   echo "jobid=$jobid"
   echo "$(tail -n 1 $i)"
+  echo 
+  echo "$(seff $jobid)"
 done
