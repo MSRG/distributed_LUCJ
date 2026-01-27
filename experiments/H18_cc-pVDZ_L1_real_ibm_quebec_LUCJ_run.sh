@@ -3,8 +3,8 @@
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="'LUCJ/cc-pVDZ/H18'"
 #SBATCH --nodes=1
-#SBATCH --ntasks=8
-#SBATCH --cpus-per-task=8
+#SBATCH --ntasks=64
+#SBATCH --cpus-per-task=1
 #SBATCH --mem=800G
 #SBATCH --error=H18_cc-pVDZ_L1_real_ibm_quebec_LUCJ_post_process.e%J
 #SBATCH --output=H18_cc-pVDZ_L1_real_ibm_quebec_LUCJ_post_process.o%J

@@ -3,8 +3,8 @@
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="'dLUCJ/STO-3G/dodecacene'"
 #SBATCH --nodes=1
-#SBATCH --ntasks=8
-#SBATCH --cpus-per-task=8
+#SBATCH --ntasks=64
+#SBATCH --cpus-per-task=1
 #SBATCH --mem=300G
 #SBATCH --error=dodecacene_STO-3G_L1_real_ibm_quebec_dLUCJ_post_process.e%J
 #SBATCH --output=dodecacene_STO-3G_L1_real_ibm_quebec_dLUCJ_post_process.o%J
