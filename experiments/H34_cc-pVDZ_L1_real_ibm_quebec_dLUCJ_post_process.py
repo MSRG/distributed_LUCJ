@@ -77,7 +77,7 @@ initlucj = LUCJ(structure,
 
 print(name, basis, distributed, layers)
 if os.path.exists(counts) is True:
-    out, general_name = initlucj(runjobs=False, postprocess=True, bitarraypath=counts)
+    out, general_name = initlucj(runjobs=False, postprocess=True, bitarraypath=counts,fcidump_file='H34_cc-pVDZ_L1_real_ibm_quebec_dLUCJ_FCIDUMP')
     finalE = initlucj.nuclear_repulsion_energy + out[-1][-1].energy
     out[-1][-1].sci_state.save(save_SCI)
     with open(save_energy, 'w') as f:
