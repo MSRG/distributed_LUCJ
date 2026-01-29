@@ -9,6 +9,7 @@ from itertools import product
 from qiskit import qpy
 from glob import glob
 from tqdm import tqdm
+print("imports done")
 
 structure = 'molecules/hydrogen_chains/H18.xyz'
 basis = 'cc-pVDZ'
@@ -67,9 +68,9 @@ initlucj = LUCJ(structure,
                 instance="***REMOVED-INSTANCE***",
                 distributed=distributed, 
                 backend_name='ibm_quebec', 
-                samples_per_batch=5000,
+                samples_per_batch=1000,
                 max_iterations=5,
-                num_batches=15,
+                num_batches=5,
                 max_cycle=200,
                 save_molden=False,
                 n_jobs=n_jobs,
