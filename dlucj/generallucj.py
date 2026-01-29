@@ -384,10 +384,12 @@ class LUCJ:
                 ccsd = pyscf.cc.UCCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).set(diis=False).run()                    
         else:
             try:
-                ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).run()
+                ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(scf.mo_coeff.shape[1]) if i not in active_space]).run()
+                # ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).run()
             except np.linalg.LinAlgError:
                 print("DIIS failed, retrying with DIIS disabled.")
-                ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).set(diis=False).run()
+                ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(scf.mo_coeff.shape[1]) if i not in active_space]).set(diis=False).run()
+                # ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).set(diis=False).run()
 
                 
         # P.S. for reproducibility you can easily regenerate the amplitudes using the FCIDUMP data...
