@@ -1,6 +1,6 @@
 #!/bin/bash
 
-for i in H34*post_process.e*; do
+for i in *post_process.e*; do
   echo "------------------------------"
   echo "Processing: $i"
   
