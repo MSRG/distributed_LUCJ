@@ -163,7 +163,7 @@ echo "File run complete for $NAME."
 # In[5]:
 
 
-h2n_params[h2n_params['2n']>30]
+
 
 
 # In[7]:
