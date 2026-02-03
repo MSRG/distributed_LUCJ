@@ -1,0 +1,160 @@
+About to run python file
+Running in directory: /home/gjones/links/projects/rrg-jacobsen-ab/gjones/distributed_LUCJ/experiments
+Using input file: input.py
+SLURM_NTASKS 64
+False 1
+H42 cc-pVTZ False 1
+Building molecule
+
+WARN: Unable to to identify input symmetry using original axes.
+Different symmetry axes will be used.
+
+Running Hartree-Fock
+Applying remove_linear_dep_ on SCF object.
+Using canonical orthogonalization with threshold 1e-08
+
+
+******** <class 'pyscf.scf.hf_symm.SymAdaptedRHF'> ********
+method = SymAdaptedRHF
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = /tmp/tmpai7xkcf7
+max_memory 4000 MB (current use 286 MB)
+Freeze 0 electrons in irreps []
+    42 free electrons in irreps A1g E1gx E1gy A1u E1uy E1ux E2gx E2gy E2uy E2ux
+
+WARN: Singularity detected in overlap matrix (condition number = 8.1e+10). SCF may be inaccurate and hard to converge.
+
+Set gradient conv threshold to 3.16228e-05
+Initial guess from minao.
+init E= -22.1368561479221
+HOMO (A1g) = -0.0101637986671252  LUMO (A1u) = 0.0626200760815205
+cycle= 1 E= -21.4908161112034  delta_E= 0.646  |g|= 0.342  |ddm|= 3.65e+04
+HOMO (A1g) = -0.104686982153864  LUMO (A1u) = 0.0572337650565955
+cycle= 2 E= -21.5542137478388  delta_E= -0.0634  |g|= 0.0999  |ddm|=  244
+HOMO (A1g) = -0.0929564196019184  LUMO (A1u) = 0.0952731391236241
+cycle= 3 E= -21.5655744201682  delta_E= -0.0114  |g|= 0.0511  |ddm|=   56
+HOMO (A1g) = -0.106496278728189  LUMO (A1u) = 0.101958610701064
+cycle= 4 E= -21.5695258051331  delta_E= -0.00395  |g|= 0.0289  |ddm|= 37.7
+HOMO (A1g) = -0.114986362684641  LUMO (A1u) = 0.114206181272476
+cycle= 5 E= -21.5711630975279  delta_E= -0.00164  |g|= 0.00581  |ddm|= 36.2
+HOMO (A1g) = -0.11625656107438  LUMO (A1u) = 0.115638686087329
+cycle= 6 E= -21.5712050627834  delta_E= -4.2e-05  |g|= 0.00164  |ddm|= 4.19
+HOMO (A1g) = -0.116336510953083  LUMO (A1u) = 0.115749179801148
+cycle= 7 E= -21.5712076146208  delta_E= -2.55e-06  |g|= 0.000536  |ddm|= 0.581
+HOMO (A1g) = -0.116513364463387  LUMO (A1u) = 0.115805028487736
+cycle= 8 E= -21.5712079722376  delta_E= -3.58e-07  |g|= 0.000101  |ddm|= 0.532
+HOMO (A1g) = -0.116536472997098  LUMO (A1u) = 0.115810206232549
+cycle= 9 E= -21.5712079843355  delta_E= -1.21e-08  |g|= 2.72e-05  |ddm|= 0.179
+HOMO (A1g) = -0.116541368514642  LUMO (A1u) = 0.11580684174427
+cycle= 10 E= -21.5712079850989  delta_E= -7.63e-10  |g|= 1.06e-05  |ddm|= 0.0406
+HOMO (A1g) = -0.11654338499263  LUMO (A1u) = 0.115805486723047
+Extra cycle  E= -21.5712079852061  delta_E= -1.07e-10  |g|= 5.42e-06  |ddm|= 0.00591
+converged SCF energy = -21.5712079852061
+Sanity check
+Number of frozen: 0
+Active space: range(0, 42)
+Number of active electrons: None
+Number of active orbitals: None
+Saving orbitals to a molden file
+Getting CAS information (from CASCI)
+CAS(42,42)
+alpha=21
+beta=21
+Dumping FCIDUMP in this directory, be careful!
+
+WARN: FCIDUMP does not support point group symmetry Dooh. Converting to its subgroup D2h.
+
+Getting t2 amplitudes (CCSD)
+
+******** <class 'pyscf.cc.ccsd.CCSD'> ********
+CC2 = 0
+CCSD nocc = 21, nmo = 42
+frozen orbitals [42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 371, 372, 373, 374, 375, 376, 377, 378, 379, 380, 381, 382, 383, 384, 385, 386, 387, 388, 389, 390, 391, 392, 393, 394, 395, 396, 397, 398, 399, 400, 401, 402, 403, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413, 414, 415, 416, 417, 418, 419, 420, 421, 422, 423, 424, 425, 426, 427, 428, 429, 430, 431, 432, 433, 434, 435, 436, 437, 438, 439, 440, 441, 442, 443, 444, 445, 446, 447, 448, 449, 450, 451, 452, 453, 454, 455, 456, 457, 458, 459, 460, 461, 462, 463, 464, 465, 466, 467, 468, 469, 470, 471, 472, 473, 474, 475, 476, 477, 478, 479, 480, 481, 482, 483, 484, 485, 486, 487, 488, 489, 490, 491, 492, 493, 494, 495, 496, 497, 498, 499, 500, 501, 502, 503, 504, 505, 506, 507, 508, 509, 510, 511, 512, 513, 514, 515, 516, 517, 518, 519, 520, 521, 522, 523, 524, 525, 526, 527, 528, 529, 530, 531, 532, 533, 534, 535, 536, 537, 538, 539, 540, 541, 542, 543, 544, 545, 546, 547, 548, 549, 550, 551, 552, 553, 554, 555, 556, 557, 558, 559, 560, 561, 562, 563, 564, 565, 566, 567, 568, 569, 570, 571, 572, 573, 574, 575, 576, 577, 578, 579, 580, 581, 582, 583]
+max_cycle = 50
+direct = 0
+conv_tol = 1e-07
+conv_tol_normt = 1e-05
+diis_space = 6
+diis_start_cycle = 0
+diis_start_energy_diff = 1e+09
+max_memory 4000 MB (current use 340 MB)
+Init t2, MP2 energy = -21.7015091580015  E_corr(MP2) -0.130301172795448
+Init E_corr(CCSD) = -0.130301172809915
+cycle = 1  E_corr(CCSD) = -0.133604953166289  dE = -0.00330378036  norm(t1,t2) = 0.0764876
+cycle = 2  E_corr(CCSD) = -0.139642434346016  dE = -0.00603748118  norm(t1,t2) = 0.0348952
+cycle = 3  E_corr(CCSD) = -0.140871850959069  dE = -0.00122941661  norm(t1,t2) = 0.022292
+cycle = 4  E_corr(CCSD) = -0.143532641205274  dE = -0.00266079025  norm(t1,t2) = 0.0131764
+cycle = 5  E_corr(CCSD) = -0.143493168351931  dE = 3.94728533e-05  norm(t1,t2) = 0.00322578
+cycle = 6  E_corr(CCSD) = -0.1434241993561  dE = 6.89689958e-05  norm(t1,t2) = 0.00164922
+cycle = 7  E_corr(CCSD) = -0.143432105402836  dE = -7.90604674e-06  norm(t1,t2) = 0.000415921
+cycle = 8  E_corr(CCSD) = -0.143443226045548  dE = -1.11206427e-05  norm(t1,t2) = 0.000183704
+cycle = 9  E_corr(CCSD) = -0.143447105686946  dE = -3.8796414e-06  norm(t1,t2) = 8.40368e-05
+cycle = 10  E_corr(CCSD) = -0.143447111149993  dE = -5.46304652e-09  norm(t1,t2) = 2.27853e-05
+cycle = 11  E_corr(CCSD) = -0.143446981718911  dE = 1.29431082e-07  norm(t1,t2) = 1.07247e-05
+cycle = 12  E_corr(CCSD) = -0.143446887197688  dE = 9.45212229e-08  norm(t1,t2) = 4.27305e-06
+CCSD converged
+E(CCSD) = -21.71465487240379  E_corr = -0.1434468871976883
+n_jobs=64
+S=0.0
+S*(S+1)=0.0
+Using DICE
+Iteration 1
+	Subsample 0
+		Energy: -14.830814793944015
+		Subspace dimension: 81796
+	Subsample 1
+		Energy: -14.830814876309645
+		Subspace dimension: 81796
+	Subsample 2
+		Energy: -14.830814720940296
+		Subspace dimension: 81796
+	Subsample 3
+		Energy: -14.830814916718992
+		Subspace dimension: 81796
+	Subsample 4
+		Energy: -14.830814933161207
+		Subspace dimension: 81796
+Iteration 2
+	Subsample 0
+		Energy: -17.44611636129892
+		Subspace dimension: 4004001
+	Subsample 1
+		Energy: -15.300660665043111
+		Subspace dimension: 4004001
+	Subsample 2
+		Energy: -14.838860780535924
+		Subspace dimension: 4004001
+	Subsample 3
+		Energy: -14.830956109897457
+		Subspace dimension: 4004001
+	Subsample 4
+		Energy: -15.554586674596095
+		Subspace dimension: 4004001
+Iteration 3
+	Subsample 0
+		Energy: -17.973960391712453
+		Subspace dimension: 4004001
+	Subsample 1
+		Energy: -17.446116445022895
+		Subspace dimension: 4004001
+	Subsample 2
+		Energy: -17.446116470841233
+		Subspace dimension: 4004001
+	Subsample 3
+		Energy: -17.446119604555705
+		Subspace dimension: 4004001
+	Subsample 4
+		Energy: -17.446119659946348
+		Subspace dimension: 4004001
+File run complete for .
