@@ -40,14 +40,14 @@ if distributed:
     pattern = 'alltoall'
     counts = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_counts.npz")
     FCIDUMP = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_1000spb_10maxiter_5batches.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_SCI_1000spb_10maxiter_5batches")
+    save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_5000spb_10maxiter_5batches.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_SCI_5000spb_10maxiter_5batches")
 else:
     pattern = 'heavyhex'
     counts = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_counts.npz")
     FCIDUMP = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_1000spb_10maxiter_5batches.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_SCI_1000spb_10maxiter_5batches")
+    save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_5000spb_10maxiter_5batches.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_SCI_5000spb_10maxiter_5batches")
 
 initlucj = LUCJ(structure, 
                 basis,
@@ -67,7 +67,7 @@ initlucj = LUCJ(structure,
                 instance="***REMOVED-INSTANCE***",
                 distributed=distributed, 
                 backend_name='ibm_quebec', 
-                samples_per_batch=1000,
+                samples_per_batch=5000,
                 max_iterations=10,
                 num_batches=5,
                 max_cycle=200,
@@ -79,7 +79,8 @@ print(name, basis, distributed, layers)
 if os.path.exists(counts) is True:
     out, general_name = initlucj(runjobs=False, postprocess=True, bitarraypath=counts)
     finalE = initlucj.nuclear_repulsion_energy + out[-1][-1].energy
+    subspace_dimension = out[-1][-1].sci_state.ci_strs_a.size * out[-1][-1].sci_state.ci_strs_b.size
     out[-1][-1].sci_state.save(save_SCI)
     with open(save_energy, 'w') as f:
-        for i in name, basis, distributed, layers, finalE:
+        for i in name, basis, distributed, layers,subspace_dimension, finalE:
             f.writelines(f"{i}\n")
