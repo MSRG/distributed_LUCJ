@@ -146,7 +146,7 @@ slurm_template = """\
 #SBATCH --nodes=1
 #SBATCH --ntasks=64
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=200G
+#SBATCH --mem=500G
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
 
