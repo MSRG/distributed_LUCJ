@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[1]:
+# In[ ]:
 
 
 import pandas as pd
@@ -15,9 +15,10 @@ from itertools import product
 from qiskit import qpy
 from glob import glob
 from tqdm import tqdm
+from math import comb
 
 
-# In[2]:
+# In[ ]:
 
 
 h2n_params = pd.read_excel("h2n_parameters.xlsx",index_col=0)
@@ -26,13 +27,25 @@ hchaindf = pd.read_csv("GMJ_hchains.csv",index_col=0)
 h2n_params['2n'] = [int(os.path.basename(i).replace("H","").replace(".xyz","")) for i in h2n_params['structure']]
 
 
-# In[3]:
+# In[ ]:
 
 
 h2n_params
 
 
-# In[4]:
+# In[ ]:
+
+
+comb(20,20//2)**2
+
+
+# In[ ]:
+
+
+f"{comb(20,10)**2:.2e}"
+
+
+# In[ ]:
 
 
 input_template = """\
@@ -78,14 +91,14 @@ if distributed:
     pattern = 'alltoall'
     counts = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_counts.npz")
     FCIDUMP = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_energy.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_SCI")
+    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_energy_5000spb_10maxiter_5batches.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_SCI_5000spb_10maxiter_5batches")
 else:
     pattern = 'heavyhex'
     counts = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_counts.npz")
     FCIDUMP = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_energy.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_SCI")
+    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_energy_5000spb_10maxiter_5batches.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_SCI_5000spb_10maxiter_5batches")
 
 initlucj = LUCJ(structure, 
                 basis,
@@ -105,8 +118,8 @@ initlucj = LUCJ(structure,
                 instance="crn:v1:bluemix:public:quantum-computing:us-east:a/d2c50f33c43a44abb94280706332351d:dfaa8f95-7d7a-4bd4-b0e8-522617538979::",
                 distributed=distributed, 
                 backend_name='ibm_quebec', 
-                samples_per_batch=1000,
-                max_iterations=5,
+                samples_per_batch=5000,
+                max_iterations=10,
                 num_batches=5,
                 max_cycle=200,
                 save_molden=False,
@@ -117,21 +130,23 @@ print(name, basis, distributed, layers)
 if os.path.exists(counts) is True:
     out, general_name = initlucj(runjobs=False, postprocess=True, bitarraypath=counts)
     finalE = initlucj.nuclear_repulsion_energy + out[-1][-1].energy
+    subspace_dimension = out[-1][-1].sci_state.ci_strs_a.size * out[-1][-1].sci_state.ci_strs_b.size
     out[-1][-1].sci_state.save(save_SCI)
     with open(save_energy, 'w') as f:
-        for i in name, basis, distributed, layers, finalE:
+        for i in name, basis, distributed, layers,subspace_dimension, finalE:
             f.writelines(f"{{i}}\\n")"""
+
 
 
 slurm_template = """\
 #!/bin/bash
-#SBATCH --time=7-0:00:00
+#SBATCH --time=3-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="{job_id!r}"
 #SBATCH --nodes=1
 #SBATCH --ntasks=64
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=300G
+#SBATCH --mem=200G
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
 
@@ -160,13 +175,13 @@ echo "File run complete for $NAME."
 """
 
 
-# In[5]:
+# In[ ]:
 
 
+h2n_params[h2n_params['2n']>30]
 
 
-
-# In[7]:
+# In[ ]:
 
 
 # rows = []
@@ -201,11 +216,10 @@ echo "File run complete for $NAME."
 
 
 
-# In[10]:
+# In[ ]:
 
 
-#for _, row in h2n_params[(h2n_params['2n']==18)&(h2n_params['basis']=='cc-pVDZ')].iterrows():
-for _, row in h2n_params[h2n_params['2n']>30].iterrows():
+for _, row in h2n_params[h2n_params['2n']>=18].iterrows():
     rowdict = row.to_dict()
     structure = rowdict['structure']
     basis = rowdict['basis']
@@ -239,7 +253,7 @@ for _, row in h2n_params[h2n_params['2n']>30].iterrows():
             job_id=f"LUCJ/{basis}/{name}"
 
         energy_path = os.path.join(name_basis_layer_path,general_name+"_energy.txt")
-        print(energy_path)
+
         # if not os.path.exists(energy_path):
 
         with open(f"{general_name}_post_process.py", "w") as f:
@@ -313,15 +327,14 @@ for _, row in subnacenes.iterrows():
         name_basis_layer_path = os.path.join(name_basis_path,f"L{layers}")    
         if distributed:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ"
-            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy.txt")
+            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_5000spb_10maxiter_5batches.txt")
             job_id=f"dLUCJ/{basis}/{name}"
         else:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ"
-            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy.txt")
+            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_5000spb_10maxiter_5batches.txt")
             job_id=f"LUCJ/{basis}/{name}"
 
         energy_path = os.path.join(name_basis_layer_path,general_name+"_energy.txt")
-        print(energy_path)
         # if not os.path.exists(energy_path):
 
         with open(f"{general_name}_post_process.py", "w") as f:
