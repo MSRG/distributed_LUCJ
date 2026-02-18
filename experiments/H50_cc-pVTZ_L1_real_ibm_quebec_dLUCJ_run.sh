@@ -5,7 +5,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=64
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=200G
+#SBATCH --mem=500G
 #SBATCH --error=H50_cc-pVTZ_L1_real_ibm_quebec_dLUCJ_post_process.e%J
 #SBATCH --output=H50_cc-pVTZ_L1_real_ibm_quebec_dLUCJ_post_process.o%J
 
