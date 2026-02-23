@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[ ]:
+# In[1]:
 
 
 import pandas as pd
@@ -18,7 +18,7 @@ from tqdm import tqdm
 from math import comb
 
 
-# In[ ]:
+# In[2]:
 
 
 h2n_params = pd.read_excel("h2n_parameters.xlsx",index_col=0)
@@ -27,25 +27,25 @@ hchaindf = pd.read_csv("GMJ_hchains.csv",index_col=0)
 h2n_params['2n'] = [int(os.path.basename(i).replace("H","").replace(".xyz","")) for i in h2n_params['structure']]
 
 
-# In[ ]:
+# In[3]:
 
 
 h2n_params
 
 
-# In[ ]:
+# In[4]:
 
 
 comb(20,20//2)**2
 
 
-# In[ ]:
+# In[5]:
 
 
 f"{comb(20,10)**2:.2e}"
 
 
-# In[ ]:
+# In[6]:
 
 
 input_template = """\
@@ -140,13 +140,13 @@ if os.path.exists(counts) is True:
 
 slurm_template = """\
 #!/bin/bash
-#SBATCH --time=3-0:00:00
+#SBATCH --time=7-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="{job_id!r}"
 #SBATCH --nodes=1
 #SBATCH --ntasks=64
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=500G
+#SBATCH --mem=1000G
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
 
@@ -175,13 +175,13 @@ echo "File run complete for $NAME."
 """
 
 
-# In[ ]:
+# In[7]:
 
 
 h2n_params[h2n_params['2n']>30]
 
 
-# In[ ]:
+# In[8]:
 
 
 # rows = []
@@ -216,7 +216,7 @@ h2n_params[h2n_params['2n']>30]
 
 
 
-# In[ ]:
+# In[9]:
 
 
 for _, row in h2n_params[h2n_params['2n']>=18].iterrows():
@@ -245,11 +245,11 @@ for _, row in h2n_params[h2n_params['2n']>=18].iterrows():
         name_basis_layer_path = os.path.join(name_basis_path,f"L{layers}")    
         if distributed:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ"
-            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy.txt")
+            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_5000spb_10maxiter_5batches.txt")
             job_id=f"dLUCJ/{basis}/{name}"
         else:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ"
-            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy.txt")
+            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_5000spb_10maxiter_5batches.txt")
             job_id=f"LUCJ/{basis}/{name}"
 
         energy_path = os.path.join(name_basis_layer_path,general_name+"_energy.txt")
@@ -281,7 +281,7 @@ for _, row in h2n_params[h2n_params['2n']>=18].iterrows():
         os.chmod(f"{general_name}_run.sh", 0o755)    
 
 
-# In[ ]:
+# In[10]:
 
 
 dodecacenedf = pd.read_csv("GMJ_dodecacene.csv")
@@ -292,13 +292,13 @@ subnacenes = nacenes[(nacenes['name'].isin(['dodecacene','undecacene']))&(nacene
 nacene_data = pd.concat([dodecacenedf[dodecacenedf['layers']==1],undecacenedf[undecacenedf['layers']==1]])
 
 
-# In[ ]:
+# In[11]:
 
 
 nacene_data
 
 
-# In[ ]:
+# In[12]:
 
 
 for _, row in subnacenes.iterrows():

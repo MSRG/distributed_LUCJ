@@ -1,11 +1,11 @@
 #!/bin/bash
-#SBATCH --time=3-0:00:00
+#SBATCH --time=7-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="'dLUCJ/cc-pVDZ/H18'"
 #SBATCH --nodes=1
 #SBATCH --ntasks=64
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=500G
+#SBATCH --mem=1000G
 #SBATCH --error=H18_cc-pVDZ_L1_real_ibm_quebec_dLUCJ_post_process.e%J
 #SBATCH --output=H18_cc-pVDZ_L1_real_ibm_quebec_dLUCJ_post_process.o%J
 
