@@ -1,0 +1,144 @@
+\documentclass[preview, border=1mm]{standalone}
+\usepackage{tikz} %Format quantum circuits
+\usetikzlibrary{quantikz2}%Format quantum circuits
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools,physics}
+\def\myvdots{\ \vdots\ }
+
+\begin{document}
+\begin{tikzpicture}  
+	\def\nodesize{0.3};   
+	\coordinate (H0) at (0,0);
+	\coordinate (H2) at ($(H0) + (4,0)$);
+	\coordinate (H4) at ($(H2) + (4,0)$);
+	
+	\coordinate (H1) at ($(H0) + (0,-4)$);
+	\coordinate (H3) at ($(H2) + (0,-4)$);
+	\coordinate (H5) at ($(H4) + (0,-4)$);
+	
+	\coordinate (H6) at ($(H0) + (0,-8)$);
+	\coordinate (H8) at ($(H6) + (4,0)$);
+	\coordinate (H10) at ($(H8) + (4,0)$);
+	
+	
+	\draw ($(H4) + (3,1)$) circle (\nodesize);
+	\draw ($(H4) + (4,-2)$) circle (\nodesize);
+	\draw ($(H4) + (4,-1)$) circle (\nodesize);
+	\draw ($(H4) + (3,-1)$) circle (\nodesize);
+	\draw ($(H4) + (2+\nodesize,1)$) -- ($(H4) + (3-\nodesize,1)$);
+	\draw ($(H4) + (2+\nodesize,-1)$) -- ($(H4) + (3-\nodesize,-1)$);
+	\draw ($(H4) + (3+\nodesize,-1)$) -- ($(H4) + (4-\nodesize,-1)$);
+	\draw ($(H4) + (4,-2+\nodesize)$) -- ($(H4) + (4,-1-\nodesize)$);
+	\draw ($(H4) + (4,-2-\nodesize)$) -- ($(H4) + (4,-3+\nodesize)$);
+	
+	
+	\draw ($(H5) + (3,1)$) circle (\nodesize);
+	\draw ($(H5) + (4,1)$) circle (\nodesize);
+	\draw ($(H5) + (4,-1)$) circle (\nodesize);
+	\draw ($(H5) + (3,-1)$) circle (\nodesize);
+	\draw ($(H5) + (2+\nodesize,1)$) -- ($(H5) + (3-\nodesize,1)$);
+	\draw ($(H5) + (3+\nodesize,1)$) -- ($(H5) + (4-\nodesize,1)$);
+	\draw ($(H5) + (2+\nodesize,-1)$) -- ($(H5) + (3-\nodesize,-1)$);
+	\draw ($(H5) + (3+\nodesize,-1)$) -- ($(H5) + (4-\nodesize,-1)$);
+	
+	\draw ($(H10) + (3,1)$) circle (\nodesize);
+	\draw ($(H10) + (4,1)$) circle (\nodesize);
+	\draw ($(H10) + (4,-2)$) circle (\nodesize);
+	\draw ($(H10) + (4,-1)$) circle (\nodesize);
+	\draw ($(H10) + (3,-1)$) circle (\nodesize);
+	\draw ($(H10) + (4,2)$) circle (\nodesize);
+	
+	\draw ($(H10) + (3+\nodesize,1)$) -- ($(H10) + (4-\nodesize,1)$);
+	\draw ($(H10) + (2+\nodesize,1)$) -- ($(H10) + (3-\nodesize,1)$);
+	\draw ($(H10) + (2+\nodesize,-1)$) -- ($(H10) + (3-\nodesize,-1)$);
+	\draw ($(H10) + (3+\nodesize,-1)$) -- ($(H10) + (4-\nodesize,-1)$);
+	\draw ($(H10) + (4,-2+\nodesize)$) -- ($(H10) + (4,-1-\nodesize)$);
+	\draw ($(H10) + (4,-2-\nodesize)$) -- ($(H10) + (4,-3+\nodesize)$);
+	
+	\draw ($(H10) + (4,2-\nodesize)$) -- ($(H10) + (4,1+\nodesize)$);
+	\draw ($(H10) + (4,2+\nodesize)$) -- ($(H10) + (4,3-\nodesize)$);
+	
+	\draw ($(H1) + (0,-2)$) circle (\nodesize);
+	\draw ($(H3) + (0,-2)$) circle (\nodesize);
+	\draw ($(H5) + (0,-2)$) circle (\nodesize);
+	\draw ($(H1) + (0,-2+\nodesize)$) -- ($(H1) + (0,-1-\nodesize)$);
+	\draw ($(H3) + (0,-2+\nodesize)$) -- ($(H3) + (0,-1-\nodesize)$);
+	\draw ($(H5) + (0,-2+\nodesize)$) -- ($(H5) + (0,-1-\nodesize)$);
+	\draw ($(H1) + (0,-2-\nodesize)$) -- ($(H1) + (0,-3+\nodesize)$);
+	\draw ($(H3) + (0,-2-\nodesize)$) -- ($(H3) + (0,-3+\nodesize)$);
+	\draw ($(H5) + (0,-2-\nodesize)$) -- ($(H5) + (0,-3+\nodesize)$);
+	
+	\foreach \x in {0,...,12} {
+		\draw ($(H6) + (\x,-3)$) circle (\nodesize);
+		\draw ($(H6) + (\x+\nodesize-1,-3)$) -- ($(H6) + (\x-\nodesize,-3)$);
+		% \draw ($(H6) + (\x,-3)$) circle (\nodesize);
+		% \draw ($(H10) + (\x-\nodesize,1)$) -- ($(H10) + (\x-1+\nodesize,1)$);
+		% \draw ($(H10) + (\x-\nodesize,-1)$) -- ($(H10) + (\x-1+\nodesize,-1)$);
+	}
+	\draw ($(H6) + (-1,-3)$) circle (\nodesize);
+	% Repeat
+	\foreach \h in {0,...,6,8,10} {
+		\foreach \x in {-1,0,1,2} {
+			\draw ($(H\h) + (\x,1)$) circle (\nodesize);
+			\draw ($(H\h) + (\x,-1)$) circle (\nodesize);
+			\draw ($(H\h) + (\x-\nodesize,1)$) -- ($(H\h) + (\x-1+\nodesize,1)$);
+			\draw ($(H\h) + (\x-\nodesize,-1)$) -- ($(H\h) + (\x-1+\nodesize,-1)$);
+		} 
+		\draw ($(H\h) + (2,0)$) circle (\nodesize);
+		\draw ($(H\h) + (2,\nodesize)$) -- ($(H\h) + (2,1-\nodesize)$);
+		\draw ($(H\h) + (2,-\nodesize)$) -- ($(H\h) + (2,-1+\nodesize)$);
+	};
+	
+	\foreach \h in {0,1,6} {
+		\foreach \y in {-1,0,1} {
+			\draw ($(H\h) + (-2,\y)$) circle (\nodesize);}
+		
+		\draw ($(H\h) + (-2,\nodesize)$) -- ($(H\h) + (-2,+1-\nodesize)$);
+		\draw ($(H\h) + (-2,-\nodesize)$) -- ($(H\h) + (-2,-1+\nodesize)$);
+	};
+	
+	\foreach \h in {0,2,4,6,8,10} {
+		\draw ($(H\h) + (0,-2)$) circle (\nodesize);
+		\draw ($(H\h) + (0,-2+\nodesize)$) -- ($(H\h) + (0,-2+1-\nodesize)$);
+		\draw ($(H\h) + (0,-2-\nodesize)$) -- ($(H\h) + (0,-2-1+\nodesize)$);
+	};
+	
+	% \foreach \x in {0,...,12} {
+		%     \draw[fill=red!20] ($(H6) + (\x,-3)$) circle (\nodesize);
+		%     \draw ($(H6) + (\x+\nodesize-1,-3)$) -- ($(H6) + (\x-\nodesize,-3)$);
+		%     % \draw ($(H6) + (\x,-3)$) circle (\nodesize);
+		%     % \draw ($(H10) + (\x-\nodesize,1)$) -- ($(H10) + (\x-1+\nodesize,1)$);
+		%     % \draw ($(H10) + (\x-\nodesize,-1)$) -- ($(H10) + (\x-1+\nodesize,-1)$);
+		% }
+	
+	\foreach \h in {0,1,6} {
+		\draw[fill=red!20] ($(H\h) + (-2,1)$) circle (\nodesize);
+		\draw[fill=red!20] ($(H\h) + (-2,0)$) circle (\nodesize);
+		\draw[fill=red!20] ($(H\h) + (-2,-1)$) circle (\nodesize);
+	};
+	
+	\foreach \h in {5,10} {
+		\draw[fill=red!20] ($(H\h) + (4,3)$) circle (\nodesize);
+		\draw[fill=red!20] ($(H\h) + (4,2)$) circle (\nodesize);
+		\draw[fill=red!20] ($(H\h) + (4,1)$) circle (\nodesize);
+	};
+	
+	\draw[fill=red!20] ($(H10) + (4,-3)$) circle (\nodesize);
+	\draw[fill=red!20] ($(H10) + (4,-2)$) circle (\nodesize);
+	\draw[fill=red!20] ($(H10) + (4,-1)$) circle (\nodesize);
+	
+	\foreach \h in {0,1,6} {
+		\foreach \x in {-1,...,11} {
+			\draw[fill=red!20] ($(H\h) + (\x,1)$) circle (\nodesize);
+			\draw[fill=red!20] ($(H\h) + (\x,-1)$) circle (\nodesize);
+			% \draw ($(H\h) + (\x+\nodesize-1,-3)$) -- ($(H6) + (\x-\nodesize,-3)$);
+			% \draw ($(H6) + (\x,-3)$) circle (\nodesize);
+			% \draw ($(H10) + (\x-\nodesize,1)$) -- ($(H10) + (\x-1+\nodesize,1)$);
+			% \draw ($(H10) + (\x-\nodesize,-1)$) -- ($(H10) + (\x-1+\nodesize,-1)$);
+	}};
+	
+	\foreach \x in {-1,...,11} {
+		\draw[fill=red!20] ($(H6) + (\x,-3)$) circle (\nodesize);
+	};
+\end{tikzpicture}
+\end{document}
