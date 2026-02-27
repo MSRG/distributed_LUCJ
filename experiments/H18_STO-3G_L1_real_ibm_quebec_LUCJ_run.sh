@@ -1,11 +1,11 @@
 #!/bin/bash
-#SBATCH --time=7-0:00:00
+#SBATCH --time=1-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="'LUCJ/STO-3G/H18'"
 #SBATCH --nodes=1
 #SBATCH --ntasks=64
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=1000G
+#SBATCH --mem=1500G
 #SBATCH --error=H18_STO-3G_L1_real_ibm_quebec_LUCJ_post_process.e%J
 #SBATCH --output=H18_STO-3G_L1_real_ibm_quebec_LUCJ_post_process.o%J
 
