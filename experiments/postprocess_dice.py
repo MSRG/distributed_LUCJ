@@ -140,13 +140,13 @@ if os.path.exists(counts) is True:
 
 slurm_template = """\
 #!/bin/bash
-#SBATCH --time=7-0:00:00
+#SBATCH --time=1-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="{job_id!r}"
 #SBATCH --nodes=1
 #SBATCH --ntasks=64
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=1000G
+#SBATCH --mem=1500G
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
 
