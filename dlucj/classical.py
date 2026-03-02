@@ -243,9 +243,10 @@ def run_dice_addon(structure,
     print(f"HCI Energy {dice_sci_e:.6f} Eh") 
     name = os.path.basename(structure).replace(".xyz","")
     if np.sum(nelec)<=20 and num_orbitals<=20:
-        datadf = pd.DataFrame.from_dict({"HF":scf.e_tot,"SCI":dice_sci_e},orient='index').reset_index().rename(columns={"index":"Method",0:"Energy"})
-    else:     
         datadf = pd.DataFrame.from_dict({"HF":scf.e_tot,'CASCI':cas_e,"SCI":dice_sci_e},orient='index').reset_index().rename(columns={"index":"Method",0:"Energy"})
+    else:     
+        datadf = pd.DataFrame.from_dict({"HF":scf.e_tot,"SCI":dice_sci_e},orient='index').reset_index().rename(columns={"index":"Method",0:"Energy"})
+
     
     
     
