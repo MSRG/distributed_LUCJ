@@ -190,12 +190,14 @@ def run_dice_addon(structure,
     nelec = (num_elec_a,num_elec_b)
     # Use CASCI code to create the one- and two-electron integrals
     # We also grab the nuclear repulsion energy here
-#   if np.sum(nelec)<=20 and num_orbitals<=20:
-#       cas = pyscf.mcscf.CASCI(scf, num_orbitals, n_electrons).run()
-#   else:     
-    cas = pyscf.mcscf.CASCI(scf, num_orbitals, n_electrons)
     
+    cas = pyscf.mcscf.CASCI(scf, num_orbitals, n_electrons)
     mo = cas.sort_mo(active_space, base=0)
+    if np.sum(nelec)<=20 and num_orbitals<=20:
+        cas_e = cas.kernel(mo).e_tot  # run with the same reordered MOs
+    else:     
+        cas_e = None
+
     hcore, nuclear_repulsion_energy = cas.get_h1cas(mo)
     eri = pyscf.ao2mo.restore(1, cas.get_h2cas(mo), num_orbitals) 
     
@@ -239,7 +241,12 @@ def run_dice_addon(structure,
     print(f"SCF Energy {scf.e_tot:.6f} Eh") 
     print(f"HCI Energy {dice_sci_e:.6f} Eh") 
     name = os.path.basename(structure).replace(".xyz","")
-    datadf = pd.DataFrame.from_dict({"HF":scf.e_tot,"SCI":dice_sci_e},orient='index').reset_index().rename(columns={"index":"Method",0:"Energy"})
+    if np.sum(nelec)<=20 and num_orbitals<=20:
+        datadf = pd.DataFrame.from_dict({"HF":scf.e_tot,"SCI":dice_sci_e},orient='index').reset_index().rename(columns={"index":"Method",0:"Energy"})
+    else:     
+        datadf = pd.DataFrame.from_dict({"HF":scf.e_tot,'CASCI':cas_e,"SCI":dice_sci_e},orient='index').reset_index().rename(columns={"index":"Method",0:"Energy"})
+    
+    
     
     datadf["Name"] = name
     datadf['Basis Set'] = basis
