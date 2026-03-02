@@ -194,7 +194,8 @@ def run_dice_addon(structure,
     cas = pyscf.mcscf.CASCI(scf, num_orbitals, n_electrons)
     mo = cas.sort_mo(active_space, base=0)
     if np.sum(nelec)<=20 and num_orbitals<=20:
-        cas_e = cas.kernel(mo).e_tot  # run with the same reordered MOs
+        cas.kernel(mo)
+        cas_e = cas.e_tot  # run with the same reordered MOs
     else:     
         cas_e = None
 
