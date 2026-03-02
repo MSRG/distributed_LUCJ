@@ -1,0 +1,13 @@
+#!/bin/bash
+files=$(find . -type f -name "*py")
+topdir=$(pwd)
+
+for i in $files; do
+    dirpath=$(dirname "$i")
+   #cp "${topdir}/run.sh" "${dirpath}/run.sh"
+
+    cd "$dirpath" || { echo "Cannot cd to $dirpath"; continue; }
+    sbatch --export=ALL run.sh
+    cd "$topdir" || exit
+done
+
