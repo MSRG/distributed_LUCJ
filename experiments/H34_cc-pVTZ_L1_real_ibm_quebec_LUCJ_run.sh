@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --time=1-0:00:00
+#SBATCH --time=5-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="'LUCJ/cc-pVTZ/H34'"
 #SBATCH --nodes=1
