@@ -1,0 +1,17 @@
+\documentclass[preview,border=1mm]{standalone}
+\usepackage{amsmath,amssymb,mathtools,physics}
+\usepackage{tikz}
+\usepackage{quantikz}
+\begin{document}
+	\begin{quantikz}
+		\lstick{$0\alpha$} & \gate[4]{e^{K_{\alpha}}}\gategroup[4,steps=4,style={inner sep=6pt, dashed, fill=red!20}, background]{} & \gate[4]{e^{iJ_{\alpha\alpha}}} & \gate[9]{e^{iJ_{\alpha\beta}}} & \gate[4]{e^{-K_{\alpha}}} && \\
+		\lstick{$1\alpha$} & &&&& \ghost{a} & \\
+		\lstick{$2\alpha$} & &&&& \ghost{a} & \\
+		\lstick{$3\alpha$} & &&&& \ghost{a} & \\
+		\\
+		\lstick{$0\beta$} & \gate[4]{e^{K_{\beta}}}\gategroup[4,steps=4,style={inner sep=6pt, dashed, fill=blue!20}, background]{} & \gate[4]{e^{iJ_{\beta\beta}}} && \gate[4]{e^{-K_{\beta}}} & \ghost{a} & \\
+		\lstick{$1\beta$} & &&&& \ghost{a} & \\
+		\lstick{$2\beta$} & &&&& \ghost{a} & \\
+		\lstick{$3\beta$} & &&&& \ghost{a} &
+	\end{quantikz}
+\end{document}
