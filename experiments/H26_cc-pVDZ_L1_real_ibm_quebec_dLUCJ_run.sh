@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --time=7-0:00:00
+#SBATCH --time=1-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="'dLUCJ/cc-pVDZ/H26'"
-#SBATCH --nodes=1
+#SBATCH --nodes=4
 #SBATCH --ntasks=64
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=1500G
