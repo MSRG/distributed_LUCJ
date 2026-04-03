@@ -16,6 +16,8 @@ from qiskit import qpy
 from glob import glob
 from tqdm import tqdm
 from math import comb
+import socket
+
 
 
 # In[2]:
@@ -138,15 +140,15 @@ if os.path.exists(counts) is True:
 
 
 
-slurm_template = """\
+slurm_template_rorqual = """\
 #!/bin/bash
-#SBATCH --time=5-0:00:00
+#SBATCH --time=7-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="{job_id!r}"
 #SBATCH --nodes=1
 #SBATCH --ntasks=64
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=1500G
+#SBATCH --mem=1000G
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
 
@@ -159,6 +161,45 @@ module load symengine rust
 module load hdf5
 module load openblas
 source /lustre09/project/6004825/gjones/ENV/bin/activate
+export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
+
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export NUMEXPR_NUM_THREADS=$SLURM_CPUS_PER_TASK
+
+echo "Running in directory: $(pwd)"
+echo "Using input file: input.py"
+
+python {input_name}.py
+
+echo "File run complete for $NAME."
+"""
+
+
+
+slurm_template_nibi = """\
+#!/bin/bash
+#SBATCH --time=7-0:00:00
+#SBATCH --account=rrg-jacobsen-ab
+#SBATCH --job-name="{job_id!r}"
+#SBATCH --nodes=1
+#SBATCH --ntasks=64
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=1000G
+#SBATCH --error={input_name}.e%J
+#SBATCH --output={input_name}.o%J
+
+
+
+echo 'About to run python file'
+module load python/3.11.2
+module load StdEnv/2023
+module load openmpi
+module load symengine rust
+module load hdf5
+module load openblas
+source /home/gjones/dlucj/bin/activate
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
 
 export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
@@ -213,10 +254,10 @@ h2n_params[h2n_params['2n']>30]
 # In[ ]:
 
 
+hostname = socket.gethostname()
 
 
-
-# In[9]:
+# In[ ]:
 
 
 for _, row in h2n_params[h2n_params['2n']>=18].iterrows():
@@ -271,17 +312,23 @@ for _, row in h2n_params[h2n_params['2n']>=18].iterrows():
 
         # Write run.sh
         with open(f"{general_name}_run.sh", "w") as f:
-            f.write(slurm_template.format(
-                job_id=job_id,
-                input_name=f"{general_name}_post_process"
-            ))
-
-
+            if 'nibi' in hostname:
+                f.write(slurm_template_nibi.format(
+                    job_id=job_id,
+                    input_name=f"{general_name}_post_process"
+                ))
+            elif 'rorqual' in hostname:
+                f.write(slurm_template_rorqual.format(
+                    job_id=job_id,
+                    input_name=f"{general_name}_post_process"
+                ))
+            else:
+                print(f"Not implemented on {hostname}")
         # Make run.sh executable
         os.chmod(f"{general_name}_run.sh", 0o755)    
 
 
-# In[10]:
+# In[ ]:
 
 
 dodecacenedf = pd.read_csv("GMJ_dodecacene.csv")
@@ -292,13 +339,13 @@ subnacenes = nacenes[(nacenes['name'].isin(['dodecacene','undecacene']))&(nacene
 nacene_data = pd.concat([dodecacenedf[dodecacenedf['layers']==1],undecacenedf[undecacenedf['layers']==1]])
 
 
-# In[11]:
+# In[ ]:
 
 
 nacene_data
 
 
-# In[12]:
+# In[ ]:
 
 
 for _, row in subnacenes.iterrows():
