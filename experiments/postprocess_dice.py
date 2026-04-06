@@ -407,12 +407,18 @@ for _, row in subnacenes.iterrows():
 
         # Write run.sh
         with open(f"{general_name}_run.sh", "w") as f:
-            f.write(slurm_template.format(
-                job_id=job_id,
-                input_name=f"{general_name}_post_process"
-            ))
-
-
+            if 'nibi' in hostname:
+                f.write(slurm_template_nibi.format(
+                    job_id=job_id,
+                    input_name=f"{general_name}_post_process"
+                ))
+            elif 'rorqual' in hostname:
+                f.write(slurm_template_rorqual.format(
+                    job_id=job_id,
+                    input_name=f"{general_name}_post_process"
+                ))
+            else:
+                print(f"Not implemented on {hostname}")
         # Make run.sh executable
         os.chmod(f"{general_name}_run.sh", 0o755)    
 
