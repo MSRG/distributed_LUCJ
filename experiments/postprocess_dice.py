@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[1]:
+# In[ ]:
 
 
 import pandas as pd
@@ -20,7 +20,7 @@ import socket
 
 
 
-# In[2]:
+# In[ ]:
 
 
 h2n_params = pd.read_excel("h2n_parameters.xlsx",index_col=0)
@@ -29,25 +29,25 @@ hchaindf = pd.read_csv("GMJ_hchains.csv",index_col=0)
 h2n_params['2n'] = [int(os.path.basename(i).replace("H","").replace(".xyz","")) for i in h2n_params['structure']]
 
 
-# In[3]:
+# In[ ]:
 
 
 h2n_params
 
 
-# In[4]:
+# In[ ]:
 
 
-comb(20,20//2)**2
+updated_hchains = pd.read_excel("best_Hchains.xlsx",index_col=0).reset_index(drop=True)
 
 
-# In[5]:
+# In[ ]:
 
 
-f"{comb(20,10)**2:.2e}"
+updated_hchains.loc[updated_hchains['Deviation'].abs()>=1.6]
 
 
-# In[6]:
+# In[ ]:
 
 
 input_template = """\
@@ -193,7 +193,7 @@ slurm_template_nibi = """\
 
 
 echo 'About to run python file'
-module load python/3.11
+module load python/3.10
 
 module load StdEnv/2023
 module load openmpi
@@ -201,6 +201,7 @@ module load symengine rust
 module load hdf5
 module load openblas
 
+echo "TEMP DIR: $SLURM_TMPDIR"
 virtualenv --no-download $SLURM_TMPDIR/env
 source $SLURM_TMPDIR/env/bin/activate
 pip install --no-index --upgrade pip
@@ -209,7 +210,7 @@ pip install -e /home/gjones/projects/def-jacobsen/gjones/distributed_LUCJ/
 
 
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
-export LD_LIBRARY_PATH=$HOME/.local/lib:$LD_LIBRARY_PATH
+
 export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
@@ -224,13 +225,7 @@ echo "File run complete for $NAME."
 """
 
 
-# In[7]:
-
-
-h2n_params[h2n_params['2n']>30]
-
-
-# In[8]:
+# In[ ]:
 
 
 # rows = []
@@ -268,42 +263,48 @@ hostname = socket.gethostname()
 # In[ ]:
 
 
-for _, row in h2n_params[h2n_params['2n']>=18].iterrows():
+h2n_params
+
+
+# In[ ]:
+
+
+for _, row in updated_hchains[updated_hchains['Deviation'].abs() >= 1.6].iterrows():
     rowdict = row.to_dict()
-    structure = rowdict['structure']
-    basis = rowdict['basis']
-    sym = rowdict['sym']
-    spin_sq = rowdict['spin_sq']
-    charge = rowdict['charge']
-    n_froz = rowdict['n_froz']
-    active_space = rowdict['active_space']
+    name = rowdict['Name']
+    basis = rowdict['Basis Set']
+    distributed = bool(rowdict['Distributed'])
+    layers = int(rowdict['Layers'])
+    n2 = int(rowdict['2n'])
 
-    name = os.path.basename(structure).replace(".xyz","")
+    # Look up molecular parameters from h2n_params
+    params = h2n_params[(h2n_params['2n'] >= 18)&(h2n_params['basis']==basis)].copy()
 
-    for _, rowchain in tqdm(hchaindf[(hchaindf['molecule']==name)&(hchaindf['basis']==basis)&(hchaindf['layers']==1)].iterrows()):
-        rowchaindict = rowchain.to_dict()
-
-        name = rowchaindict['molecule']
-        layers = 1
-        distributed = bool(rowchaindict['distributed'])
+    try:
+        param_row = params[params['structure'].str.contains(name)].iloc[0]
+        structure = param_row['structure']
+        sym = param_row['sym']
+        spin_sq = param_row['spin_sq']
+        charge = param_row['charge']
+        n_froz = param_row['n_froz']
+        active_space = param_row['active_space']
 
         device = 'real'
         backend_name = 'ibm_quebec'
 
-        name_basis_path = os.path.join(name,basis)
-        name_basis_layer_path = os.path.join(name_basis_path,f"L{layers}")    
+        name_basis_path = os.path.join(name, basis)
+        name_basis_layer_path = os.path.join(name_basis_path, f"L{layers}")
+
         if distributed:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ"
-            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_5000spb_10maxiter_5batches.txt")
-            job_id=f"dLUCJ/{basis}/{name}"
+            save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_5000spb_10maxiter_5batches.txt")
+            job_id = f"dLUCJ/{basis}/{name}"
         else:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ"
-            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_5000spb_10maxiter_5batches.txt")
-            job_id=f"LUCJ/{basis}/{name}"
+            save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_5000spb_10maxiter_5batches.txt")
+            job_id = f"LUCJ/{basis}/{name}"
 
-        energy_path = os.path.join(name_basis_layer_path,general_name+"_energy.txt")
-
-        # if not os.path.exists(energy_path):
+        energy_path = os.path.join(name_basis_layer_path, general_name + "_energy.txt")
 
         with open(f"{general_name}_post_process.py", "w") as f:
             f.write(input_template.format(
@@ -318,7 +319,6 @@ for _, row in h2n_params[h2n_params['2n']>=18].iterrows():
                 layers=layers
             ))
 
-        # Write run.sh
         with open(f"{general_name}_run.sh", "w") as f:
             if 'nibi' in hostname:
                 f.write(slurm_template_nibi.format(
@@ -332,8 +332,10 @@ for _, row in h2n_params[h2n_params['2n']>=18].iterrows():
                 ))
             else:
                 print(f"Not implemented on {hostname}")
-        # Make run.sh executable
-        os.chmod(f"{general_name}_run.sh", 0o755)    
+
+        os.chmod(f"{general_name}_run.sh", 0o755)
+    except IndexError as e:
+        print(f"{name}")
 
 
 # In[ ]:
