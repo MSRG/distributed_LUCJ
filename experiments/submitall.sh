@@ -1,0 +1,15 @@
+#!/bin/bash
+sbatch H18_STO-3G_L1_real_ibm_quebec_dLUCJ_run.sh
+sbatch H18_STO-3G_L1_real_ibm_quebec_LUCJ_run.sh
+sbatch H26_cc-pVDZ_L1_real_ibm_quebec_dLUCJ_run.sh
+sbatch H26_cc-pVDZ_L1_real_ibm_quebec_LUCJ_run.sh
+sbatch H26_cc-pVTZ_L1_real_ibm_quebec_dLUCJ_run.sh
+sbatch H26_cc-pVTZ_L1_real_ibm_quebec_LUCJ_run.sh
+sbatch H26_STO-3G_L1_real_ibm_quebec_dLUCJ_run.sh
+sbatch H26_STO-3G_L1_real_ibm_quebec_LUCJ_run.sh
+sbatch H34_cc-pVDZ_L1_real_ibm_quebec_dLUCJ_run.sh
+sbatch H34_cc-pVDZ_L1_real_ibm_quebec_LUCJ_run.sh
+sbatch H34_cc-pVTZ_L1_real_ibm_quebec_dLUCJ_run.sh
+sbatch H34_cc-pVTZ_L1_real_ibm_quebec_LUCJ_run.sh
+sbatch H34_STO-3G_L1_real_ibm_quebec_dLUCJ_run.sh
+sbatch H34_STO-3G_L1_real_ibm_quebec_LUCJ_run.sh
