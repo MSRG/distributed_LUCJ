@@ -193,7 +193,7 @@ slurm_template_nibi = """\
 
 
 echo 'About to run python file'
-module load python/3.11.2
+module load python/3.11
 
 module load StdEnv/2023
 module load openmpi
@@ -209,7 +209,7 @@ pip install -e /home/gjones/projects/def-jacobsen/gjones/distributed_LUCJ/
 
 
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
-
+export LD_LIBRARY_PATH=$HOME/.local/lib:$LD_LIBRARY_PATH
 export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
