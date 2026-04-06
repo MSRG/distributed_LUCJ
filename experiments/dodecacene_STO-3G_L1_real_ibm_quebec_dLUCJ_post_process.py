@@ -84,3 +84,5 @@ if os.path.exists(counts) is True:
     with open(save_energy, 'w') as f:
         for i in name, basis, distributed, layers,subspace_dimension, finalE:
             f.writelines(f"{i}\n")
+else:
+    print("No counts!")
