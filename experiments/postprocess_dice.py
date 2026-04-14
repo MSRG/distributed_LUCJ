@@ -180,13 +180,13 @@ echo "File run complete for $NAME."
 
 slurm_template_nibi = """\
 #!/bin/bash
-#SBATCH --time=7-0:00:00
+#SBATCH --time=1-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="{job_id!r}"
 #SBATCH --nodes=1
-#SBATCH --ntasks=64
+#SBATCH --ntasks=96
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=500G
+#SBATCH --mem=2000G
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
 
@@ -206,7 +206,7 @@ virtualenv --no-download $SLURM_TMPDIR/env
 source $SLURM_TMPDIR/env/bin/activate
 pip install --no-index --upgrade pip
 pip install -e /home/gjones/projects/def-jacobsen/gjones/qiskit-addon-dice-solver/
-pip install -e /home/gjones/projects/def-jacobsen/gjones/distributed_LUCJ/
+pip install -e /scratch/gjones/distributed_LUCJ/
 
 
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
