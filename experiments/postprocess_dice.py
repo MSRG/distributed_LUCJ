@@ -184,9 +184,8 @@ slurm_template_nibi = """\
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="{job_id!r}"
 #SBATCH --nodes=1
-#SBATCH --ntasks=96
-#SBATCH --cpus-per-task=1
-#SBATCH --mem=2000G
+#SBATCH --ntasks=192
+#SBATCH --mem=0
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
 
