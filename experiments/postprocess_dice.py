@@ -183,40 +183,47 @@ slurm_template_nibi = """\
 #SBATCH --time=1-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="{job_id!r}"
-#SBATCH --nodes=1
-#SBATCH --ntasks=192
+#SBATCH --nodes=2
+#SBATCH --ntasks=96
+#SBATCH --ntasks-per-node=48
+#SBATCH --cpus-per-task=2
 #SBATCH --mem=0
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
-
-
-
-echo 'About to run python file'
-module load python/3.10
-
+set -euo pipefail
+ 
+echo "Job ${SLURM_JOB_ID} starting on $(hostname) at $(date)"
+echo "Nodes: ${SLURM_JOB_NUM_NODES}  Tasks: ${SLURM_NTASKS}  CPUs/task: ${SLURM_CPUS_PER_TASK}"
+ 
+module purge
 module load StdEnv/2023
+module load python/3.10
 module load openmpi
 module load symengine rust
 module load hdf5
 module load openblas
-
+ 
 echo "TEMP DIR: $SLURM_TMPDIR"
 virtualenv --no-download $SLURM_TMPDIR/env
 source $SLURM_TMPDIR/env/bin/activate
 pip install --no-index --upgrade pip
 pip install -e /home/gjones/projects/def-jacobsen/gjones/qiskit-addon-dice-solver/
 pip install -e /scratch/gjones/distributed_LUCJ/
-
-
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
-
-export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
-export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
-export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
-export NUMEXPR_NUM_THREADS=$SLURM_CPUS_PER_TASK
-
-echo "Running in directory: $(pwd)"
-echo "Using input file: input.py"
+ 
+# Threading: give each MPI rank 2 OMP threads for BLAS (two-body contractions).
+# Hard-cap everything else at the same value so no library spawns hidden pools.
+# cpus-per-task=2 above tells SLURM to reserve 2 physical cores per rank,
+# so these threads have cores to land on.
+export OMP_NUM_THREADS=2
+export OPENBLAS_NUM_THREADS=2
+export MKL_NUM_THREADS=2
+export NUMEXPR_NUM_THREADS=2
+export OMP_PLACES=cores
+export OMP_PROC_BIND=close      # keep OMP threads on cores near their rank
+ 
+# Prevent OpenMPI from oversubscribing beyond the SLURM-allocated slots
+export OMPI_MCA_rmaps_base_oversubscribe=0
 
 python {input_name}.py
 
