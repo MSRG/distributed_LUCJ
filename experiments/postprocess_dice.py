@@ -185,7 +185,7 @@ slurm_template_nibi = """\
 #SBATCH --job-name="{job_id!r}"
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=32
-#SBATCH --mem-per-cpu=2000M
+#SBATCH --mem-per-cpu=5GB
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
 
@@ -205,7 +205,7 @@ virtualenv --no-download $SLURM_TMPDIR/env
 source $SLURM_TMPDIR/env/bin/activate
 pip install --no-index --upgrade pip
 pip install -e /home/gjones/projects/def-jacobsen/gjones/qiskit-addon-dice-solver/
-pip install -e /home/gjones/projects/def-jacobsen/gjones/distributed_LUCJ/
+pip install -e /home/gjones/scratch/distributed_LUCJ/
 
 
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
