@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[ ]:
+# In[1]:
 
 
 import pandas as pd
@@ -20,7 +20,7 @@ import socket
 
 
 
-# In[ ]:
+# In[2]:
 
 
 h2n_params = pd.read_excel("h2n_parameters.xlsx",index_col=0)
@@ -29,25 +29,25 @@ hchaindf = pd.read_csv("GMJ_hchains.csv",index_col=0)
 h2n_params['2n'] = [int(os.path.basename(i).replace("H","").replace(".xyz","")) for i in h2n_params['structure']]
 
 
-# In[ ]:
+# In[3]:
 
 
 h2n_params
 
 
-# In[ ]:
+# In[4]:
 
 
 updated_hchains = pd.read_excel("best_Hchains.xlsx",index_col=0).reset_index(drop=True)
 
 
-# In[ ]:
+# In[5]:
 
 
 updated_hchains.loc[updated_hchains['Deviation'].abs()>=1.6]
 
 
-# In[ ]:
+# In[6]:
 
 
 input_template = """\
@@ -93,14 +93,14 @@ if distributed:
     pattern = 'alltoall'
     counts = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_counts.npz")
     FCIDUMP = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_energy_5000spb_10maxiter_5batches.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_SCI_5000spb_10maxiter_5batches")
+    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_energy_2000spb_10maxiter_5batches.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_SCI_2000spb_10maxiter_5batches")
 else:
     pattern = 'heavyhex'
     counts = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_counts.npz")
     FCIDUMP = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_energy_5000spb_10maxiter_5batches.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_SCI_5000spb_10maxiter_5batches")
+    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_energy_2000spb_10maxiter_5batches.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_SCI_2000spb_10maxiter_5batches")
 
 initlucj = LUCJ(structure, 
                 basis,
@@ -120,7 +120,7 @@ initlucj = LUCJ(structure,
                 instance="crn:v1:bluemix:public:quantum-computing:us-east:a/d2c50f33c43a44abb94280706332351d:dfaa8f95-7d7a-4bd4-b0e8-522617538979::",
                 distributed=distributed, 
                 backend_name='ibm_quebec', 
-                samples_per_batch=5000,
+                samples_per_batch=2000,
                 max_iterations=10,
                 num_batches=5,
                 max_cycle=200,
@@ -180,50 +180,43 @@ echo "File run complete for $NAME."
 
 slurm_template_nibi = """\
 #!/bin/bash
-#SBATCH --time=1-0:00:00
+#SBATCH --time=0-16:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="{job_id!r}"
-#SBATCH --nodes=2
-#SBATCH --ntasks=96
-#SBATCH --ntasks-per-node=48
-#SBATCH --cpus-per-task=2
-#SBATCH --mem=0
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=32
+#SBATCH --mem-per-cpu=2000M
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
-set -euo pipefail
- 
-echo "Job ${SLURM_JOB_ID} starting on $(hostname) at $(date)"
-echo "Nodes: ${SLURM_JOB_NUM_NODES}  Tasks: ${SLURM_NTASKS}  CPUs/task: ${SLURM_CPUS_PER_TASK}"
- 
-module purge
-module load StdEnv/2023
+
+
+
+echo 'About to run python file'
 module load python/3.10
+
+module load StdEnv/2023
 module load openmpi
 module load symengine rust
 module load hdf5
 module load openblas
- 
+
 echo "TEMP DIR: $SLURM_TMPDIR"
 virtualenv --no-download $SLURM_TMPDIR/env
 source $SLURM_TMPDIR/env/bin/activate
 pip install --no-index --upgrade pip
 pip install -e /home/gjones/projects/def-jacobsen/gjones/qiskit-addon-dice-solver/
-pip install -e /scratch/gjones/distributed_LUCJ/
+pip install -e /home/gjones/projects/def-jacobsen/gjones/distributed_LUCJ/
+
+
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
- 
-# Threading: give each MPI rank 2 OMP threads for BLAS (two-body contractions).
-# Hard-cap everything else at the same value so no library spawns hidden pools.
-# cpus-per-task=2 above tells SLURM to reserve 2 physical cores per rank,
-# so these threads have cores to land on.
-export OMP_NUM_THREADS=2
-export OPENBLAS_NUM_THREADS=2
-export MKL_NUM_THREADS=2
-export NUMEXPR_NUM_THREADS=2
-export OMP_PLACES=cores
-export OMP_PROC_BIND=close      # keep OMP threads on cores near their rank
- 
-# Prevent OpenMPI from oversubscribing beyond the SLURM-allocated slots
-export OMPI_MCA_rmaps_base_oversubscribe=0
+
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export NUMEXPR_NUM_THREADS=$SLURM_CPUS_PER_TASK
+
+echo "Running in directory: $(pwd)"
+echo "Using input file: input.py"
 
 python {input_name}.py
 
@@ -231,7 +224,7 @@ echo "File run complete for $NAME."
 """
 
 
-# In[ ]:
+# In[7]:
 
 
 # rows = []
@@ -260,19 +253,20 @@ echo "File run complete for $NAME."
 # pd.concat([hchaindf,updated]).reset_index(drop=True).to_csv("GMJ_hchains.csv")
 
 
-# In[ ]:
+# In[8]:
 
 
-hostname = socket.gethostname()
+# hostname = socket.gethostname()
+hostname = 'nibi'
 
 
-# In[ ]:
+# In[9]:
 
 
 h2n_params
 
 
-# In[ ]:
+# In[10]:
 
 
 for _, row in updated_hchains[updated_hchains['Deviation'].abs() >= 1.6].iterrows():
@@ -303,11 +297,11 @@ for _, row in updated_hchains[updated_hchains['Deviation'].abs() >= 1.6].iterrow
 
         if distributed:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ"
-            save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_5000spb_10maxiter_5batches.txt")
+            save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_2000spb_10maxiter_5batches.txt")
             job_id = f"dLUCJ/{basis}/{name}"
         else:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ"
-            save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_5000spb_10maxiter_5batches.txt")
+            save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_2000spb_10maxiter_5batches.txt")
             job_id = f"LUCJ/{basis}/{name}"
 
         energy_path = os.path.join(name_basis_layer_path, general_name + "_energy.txt")
@@ -344,7 +338,7 @@ for _, row in updated_hchains[updated_hchains['Deviation'].abs() >= 1.6].iterrow
         print(f"{name}")
 
 
-# In[ ]:
+# In[11]:
 
 
 dodecacenedf = pd.read_csv("GMJ_dodecacene.csv")
@@ -355,13 +349,13 @@ subnacenes = nacenes[(nacenes['name'].isin(['dodecacene','undecacene']))&(nacene
 nacene_data = pd.concat([dodecacenedf[dodecacenedf['layers']==1],undecacenedf[undecacenedf['layers']==1]])
 
 
-# In[ ]:
+# In[12]:
 
 
 nacene_data
 
 
-# In[ ]:
+# In[13]:
 
 
 for _, row in subnacenes.iterrows():
@@ -390,11 +384,11 @@ for _, row in subnacenes.iterrows():
         name_basis_layer_path = os.path.join(name_basis_path,f"L{layers}")    
         if distributed:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ"
-            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_5000spb_10maxiter_5batches.txt")
+            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_2000spb_10maxiter_5batches.txt")
             job_id=f"dLUCJ/{basis}/{name}"
         else:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ"
-            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_5000spb_10maxiter_5batches.txt")
+            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_2000spb_10maxiter_5batches.txt")
             job_id=f"LUCJ/{basis}/{name}"
 
         energy_path = os.path.join(name_basis_layer_path,general_name+"_energy.txt")
