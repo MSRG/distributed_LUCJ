@@ -1,6 +1,6 @@
 #!/bin/bash
 module load StdEnv/2023
-module load python/3.11.5
+module load python/3.10
 module load openmpi
 module load symengine rust
 module load hdf5
