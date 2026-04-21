@@ -93,14 +93,14 @@ if distributed:
     pattern = 'alltoall'
     counts = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_counts.npz")
     FCIDUMP = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_energy_2000spb_10maxiter_5batches.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_SCI_2000spb_10maxiter_5batches")
+    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_energy_5000spb_15maxiter_5batches.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_SCI_5000spb_15maxiter_5batches")
 else:
     pattern = 'heavyhex'
     counts = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_counts.npz")
     FCIDUMP = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_energy_2000spb_10maxiter_5batches.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_SCI_2000spb_10maxiter_5batches")
+    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_energy_5000spb_15maxiter_5batches.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_SCI_5000spb_15maxiter_5batches")
 
 initlucj = LUCJ(structure, 
                 basis,
@@ -120,8 +120,8 @@ initlucj = LUCJ(structure,
                 instance="***REMOVED-INSTANCE***",
                 distributed=distributed, 
                 backend_name='ibm_quebec', 
-                samples_per_batch=2000,
-                max_iterations=10,
+                samples_per_batch=5000,
+                max_iterations=15,
                 num_batches=5,
                 max_cycle=200,
                 save_molden=False,
@@ -147,8 +147,7 @@ slurm_template_rorqual = """\
 #SBATCH --job-name="{job_id!r}"
 #SBATCH --nodes=1
 #SBATCH --ntasks=64
-#SBATCH --cpus-per-task=1
-#SBATCH --mem=1000G
+#SBATCH --mem-per-cpu=5GB
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
 
@@ -180,7 +179,7 @@ echo "File run complete for $NAME."
 
 slurm_template_nibi = """\
 #!/bin/bash
-#SBATCH --time=0-16:00:00
+#SBATCH --time=7-00:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="{job_id!r}"
 #SBATCH --nodes=1
@@ -297,11 +296,11 @@ for _, row in updated_hchains[updated_hchains['Deviation'].abs() >= 1.6].iterrow
 
         if distributed:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ"
-            save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_2000spb_10maxiter_5batches.txt")
+            save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_5000spb_15maxiter_5batches.txt")
             job_id = f"dLUCJ/{basis}/{name}"
         else:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ"
-            save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_2000spb_10maxiter_5batches.txt")
+            save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_5000spb_15maxiter_5batches.txt")
             job_id = f"LUCJ/{basis}/{name}"
 
         energy_path = os.path.join(name_basis_layer_path, general_name + "_energy.txt")
@@ -384,11 +383,11 @@ for _, row in subnacenes.iterrows():
         name_basis_layer_path = os.path.join(name_basis_path,f"L{layers}")    
         if distributed:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ"
-            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_2000spb_10maxiter_5batches.txt")
+            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_5000spb_15maxiter_5batches.txt")
             job_id=f"dLUCJ/{basis}/{name}"
         else:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ"
-            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_2000spb_10maxiter_5batches.txt")
+            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_5000spb_15maxiter_5batches.txt")
             job_id=f"LUCJ/{basis}/{name}"
 
         energy_path = os.path.join(name_basis_layer_path,general_name+"_energy.txt")
