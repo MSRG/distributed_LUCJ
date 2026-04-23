@@ -818,8 +818,48 @@ class LUCJ:
         # Set this so we can postprocess after a run 
         self.bitstring_matrix_full = bitstring_matrix_full
 
+        
+    def PostprocessFulqrum(self):
+        """
+        Use Fulqrum
+        """
+        from dlucj.fulqum_sqd import diagonalize_fermionic_hamiltonian
+        if self.bitarraypath is not None:
+            counts = np.load(self.bitarraypath,allow_pickle=True)
+            self.bitstring_matrix_full = counts['bitstring_matrix_full']
+            self.probs_arr_full = counts['probs_arr_full']
+            
+        occ_a = np.zeros(self.num_orbitals,dtype=int)
+        occ_a[-self.num_elec_a:] = np.ones(self.num_elec_a,dtype=int)
+        occ_b = np.zeros(self.num_orbitals,dtype=int)
+        occ_b[-self.num_elec_b:] = np.ones(self.num_elec_b,dtype=int)     
+        current_occupancies = [occ_a,occ_b]
+        
+        # Some probabilities equal to zero somehow?
+        probs_arr_full = self.probs_arr_full
+        bitstring_matrix_full = self.bitstring_matrix_full
+        
+        probs_arr_full = np.clip(probs_arr_full, 0, None)
+        probs_arr_full = probs_arr_full / probs_arr_full.sum()
+        bitstring_matrix_full = [''.join(row.astype(int).astype(str)) for row in bitstring_matrix_full]
+        
+        total_energy, subspace_dimension = diagonalize_fermionic_hamiltonian(
+            self.nuclear_repulsion_energy,
+            self.hcore,
+            self.eri,
+            bitstring_matrix_full, 
+            probs_arr_full,
+            current_occupancies=current_occupancies,
+            samples_per_batch=self.samples_per_batch,
+            norb=self.num_orbitals,
+            nelec=(self.num_elec_a,self.num_elec_b),
+            num_batches=self.num_batches,
+            max_iterations=self.max_iterations,
+            carryover_threshold=self.carryover_threshold
+        )        
 
-
+        self.total_energy, self.subspace_dimension = total_energy, subspace_dimension
+            
     def Postprocess(self):
         """
         
@@ -831,8 +871,7 @@ class LUCJ:
             
             
         self.bit_array = BitArray.from_bool_array(self.bitstring_matrix_full)
-        
-        
+    
         
         if self.spin_sq == 0:
             self.symmetrize_spin = True
@@ -856,6 +895,7 @@ class LUCJ:
             print("Using DICE")
             from qiskit_addon_dice_solver import solve_sci_batch
             sci_solver = partial(solve_sci_batch, spin_sq=total_spin, mpirun_options= ["-quiet", "-np", f"{self.n_jobs}"],temp_dir=self.temp_dir,clean_temp_dir=self.clean_temp_dir)
+            print(f"Running in {self.temp_dir}")
         # List to capture intermediate results
         result_history = []
         
@@ -920,7 +960,9 @@ class LUCJ:
                  runjobs=False, 
                  postprocess=False,
                  bitarraypath=None,
-                 fcidump_file=None):
+                 fcidump_file=None,
+                 usefulqrum=False
+                ):
         """
         Run the algorithm 
         
@@ -940,6 +982,9 @@ class LUCJ:
             
         fcidump_file: str (default = None)
             FCIDUMP file
+
+        usefulqrum: bool (default = False)
+            Use Fulqrum instead of normal PySCF/DICE solvers
         
         """
         # Initiali parameters
@@ -947,6 +992,7 @@ class LUCJ:
         self.postprocess=postprocess
         self.bitarraypath=bitarraypath
         self.fcidump_file=fcidump_file
+        self.usefulqrum=usefulqrum
         
             
         # Initialize PySCF 
@@ -965,8 +1011,12 @@ class LUCJ:
         
         # Postprocess only if postprocess=True
         if self.postprocess and (self.bitarraypath is not None or self.runjobs):
-            self.Postprocess()
-            return self.result_history, self.general_name
+            if self.usefulqrum:
+                self.PostprocessFulqrum()
+                return self.total_energy, self.subspace_dimension
+            else:
+                self.Postprocess()
+                return self.result_history, self.general_name
 
         else:
             return self.general_name
