@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[ ]:
+# In[1]:
 
 
 import pandas as pd
@@ -20,7 +20,7 @@ import socket
 
 
 
-# In[ ]:
+# In[2]:
 
 
 h2n_params = pd.read_excel("h2n_parameters.xlsx",index_col=0)
@@ -29,19 +29,19 @@ hchaindf = pd.read_csv("GMJ_hchains.csv",index_col=0)
 h2n_params['2n'] = [int(os.path.basename(i).replace("H","").replace(".xyz","")) for i in h2n_params['structure']]
 
 
-# In[ ]:
+# In[3]:
 
 
 h2n_params
 
 
-# In[ ]:
+# In[4]:
 
 
 updated_hchains = pd.read_excel("best_Hchains.xlsx",index_col=0).reset_index(drop=True)
 
 
-# In[ ]:
+# In[5]:
 
 
 updated_hchains.loc[updated_hchains['Deviation'].abs()>=1.6]
@@ -137,22 +137,22 @@ if os.path.exists(counts) is True:
 
 
 
+
 slurm_template_nibi = """\
 #!/bin/bash
 #SBATCH --time=0-16:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="{job_id!r}"
-#SBATCH --nodes=1
-#SBATCH --ntasks-per-node=32
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=32
 #SBATCH --mem-per-cpu=5GB
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
 
-
+set -e
 
 echo 'About to run python file'
 module load python/3.10
-
 module load StdEnv/2023
 module load openmpi
 module load symengine rust
@@ -163,22 +163,18 @@ echo "TEMP DIR: $SLURM_TMPDIR"
 virtualenv --no-download $SLURM_TMPDIR/env
 source $SLURM_TMPDIR/env/bin/activate
 pip install --no-index --upgrade pip
-pip install -e /home/gjones/projects/def-jacobsen/gjones/fulqrum
+pip install /scratch/gjones/wheels/fulqrum*.whl
 pip install -e /home/gjones/scratch/distributed_LUCJ/
 pip install openfermion
 
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
-
 export OMP_NUM_THREADS=32
 export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export NUMEXPR_NUM_THREADS=$SLURM_CPUS_PER_TASK
 
 echo "Running in directory: $(pwd)"
-echo "Using input file: input.py"
-
 python {input_name}.py
-
 echo "File run complete for $NAME."
 """
 
