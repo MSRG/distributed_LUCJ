@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[1]:
+# In[ ]:
 
 
 import pandas as pd
@@ -20,7 +20,7 @@ import socket
 
 
 
-# In[2]:
+# In[ ]:
 
 
 h2n_params = pd.read_excel("h2n_parameters.xlsx",index_col=0)
@@ -29,19 +29,19 @@ hchaindf = pd.read_csv("GMJ_hchains.csv",index_col=0)
 h2n_params['2n'] = [int(os.path.basename(i).replace("H","").replace(".xyz","")) for i in h2n_params['structure']]
 
 
-# In[3]:
+# In[ ]:
 
 
 h2n_params
 
 
-# In[4]:
+# In[ ]:
 
 
 updated_hchains = pd.read_excel("best_Hchains.xlsx",index_col=0).reset_index(drop=True)
 
 
-# In[5]:
+# In[ ]:
 
 
 updated_hchains.loc[updated_hchains['Deviation'].abs()>=1.6]
@@ -93,14 +93,14 @@ if distributed:
     pattern = 'alltoall'
     counts = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_counts.npz")
     FCIDUMP = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_energy_2000spb_10maxiter_5batches.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_SCI_2000spb_10maxiter_5batches")
+    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_energy_5000spb_10maxiter_5batches.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_SCI_5000spb_10maxiter_5batches")
 else:
     pattern = 'heavyhex'
     counts = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_counts.npz")
     FCIDUMP = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_energy_2000spb_10maxiter_5batches.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_SCI_2000spb_10maxiter_5batches")
+    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_energy_5000spb_10maxiter_5batches.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_SCI_5000spb_10maxiter_5batches")
 
 initlucj = LUCJ(structure, 
                 basis,
@@ -120,7 +120,7 @@ initlucj = LUCJ(structure,
                 instance="***REMOVED-INSTANCE***",
                 distributed=distributed, 
                 backend_name='ibm_quebec', 
-                samples_per_batch=2000,
+                samples_per_batch=5000,
                 max_iterations=10,
                 num_batches=5,
                 max_cycle=200,
@@ -140,7 +140,7 @@ if os.path.exists(counts) is True:
 
 slurm_template_nibi = """\
 #!/bin/bash
-#SBATCH --time=0-16:00:00
+#SBATCH --time=2-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="{job_id!r}"
 #SBATCH --ntasks-per-node=1
@@ -218,12 +218,6 @@ hostname = 'nibi'
 # In[ ]:
 
 
-h2n_params
-
-
-# In[ ]:
-
-
 for _, row in updated_hchains[updated_hchains['Deviation'].abs() >= 1.6].iterrows():
     rowdict = row.to_dict()
     name = rowdict['Name']
@@ -233,7 +227,7 @@ for _, row in updated_hchains[updated_hchains['Deviation'].abs() >= 1.6].iterrow
     n2 = int(rowdict['2n'])
 
     # Look up molecular parameters from h2n_params
-    params = h2n_params[(h2n_params['2n'] >= 18)&(h2n_params['basis']==basis)].copy()
+    params = h2n_params[(h2n_params['basis']==basis)].copy()
 
     try:
         param_row = params[params['structure'].str.contains(name)].iloc[0]
@@ -252,11 +246,11 @@ for _, row in updated_hchains[updated_hchains['Deviation'].abs() >= 1.6].iterrow
 
         if distributed:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ"
-            save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_2000spb_10maxiter_5batches.txt")
+            save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_5000spb_10maxiter_5batches.txt")
             job_id = f"dLUCJ/{basis}/{name}"
         else:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ"
-            save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_2000spb_10maxiter_5batches.txt")
+            save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_5000spb_10maxiter_5batches.txt")
             job_id = f"LUCJ/{basis}/{name}"
 
         energy_path = os.path.join(name_basis_layer_path, general_name + "_energy.txt")
@@ -300,12 +294,6 @@ nacene_data = pd.concat([dodecacenedf[dodecacenedf['layers']==1],undecacenedf[un
 # In[ ]:
 
 
-nacene_data
-
-
-# In[ ]:
-
-
 for _, row in subnacenes.iterrows():
     rowdict = row.to_dict()
     structure = rowdict['structure']
@@ -332,11 +320,11 @@ for _, row in subnacenes.iterrows():
         name_basis_layer_path = os.path.join(name_basis_path,f"L{layers}")    
         if distributed:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ"
-            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_2000spb_10maxiter_5batches.txt")
+            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_5000spb_10maxiter_5batches.txt")
             job_id=f"dLUCJ/{basis}/{name}"
         else:
             general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ"
-            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_2000spb_10maxiter_5batches.txt")
+            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_5000spb_10maxiter_5batches.txt")
             job_id=f"LUCJ/{basis}/{name}"
 
         energy_path = os.path.join(name_basis_layer_path,general_name+"_energy.txt")
