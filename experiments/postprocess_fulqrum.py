@@ -93,14 +93,14 @@ if distributed:
     pattern = 'alltoall'
     counts = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_counts.npz")
     FCIDUMP = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_energy_5000spb_10maxiter_5batches.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_SCI_5000spb_10maxiter_5batches")
+    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
 else:
     pattern = 'heavyhex'
     counts = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_counts.npz")
     FCIDUMP = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_energy_5000spb_10maxiter_5batches.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_SCI_5000spb_10maxiter_5batches")
+    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
 
 initlucj = LUCJ(structure, 
                 basis,
@@ -120,9 +120,9 @@ initlucj = LUCJ(structure,
                 instance="crn:v1:bluemix:public:quantum-computing:us-east:a/d2c50f33c43a44abb94280706332351d:dfaa8f95-7d7a-4bd4-b0e8-522617538979::",
                 distributed=distributed, 
                 backend_name='ibm_quebec', 
-                samples_per_batch=5000,
-                max_iterations=10,
-                num_batches=5,
+                samples_per_batch={samples_per_batch},
+                max_iterations={max_iterations},
+                num_batches={num_batches},
                 max_cycle=200,
                 save_molden=False,
                 n_jobs=n_jobs,
@@ -140,11 +140,11 @@ if os.path.exists(counts) is True:
 
 slurm_template_nibi = """\
 #!/bin/bash
-#SBATCH --time=2-0:00:00
+#SBATCH --time=5-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --job-name="{job_id!r}"
 #SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=32
+#SBATCH --cpus-per-task={n_jobs}
 #SBATCH --mem-per-cpu=5GB
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
@@ -168,7 +168,7 @@ pip install -e /home/gjones/scratch/distributed_LUCJ/
 pip install openfermion
 
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
-export OMP_NUM_THREADS=32
+export OMP_NUM_THREADS={n_jobs}
 export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export NUMEXPR_NUM_THREADS=$SLURM_CPUS_PER_TASK
@@ -218,7 +218,16 @@ hostname = 'nibi'
 # In[ ]:
 
 
-for _, row in updated_hchains[updated_hchains['Deviation'].abs() >= 1.6].iterrows():
+samples_per_batch = [1000,2000,5000,20000]
+max_iterations = [5,10,15]
+num_batches = 5
+
+
+# In[ ]:
+
+
+# for _, row in updated_hchains[updated_hchains['Deviation'].abs() >= 1.6].iterrows():
+for _, row in updated_hchains.iterrows():
     rowdict = row.to_dict()
     name = rowdict['Name']
     basis = rowdict['Basis Set']
@@ -226,58 +235,71 @@ for _, row in updated_hchains[updated_hchains['Deviation'].abs() >= 1.6].iterrow
     layers = int(rowdict['Layers'])
     n2 = int(rowdict['2n'])
 
+    name_basis_path = os.path.join(name, basis)
+    name_basis_layer_path = os.path.join(name_basis_path, f"L{layers}")
+
     # Look up molecular parameters from h2n_params
     params = h2n_params[(h2n_params['basis']==basis)].copy()
+    for spb in samples_per_batch:
+        for maxiter in max_iterations:
 
-    try:
-        param_row = params[params['structure'].str.contains(name)].iloc[0]
-        structure = param_row['structure']
-        sym = param_row['sym']
-        spin_sq = param_row['spin_sq']
-        charge = param_row['charge']
-        n_froz = param_row['n_froz']
-        active_space = param_row['active_space']
+            try:
+                param_row = params[params['structure'].str.contains(name)].iloc[0]
+                structure = param_row['structure']
+                sym = param_row['sym']
+                spin_sq = param_row['spin_sq']
+                charge = param_row['charge']
+                n_froz = param_row['n_froz']
+                active_space = param_row['active_space']
 
-        device = 'real'
-        backend_name = 'ibm_quebec'
-
-        name_basis_path = os.path.join(name, basis)
-        name_basis_layer_path = os.path.join(name_basis_path, f"L{layers}")
-
-        if distributed:
-            general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ"
-            save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_5000spb_10maxiter_5batches.txt")
-            job_id = f"dLUCJ/{basis}/{name}"
-        else:
-            general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ"
-            save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_5000spb_10maxiter_5batches.txt")
-            job_id = f"LUCJ/{basis}/{name}"
-
-        energy_path = os.path.join(name_basis_layer_path, general_name + "_energy.txt")
-
-        with open(f"{general_name}_post_process.py", "w") as f:
-            f.write(input_template.format(
-                structure=structure,
-                basis=basis,
-                active_space=active_space,
-                sym=sym,
-                spin_sq=spin_sq,
-                charge=charge,
-                n_froz=n_froz,
-                distributed=distributed,
-                layers=layers
-            ))
-
-        with open(f"{general_name}_run.sh", "w") as f:
-            f.write(slurm_template_nibi.format(
-                job_id=job_id,
-                input_name=f"{general_name}_post_process"
-            ))
+                device = 'real'
+                backend_name = 'ibm_quebec'
 
 
-        os.chmod(f"{general_name}_run.sh", 0o755)
-    except IndexError as e:
-        print(f"{name}")
+                if distributed:
+                    general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ_{spb}spb_{maxiter}maxiter_{num_batches}batches"
+                    save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_{spb}spb_{maxiter}maxiter_{num_batches}batches.txt")
+                    job_id = general_name
+                else:
+                    general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ_{spb}spb_{maxiter}maxiter_{num_batches}batches"
+                    save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_{spb}spb_{maxiter}maxiter_{num_batches}batches.txt")
+                    job_id = general_name
+
+                energy_path = os.path.join(name_basis_layer_path, general_name + "_energy.txt")
+
+                with open(f"{general_name}_post_process.py", "w") as f:
+                    f.write(input_template.format(
+                        structure=structure,
+                        basis=basis,
+                        active_space=active_space,
+                        sym=sym,
+                        spin_sq=spin_sq,
+                        charge=charge,
+                        n_froz=n_froz,
+                        distributed=distributed,
+                        layers=layers,
+                        samples_per_batch=spb,
+                        max_iterations=maxiter,
+                        num_batches=num_batches,
+                    ))
+
+                with open(f"{general_name}_run.sh", "w") as f:
+                    f.write(slurm_template_nibi.format(
+                        job_id=job_id,
+                        input_name=f"{general_name}_post_process",
+                        n_jobs=64
+                    ))
+
+
+                os.chmod(f"{general_name}_run.sh", 0o755)
+            except IndexError as e:
+                print(f"{name}")        
+
+
+# In[ ]:
+
+
+
 
 
 # In[ ]:
@@ -305,6 +327,8 @@ for _, row in subnacenes.iterrows():
     active_space = rowdict['active_space']
 
     name = os.path.basename(structure).replace(".xyz","")
+    name_basis_path = os.path.join(name,basis)
+    name_basis_layer_path = os.path.join(name_basis_path,f"L{layers}")        
 
     for _, rowchain in tqdm(nacene_data[nacene_data['molecule'] == name].iterrows()):
         rowchaindict = rowchain.to_dict()
@@ -315,43 +339,48 @@ for _, row in subnacenes.iterrows():
 
         device = 'real'
         backend_name = 'ibm_quebec'
+        for spb in samples_per_batch:
+            for maxiter in max_iterations:
 
-        name_basis_path = os.path.join(name,basis)
-        name_basis_layer_path = os.path.join(name_basis_path,f"L{layers}")    
-        if distributed:
-            general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ"
-            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_5000spb_10maxiter_5batches.txt")
-            job_id=f"dLUCJ/{basis}/{name}"
-        else:
-            general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ"
-            save_energy = os.path.join(name_basis_layer_path,f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_5000spb_10maxiter_5batches.txt")
-            job_id=f"LUCJ/{basis}/{name}"
 
-        energy_path = os.path.join(name_basis_layer_path,general_name+"_energy.txt")
-        # if not os.path.exists(energy_path):
+                if distributed:
+                    general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ_{spb}spb_{maxiter}maxiter_{num_batches}batches"
+                    save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_{spb}spb_{maxiter}maxiter_{num_batches}batches.txt")
+                    job_id = general_name
+                else:
+                    general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ_{spb}spb_{maxiter}maxiter_{num_batches}batches"
+                    save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_{spb}spb_{maxiter}maxiter_{num_batches}batches.txt")
+                    job_id = general_name
 
-        with open(f"{general_name}_post_process.py", "w") as f:
-            f.write(input_template.format(
-                structure=structure,
-                basis=basis,
-                active_space=active_space,
-                sym=sym,
-                spin_sq=spin_sq,
-                charge=charge,
-                n_froz=n_froz,
-                distributed=distributed,
-                layers=layers
-            ))
+                energy_path = os.path.join(name_basis_layer_path, general_name + "_energy.txt")
+                # if not os.path.exists(energy_path):
 
-        # Write run.sh
-        with open(f"{general_name}_run.sh", "w") as f:
-            f.write(slurm_template_nibi.format(
-                job_id=job_id,
-                input_name=f"{general_name}_post_process"
-            ))
+                with open(f"{general_name}_post_process.py", "w") as f:
+                    f.write(input_template.format(
+                        structure=structure,
+                        basis=basis,
+                        active_space=active_space,
+                        sym=sym,
+                        spin_sq=spin_sq,
+                        charge=charge,
+                        n_froz=n_froz,
+                        distributed=distributed,
+                        layers=layers,
+                        samples_per_batch=spb,
+                        max_iterations=maxiter,
+                        num_batches=num_batches,
+                    ))
 
-        # Make run.sh executable
-        os.chmod(f"{general_name}_run.sh", 0o755)    
+                # Write run.sh
+                with open(f"{general_name}_run.sh", "w") as f:
+                    f.write(slurm_template_nibi.format(
+                        job_id=job_id,
+                        input_name=f"{general_name}_post_process",
+                        n_jobs=64
+                    ))
+
+                # Make run.sh executable
+                os.chmod(f"{general_name}_run.sh", 0o755)    
 
 
 # In[ ]:
