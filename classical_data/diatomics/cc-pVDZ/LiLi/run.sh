@@ -2,26 +2,35 @@
 #SBATCH --time=0-2:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
-#SBATCH --ntasks-per-node=16
-#SBATCH --mem-per-cpu=4000M
+#SBATCH --ntasks-per-node=32
+#SBATCH --mem-per-cpu=5GB
+#SBATCH --job-name="LiLi"
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
 
-if [ -z "$NAME" ]; then
-    NAME="unnamed_job"
-fi
-
-echo "Job name: $NAME"
-scontrol update JobId=$SLURM_JOB_ID JobName="LiLi"
-
 echo 'About to run python file'
 module load python/3.10
+
+module load StdEnv/2023
 module load openmpi
 module load symengine rust
 module load hdf5
 module load openblas
-source /lustre09/project/6004825/gjones/ENV/bin/activate
+
+echo "TEMP DIR: $SLURM_TMPDIR"
+virtualenv --no-download $SLURM_TMPDIR/env
+source $SLURM_TMPDIR/env/bin/activate
+pip install --no-index --upgrade pip
+pip install -e /home/gjones/projects/def-jacobsen/gjones/qiskit-addon-dice-solver/
+pip install -e /home/gjones/scratch/distributed_LUCJ/
+
+
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
+
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export NUMEXPR_NUM_THREADS=$SLURM_CPUS_PER_TASK
 
 echo "Running in directory: $(pwd)"
 echo "Using input file: input.py"

@@ -34,22 +34,19 @@ if n_jobs is None:
     
 out_csv = "Energy.csv"
 
-# Skip if already computed
-if os.path.exists(out_csv):
-    print("Skipping because Energy.csv already exists.")
-else:
-    df = run_dice_addon(structure, basis, active_space, sym, spin_sq, charge, n_froz,n_jobs)
-    df.to_csv(out_csv, index=False)
-    print("Done writing Energy.csv")
+
+df = run_dice_addon(structure, basis, active_space, sym, spin_sq, charge, n_froz,n_jobs)
+df.to_csv(out_csv, index=False)
+print("Done writing Energy.csv")
 """
 
 slurm_template = """\
 #!/bin/bash
 #SBATCH --time=1-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
-#SBATCH --nodes=4
-#SBATCH --ntasks-per-node=64
-#SBATCH --mem=0   # use full node memory
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=32
+#SBATCH --mem-per-cpu=5GB
 #SBATCH --job-name="{job_id}"
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
@@ -57,14 +54,23 @@ slurm_template = """\
 
 echo 'About to run python file'
 module load python/3.10
+
+module load StdEnv/2023
 module load openmpi
 module load symengine rust
 module load hdf5
 module load openblas
-source /lustre09/project/6004825/gjones/ENV/bin/activate
+
+echo "TEMP DIR: $SLURM_TMPDIR"
+virtualenv --no-download $SLURM_TMPDIR/env
+source $SLURM_TMPDIR/env/bin/activate
+pip install --no-index --upgrade pip
+pip install -e /home/gjones/projects/def-jacobsen/gjones/qiskit-addon-dice-solver/
+pip install -e /home/gjones/scratch/distributed_LUCJ/
+
+
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
 
-echo "slurm cpus per task: $SLURM_CPUS_PER_TASK "
 export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK

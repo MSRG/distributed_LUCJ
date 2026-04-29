@@ -238,18 +238,20 @@ def run_dice_addon(structure,
             bstrs = pyscf.fci.cistring.gen_strings4orblist(orb_range,num_elec_b)
             SCIResult = solve_sci((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin)
     
-    dice_sci_e = SCIResult[0] + nuclear_repulsion_energy
+    # dice_sci_e = SCIResult[0] + nuclear_repulsion_energy
+    dice_sci_e = SCIResult.energy + nuclear_repulsion_energy
+    subspace_dimension = np.prod(SCIResult.sci_state.amplitudes.shape)
+    
     print(f"SCF Energy {scf.e_tot:.6f} Eh") 
     print(f"HCI Energy {dice_sci_e:.6f} Eh") 
     name = os.path.basename(structure).replace(".xyz","")
     if np.sum(nelec)<=20 and num_orbitals<=20:
-        datadf = pd.DataFrame.from_dict({"HF":scf.e_tot,'CASCI':cas_e,"SCI":dice_sci_e},orient='index').reset_index().rename(columns={"index":"Method",0:"Energy"})
+        data_dict = {"HF":scf.e_tot,'CASCI':cas_e,"SCI":dice_sci_e}
+        
     else:     
-        datadf = pd.DataFrame.from_dict({"HF":scf.e_tot,"SCI":dice_sci_e},orient='index').reset_index().rename(columns={"index":"Method",0:"Energy"})
-
-    
-    
-    
+        data_dict = {"HF":scf.e_tot,"SCI":dice_sci_e}
+    datadf = pd.DataFrame.from_dict(data_dict,orient='index').reset_index().rename(columns={"index":"Method",0:"Energy"})
+    datadf["Subspace_dim"] = subspace_dimension
     datadf["Name"] = name
     datadf['Basis Set'] = basis
     return datadf
