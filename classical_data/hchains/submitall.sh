@@ -8,12 +8,8 @@ for i in $files; do
 
     cd "$dirpath" || { echo "Cannot cd to $dirpath"; continue; }
 
-    if [ -e "Energy.csv" ]; then
-        echo "$PWD" >> "${topdir}/done.txt"
-    else
-        echo "Submitting from $PWD"
-        sbatch --export=ALL run.sh
-    fi
+    echo "Submitting from $PWD"
+    sbatch --export=ALL run.sh
 
     cd "$topdir" || exit
 done
