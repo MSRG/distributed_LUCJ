@@ -150,8 +150,10 @@ def main():
                 print(f"  WARNING: --mem-per-cpu not found in {run_script}, script unchanged")
 
             with open(out_script, "w") as f:
-#               f.write(f"# Fix: {note}\n")
+                if not patched.startswith("#!"):
+                    f.write("#!/bin/bash\n") # Ensure shebang is first
                 f.write(patched)
+
             os.chmod(out_script, 0o755)
 
             resubmit_lines.append(f"# {note}")
@@ -169,7 +171,8 @@ def main():
             with open(run_script) as f:
                 content = f.read()
             with open(out_script, "w") as f:
-#               f.write(f"# Fix: {note}\n")
+                if not content.startswith("#!"):
+                    f.write("#!/bin/bash\n") # Ensure shebang is first
                 f.write(content)
             os.chmod(out_script, 0o755)
 
