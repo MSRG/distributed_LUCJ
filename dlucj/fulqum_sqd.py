@@ -148,27 +148,35 @@ def diagonalize_fermionic_hamiltonian(
             total_bytes = Hsub_csr_linop.memory_size
             total_mega_bytes = total_bytes / (1024 * 1024)
             print(f"  CSR matrix memory: {total_mega_bytes:.6f} MBs")
-    
             # Constructing a simple initial guess vector
             v0_start = time.perf_counter()
             diag_vec = Hsub.diagonal_vector()
             min_idx = np.where(diag_vec == diag_vec.min())[0]
-            v0 = np.zeros(len(S), dtype=Hsub.dtype)
+            v0 = np.zeros(Hsub_csr_linop.shape[0], dtype=Hsub.dtype)  # was: len(S)
+            # v0 = np.zeros(len(S), dtype=Hsub.dtype)
             v0[min_idx] = 1
             v0_end = time.perf_counter()
             print(
                 f"  Initial guess vector v0 construction took: {v0_end - v0_start:.4f} seconds"
             )
-    
+
             print("  Starting eigensolving ...")
             start = time.perf_counter()
             eigvals, eigvecs = spla.eigsh(
-                Hsub_csr_linop,  # use `Hsub` for the matrix-free mode. Memory-efficient but slower.
+                Hsub_csr_linop,
                 k=1,
                 which="SA",
                 tol=tol,
                 v0=v0,
-            )
+                maxiter=10 * Hsub_csr_linop.shape[0],  # explicit cap, was implicit 10*len(S)
+            )                
+            # eigvals, eigvecs = spla.eigsh(
+            #     Hsub_csr_linop,  # use `Hsub` for the matrix-free mode. Memory-efficient but slower.
+            #     k=1,
+            #     which="SA",
+            #     tol=tol,
+            #     v0=v0,
+            # )
             end = time.perf_counter()
             total_energy = eigvals + nuclear_repulsion_energy
             print(f"  Eigensolving took: {end - start:.4f} seconds")
