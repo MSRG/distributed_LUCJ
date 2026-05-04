@@ -1,5 +1,5 @@
 #!/bin/bash
-filename="5_1_26_runs.txt"
+filename="5_4_26_runs.txt"
 bash check_error.sh > "$filename"
 python3 generate_fix_scripts.py "$filename"
 awk '/doubling mem-per-cpu/ {getline; print}' resubmit_fixed.sh | while read -r line; do
@@ -15,6 +15,6 @@ awk '/doubling mem-per-cpu/ {getline; print}' resubmit_fixed.sh | while read -r 
    script_name=$(basename "$script_path")
 
    echo "Submitting $script_name..."
-   sbatch "$script_name"
+#  sbatch "$script_name"
 done
 

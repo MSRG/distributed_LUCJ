@@ -433,3 +433,48 @@ sbatch fixed_scripts/H34_STO-3G_L1_real_ibm_quebec_LUCJ_20000spb_15maxiter_5batc
 # FAILED at 98.0 GB — likely OverflowError bug, resubmit after code fix
 sbatch fixed_scripts/H34_STO-3G_L1_real_ibm_quebec_LUCJ_20000spb_5maxiter_5batches_run.sh
 
+# FAILED at 99.7 GB — likely OverflowError bug, resubmit after code fix
+sbatch fixed_scripts/H42_cc-pVDZ_L1_real_ibm_quebec_dLUCJ_20000spb_10maxiter_5batches_run.sh
+
+# FAILED at 99.6 GB — likely OverflowError bug, resubmit after code fix
+sbatch fixed_scripts/H42_cc-pVDZ_L1_real_ibm_quebec_dLUCJ_20000spb_15maxiter_5batches_run.sh
+
+# FAILED at 100.2 GB — likely OverflowError bug, resubmit after code fix
+sbatch fixed_scripts/H42_cc-pVDZ_L1_real_ibm_quebec_dLUCJ_20000spb_5maxiter_5batches_run.sh
+
+# FAILED at 99.9 GB — likely OverflowError bug, resubmit after code fix
+sbatch fixed_scripts/H42_cc-pVDZ_L1_real_ibm_quebec_LUCJ_20000spb_10maxiter_5batches_run.sh
+
+# FAILED at 99.5 GB — likely OverflowError bug, resubmit after code fix
+sbatch fixed_scripts/H42_cc-pVDZ_L1_real_ibm_quebec_LUCJ_20000spb_15maxiter_5batches_run.sh
+
+# FAILED at 99.6 GB — likely OverflowError bug, resubmit after code fix
+sbatch fixed_scripts/H42_cc-pVDZ_L1_real_ibm_quebec_LUCJ_20000spb_5maxiter_5batches_run.sh
+
+# FAILED at 100.2 GB — likely OverflowError bug, resubmit after code fix
+sbatch fixed_scripts/H42_STO-3G_L1_real_ibm_quebec_dLUCJ_20000spb_10maxiter_5batches_run.sh
+
+# FAILED at 100.2 GB — likely OverflowError bug, resubmit after code fix
+sbatch fixed_scripts/H42_STO-3G_L1_real_ibm_quebec_dLUCJ_20000spb_15maxiter_5batches_run.sh
+
+# FAILED at 100.1 GB — likely OverflowError bug, resubmit after code fix
+sbatch fixed_scripts/H42_STO-3G_L1_real_ibm_quebec_dLUCJ_20000spb_5maxiter_5batches_run.sh
+
+# FAILED at 99.5 GB — likely OverflowError bug, resubmit after code fix
+sbatch fixed_scripts/H42_STO-3G_L1_real_ibm_quebec_LUCJ_20000spb_10maxiter_5batches_run.sh
+
+# FAILED at 99.5 GB — likely OverflowError bug, resubmit after code fix
+sbatch fixed_scripts/H42_STO-3G_L1_real_ibm_quebec_LUCJ_20000spb_15maxiter_5batches_run.sh
+
+# FAILED at 99.6 GB — likely OverflowError bug, resubmit after code fix
+sbatch fixed_scripts/H42_STO-3G_L1_real_ibm_quebec_LUCJ_20000spb_5maxiter_5batches_run.sh
+
+# FAILED at 103.3 GB — likely OverflowError bug, resubmit after code fix
+sbatch fixed_scripts/undecacene_STO-3G_L1_real_ibm_quebec_dLUCJ_20000spb_10maxiter_5batches_run.sh
+
+# FAILED at 103.3 GB — likely OverflowError bug, resubmit after code fix
+sbatch fixed_scripts/undecacene_STO-3G_L1_real_ibm_quebec_dLUCJ_20000spb_15maxiter_5batches_run.sh
+
+# FAILED at 98.6 GB — likely OverflowError bug, resubmit after code fix
+sbatch fixed_scripts/undecacene_STO-3G_L1_real_ibm_quebec_LUCJ_20000spb_15maxiter_5batches_run.sh
+
