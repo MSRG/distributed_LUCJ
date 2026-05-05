@@ -1,9 +1,9 @@
 #!/bin/bash
-#SBATCH --time=1-0:00:00
+#SBATCH --time=0-8:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
-#SBATCH --ntasks-per-node=32
-#SBATCH --mem-per-cpu=5GB
+#SBATCH --ntasks-per-node=64
+#SBATCH --mem-per-cpu=10GB
 #SBATCH --job-name="HCI/cc-pVDZ/H18"
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
