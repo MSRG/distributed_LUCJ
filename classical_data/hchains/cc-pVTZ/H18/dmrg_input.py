@@ -1,0 +1,17 @@
+import os
+import pandas as pd
+from dlucj.classical import run_DMRG
+
+structure = '../../../../experiments/molecules/hydrogen_chains/H18.xyz'
+basis = 'cc-pVTZ'
+active_space = range(0, 18)
+sym = 'Dooh'
+spin_sq = 0
+charge = 0
+n_froz = 0
+n_jobs = None
+out_csv = "dmrg_Energy.csv"
+
+df = run_DMRG(structure, basis, active_space, sym, spin_sq, charge, n_froz,n_jobs = n_jobs)
+df.to_csv(out_csv, index=False)
+print("Done writing dmrg_Energy.csv")
