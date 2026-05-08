@@ -238,8 +238,16 @@ def run_dice_addon(structure,
             bstrs = pyscf.fci.cistring.gen_strings4orblist(orb_range,num_elec_b)
             SCIResult = solve_sci((astrs,bstrs), hcore, eri, num_orbitals, (num_elec_a,num_elec_b), spin_sq=total_spin)
     print(SCIResult) 
-    dice_sci_e = SCIResult[0] + nuclear_repulsion_energy
-    subspace_dimension = np.prod(SCIResult[1].amplitudes.shape)
+    try:
+        dice_sci_e = SCIResult[0] + nuclear_repulsion_energy
+    except TypeError as e:
+        print(f"{e}")
+        dice_sci_e = SCIResult.energy + nuclear_repulsion_energy
+    try:
+        subspace_dimension = np.prod(SCIResult[1].amplitudes.shape)
+    except TypeError as e:
+        print(f"{e}")
+        subspace_dimension = np.prod(SCIResult.sci_state.amplitudes.shape)
     
     print(f"SCF Energy {scf.e_tot:.6f} Eh") 
     print(f"HCI Energy {dice_sci_e:.6f} Eh") 
