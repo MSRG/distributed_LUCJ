@@ -9,9 +9,9 @@ from pathlib import Path
 import pandas as pd
 import pyscf
 import math
-from pyscf import gto, scf, mcscf, cc, tools
-
+from pyscf import gto, scf, mcscf, cc, tools, lib, dmrgscf
 from qiskit_addon_sqd.fermion import SCIResult, SCIState, bitstring_matrix_to_ci_strs
+import ctypes
 try:
     from pyscf.shciscf import shci
 except ModuleNotFoundError as e:
@@ -627,3 +627,95 @@ def run_dice(structure,
     datadf["Name"] = name
     datadf['Basis Set'] = basis
     return datadf  
+
+
+def run_DMRG(structure,
+                  basis,
+                  active_space,
+                  sym,
+                  spin_sq,
+                  charge,
+                  n_froz,
+                  n_jobs = None
+                  
+                 ):
+    dmrgscf.settings.BLOCKEXE = os.popen("which block2main").read().strip()
+    dmrgscf.settings.MPIPREFIX = ''
+    mol = gto.Mole()
+    mol.build(
+        atom=structure,
+        basis=basis,
+        symmetry=sym,
+        spin=spin_sq,
+        charge=charge
+    )
+    mol.verbose = 0
+    s = spin_sq / 2
+    total_spin = s * (s + 1)  
+    
+    if spin_sq==0:
+        open_shell=False
+    else:
+        open_shell=True
+    
+    print(f"2S {spin_sq}")   
+    print(f"S * (S+1) {total_spin}") 
+    
+    if open_shell:
+        HF = scf.UHF(mol).run()
+    else:
+        if np.sum(mol.nelec)<=30 and len(active_space)<=30:
+            HF = scf.RHF(mol).run()
+        else:
+            # Increase cycles and remove linear dependence
+            mol.max_cycle = 500
+            HF = scf.RHF(mol).apply(scf.addons.remove_linear_dep_).run()
+    
+        
+    
+    # Number of frozen orbitals
+    n_frozen = n_froz    
+     
+    # Determine number of orbitals
+    
+    num_orbitals = len(active_space)
+    
+    
+    active_space = active_space
+    mo_occ = HF.mo_occ
+    if open_shell:
+        n_electrons = int(sum(mo_occ[0][active_space]) + sum(mo_occ[1][active_space]))
+    else:
+        n_electrons = int(sum(mo_occ[active_space]))
+    
+    # Determine the number of alpha and beta electrons
+    num_elec_a = (n_electrons + mol.spin) // 2
+    num_elec_b = (n_electrons - mol.spin) // 2
+    
+    num_orbitals = num_orbitals
+    n_electrons = n_electrons
+    num_elec_a = num_elec_a
+    num_elec_b = num_elec_b
+    
+    nelec = (num_elec_a,num_elec_b)
+    # Load the OpenMP library (usually libomp on macOS/brew)
+    try:
+        omp = ctypes.CDLL("libomp.dylib")
+    except OSError:
+        # Fallback for different installations
+        omp = ctypes.CDLL("libgomp.dylib")
+    
+    # Call the function to get max threads
+    num_threads = omp.omp_get_max_threads()
+    print(f"OMP Max Threads: {num_threads}")
+    mc = mcscf.CASSCF(HF, num_orbitals, nelec)
+    mc.fcisolver = dmrgscf.DMRGCI(mol, maxM=1000, tol=1E-10)
+    mc.fcisolver.runtimeDir = lib.param.TMPDIR
+    mc.fcisolver.scratchDirectory = lib.param.TMPDIR
+    mc.fcisolver.threads = int(os.environ.get("OMP_NUM_THREADS", num_threads))
+    mc.fcisolver.memory = int(mol.max_memory / 1000) # mem in GB
+    
+    mc.canonicalization = True
+    mc.natorb = True
+    total_energy = mc.kernel()[0]
+    return total_energy    
