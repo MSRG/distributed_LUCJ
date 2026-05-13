@@ -213,10 +213,10 @@ class LUCJ:
         
         if self.distributed:
             self.shot_scaling = True
-            self.general_name = f"{self.name}_{self.basisset}_L{self.layers}_{self.device}_{self.backend_name}_dLUCJ"
+            self.general_name = f"{self.shots}_{self.name}_{self.basisset}_L{self.layers}_{self.device}_{self.backend_name}_dLUCJ"
         else:
             self.shot_scaling = False
-            self.general_name = f"{self.name}_{self.basisset}_L{self.layers}_{self.device}_{self.backend_name}_LUCJ"
+            self.general_name = f"{self.shots}_{self.name}_{self.basisset}_L{self.layers}_{self.device}_{self.backend_name}_LUCJ"
             
         # SQD and configuration recovery
         self.energy_tol = energy_tol
@@ -543,18 +543,18 @@ class LUCJ:
         self.lowest_cost = metadata['minimum_reached']
         self.coefficients = coefficients
         self.overhead = metadata['sampling_overhead']
-
-            
+        #GMJ 5/13/26: add number of subcircuits len(subcircuits) + self.shots original number shots
+        self.original_shots = self.shots
         if self.verbose:
             print(f"Sampling overhead: {overhead}")
             
             for c in subobservables.keys():
                 print(f"Subobservables: {subobservables[c]}")
                 subcircuits[c].draw('mpl')
-
+    
         if self.shot_scaling:
             self.shots = int((self.shots*self.overhead)/len(subcircuits))
-
+            self.number_of_subcircuits = len(subcircuits)
         return subexperiments
 
     def Transpile(self, circuit):
@@ -678,19 +678,22 @@ class LUCJ:
             self.coefficients = coefficients
                 
             savemeta = {'coefficients': self.coefficients,
-                           'gatecounts': self.gatecounts,
-                           'gatecounts_alpha': self.gatecounts_alpha,
-                           'gatecounts_beta': self.gatecounts_beta,
-                           'overhead': self.overhead,
-                           'cuts': self.cuts,
-                           'n_qubits': self.num_qubits,
-                           'depth': self.depth,
-                           'two_qubit_depth': self.two_qubit_depth,
-                           'lowest_cost': self.lowest_cost, 
-                           'two_qubit_count': self.two_qubit_count,
-                           'two_qubit_count_alpha': self.two_qubit_count_alpha,
-                           'two_qubit_count_beta': self.two_qubit_count_beta,
-                           'shots':self.shots}
+                        'gatecounts': self.gatecounts,
+                        'gatecounts_alpha': self.gatecounts_alpha,
+                        'gatecounts_beta': self.gatecounts_beta,
+                        'overhead': self.overhead,
+                        'cuts': self.cuts,
+                        'n_qubits': self.num_qubits,
+                        'depth': self.depth,
+                        'two_qubit_depth': self.two_qubit_depth,
+                        'lowest_cost': self.lowest_cost, 
+                        'two_qubit_count': self.two_qubit_count,
+                        'two_qubit_count_alpha': self.two_qubit_count_alpha,
+                        'two_qubit_count_beta': self.two_qubit_count_beta,
+                        'shots_per_subcircuit':self.shots,
+                        'original_shots':self.original_shots,
+                        'number_of_subcircuits':self.number_of_subcircuits
+                       }
             
             with open(f'{self.general_name}_meta.json', 'w') as file:
                 json.dump(savemeta, file)                
