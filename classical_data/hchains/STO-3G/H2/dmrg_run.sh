@@ -41,7 +41,7 @@ mv settings.py.example ${PYSCFHOME}/dmrgscf/settings.py
 chmod +x ${PYSCFHOME}/dmrgscf/nevpt2_mpi.py
 
 # Install block2 — pin to a known-good version
-pip install 'block2==0.5.3'
+pip install 'block2'
 
 # Set library and thread environment variables
 export LD_LIBRARY_PATH=$$EBROOTOPENBLAS/lib:$$LD_LIBRARY_PATH
