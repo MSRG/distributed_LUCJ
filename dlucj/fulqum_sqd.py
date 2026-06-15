@@ -2,12 +2,16 @@
 from collections import OrderedDict
 from fulqrum.convert.integrals import integrals_to_fq_fermionic_op
 from fulqrum.core.sqd import ( postselect_by_hamming_right_and_left, subsample, recover_configurations, get_carryover_full_strs)
+from fulqrum.core import Subspace
+from fulqrum.ramps import ramps_restricted_simple
 import fulqrum as fq
+import primme
 import json
 import numpy as np
 import pyscf
 import pyscf.mcscf
 import scipy.sparse.linalg as spla
+from scipy.sparse.linalg import LinearOperator
 import time
 import warnings
 warnings.filterwarnings("ignore")
@@ -92,7 +96,9 @@ def diagonalize_fermionic_hamiltonian(
             for _ in range(num_batches)
         ]
     
-        for batch in subsamples:
+        for batch_idx, batch in enumerate(subsamples):
+            print(">>BATCH", batch_idx)
+
             hs_start = time.perf_counter()
     
             # In this tutorial, we include half strings with the following precedence
@@ -136,39 +142,116 @@ def diagonalize_fermionic_hamiltonian(
             print(
                 f"  Subspace dimension: {len(half_strs)} x {len(half_strs)} = {subspace_dimension:_}"
             )
-            
+
+            # ***RAMPS***
+            start = fq.Bitset(S.get_n_th_bitstring(0))
+            print(f"RAMPS starting bitset: {start}")
+
+            target_subspace = Subspace([[S.get_n_th_bitstring(0)]])
+            target_sub_H = fq.SubspaceHamiltonian(fulqrum_operator, target_subspace)
+            diag = target_sub_H.diagonal_vector()
+            target_energy = diag[0]
+            print(f"target energy: {target_energy}")
+
+            st = time.perf_counter()
+            ramps_trim_tol = 1e-14
+            num_ramps_recursion = 3
+            print(f"RAMPS num recursion = {num_ramps_recursion}")
+            print(f"RAMPS trimming with tol={ramps_trim_tol}")
+
+            S_out = ramps_restricted_simple(
+                fulqrum_operator,
+                target_subspace,
+                target_energy,
+                S,
+                num_ramps_recursion,  # heuristic parameter; start with 2, then maybe 3
+                tol=ramps_trim_tol,  # heuristic parameter
+            )
+            print(f"RAMPS took: {time.perf_counter()-st:.4f} seconds")
+            print(f"RAMPS num selected bitstrings: {S_out.size()}")
+            # *** END RAMPS ***
+
+            # Construct projected Hamiltonian         
             proj_start = time.perf_counter()
-            Hsub = fq.SubspaceHamiltonian(fulqrum_operator, S)
+            Hsub = fq.SubspaceHamiltonian(fulqrum_operator, S_out)
+            print(
+                f"  SubspaceHamiltonian construction took: {time.perf_counter()-proj_start:.4f} seconds"
+            )
+            print(f"  Num groups [old]: {Hsub.num_groups}")
+
             # Convert the SubspaceHamiltonian into a CSR format sparse matrix,
             # which will also be wrapped in a LinearOperator for faster eigensolving.
-            Hsub_csr_linop = Hsub.to_csr_linearoperator_fast(verbose=False)
+            Hsub_csr_linop = Hsub.to_csr_linearoperator_fast(verbose=True)
             proj_end = time.perf_counter()
             print(f"  Operator projection took: {proj_end - proj_start:4f} seconds")
     
             total_bytes = Hsub_csr_linop.memory_size
             total_mega_bytes = total_bytes / (1024 * 1024)
             print(f"  CSR matrix memory: {total_mega_bytes:.6f} MBs")
+
             # Constructing a simple initial guess vector
             v0_start = time.perf_counter()
             diag_vec = Hsub.diagonal_vector()
             min_idx = np.where(diag_vec == diag_vec.min())[0]
-            v0 = np.zeros(Hsub_csr_linop.shape[0], dtype=Hsub.dtype)  # was: len(S)
-            # v0 = np.zeros(len(S), dtype=Hsub.dtype)
+            #v0 = np.zeros(Hsub_csr_linop.shape[0], dtype=Hsub.dtype)  # was: len(S)
+            v0 = np.zeros((len(S_out), 1), dtype=Hsub.dtype)
             v0[min_idx] = 1
             v0_end = time.perf_counter()
             print(
                 f"  Initial guess vector v0 construction took: {v0_end - v0_start:.4f} seconds"
             )
 
+            # ***RAMPS***
+            # Do preconditioning
+            eps = np.finfo(np.float64).eps
+
+            def apply_precond(x):
+                # From: https://github.com/primme/primme/blob/be98a9f6a22e30a9461f467cad3fcf5b37188315/Python/examples.py#L100-L108
+                if x.ndim == 1:
+                    return x / diag_vec
+                shifts = primme.get_eigsh_param("ShiftsForPreconditioner")
+                y = np.copy(x)
+                for i in range(x.shape[1]):
+                    denom = diag_vec - shifts[i]
+                    denom = np.where(
+                        np.abs(denom) < 1e-10, 1e-10 * np.sign(denom + eps), denom
+                    )  # avoid divide by zero
+                    y[:, i] = x[:, i] / denom
+                return y
+
+            n = len(S_out)
+            print(f"n={n}")
+            OPinv = LinearOperator((n, n), matvec=apply_precond, dtype=float)
+
+            # ------------------------------------------
+            # Residual Norm-based convergence condition
+            # ------------------------------------------
+            residual_norm = 1e-3
+            print(f"Residual norm: {residual_norm}")
+
+            # Convergence test for eigensolver
+            def _conv(eval, evec, resNorm):
+                if resNorm < residual_norm:
+                    return True
+                return False
+
+            # ***END RAMPS**
+
+            # Compute the eigenvalues and eigenvectors to find the energy
             print("  Starting eigensolving ...")
+            method = "PRIMME_LOBPCG_OrthoBasis"
+            print(f"  PRIMME method: {method}")
             start = time.perf_counter()
-            eigvals, eigvecs = spla.eigsh(
+            eigvals, eigvecs = primme.eigsh(
                 Hsub_csr_linop,
                 k=1,
                 which="SA",
-                tol=tol,
+#                tol=tol,
                 v0=v0,
-                maxiter=10 * Hsub_csr_linop.shape[0],  # explicit cap, was implicit 10*len(S)
+                method=method,
+#                maxiter=10 * Hsub_csr_linop.shape[0],  # explicit cap, was implicit 10*len(S)
+                OPinv=OPinv,
+                convtest=_conv
             )                
             # eigvals, eigvecs = spla.eigsh(
             #     Hsub_csr_linop,  # use `Hsub` for the matrix-free mode. Memory-efficient but slower.
@@ -190,7 +273,7 @@ def diagonalize_fermionic_hamiltonian(
             # The method accepts probabilities, and thus, we must do |amplitude| ^ 2.
             # Returns alpha and beta occupanices as a length-2 tuple in the order
             # ([a0 ... aN], [b0 ... bN]).
-            current_occupancies = S.get_orbital_occupancies(
+            current_occupancies = S_out.get_orbital_occupancies(
                 probs=np.abs(eigvecs) ** 2, norb=norb
             )
     
@@ -201,7 +284,7 @@ def diagonalize_fermionic_hamiltonian(
             # is the full bitstrings, and the second element is its weight (|amplitude|).
             # The list is also sorted in the descending order of |amplitude|.
             carryover_full_strs_and_weights = get_carryover_full_strs(
-                S, np.abs(eigvecs), carryover_threshold
+                S_out, np.abs(eigvecs), carryover_threshold
             )
     
             carryover_full_strs = [item[0] for item in carryover_full_strs_and_weights]
