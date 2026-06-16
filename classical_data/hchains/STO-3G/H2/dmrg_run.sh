@@ -32,13 +32,11 @@ pip install -e /home/gjones/scratch/distributed_LUCJ/
 
 # Install dmrgscf and configure settings
 pip install git+https://github.com/pyscf/dmrgscf
-
 PYSCFHOME=$(python -c "import pyscf; import os; print(os.path.dirname(pyscf.__file__))")
-echo "PySCF home: $$PYSCFHOME"
-
+echo "PySCF home: $PYSCFHOME"
 wget https://raw.githubusercontent.com/pyscf/dmrgscf/master/pyscf/dmrgscf/settings.py.example
 mv settings.py.example ${PYSCFHOME}/dmrgscf/settings.py
-chmod +x ${PYSCFHOME}/dmrgscf/nevpt2_mpi.py
+chmod +x ${PYSCFHOME}/dmrgscf/nevpt_mpi.py
 
 # Install block2 — pin to a known-good version
 pip install 'block2'
