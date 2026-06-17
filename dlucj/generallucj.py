@@ -56,6 +56,7 @@ class LUCJ:
                  device = 'statevector',
                  shots = 10_000, 
                  optimization_level = 3, 
+                 token = None,
                  channel='ibm_quantum',
                  instance='ibm-q/open/main',
                  # basis_gates = 'real', # GMJ 11/14/25: removed as it's not implemented
@@ -126,6 +127,9 @@ class LUCJ:
         
         optimization_level: int (default = 3)
             Optimization level passed to transpiler
+        
+        token:  str (default = None)
+            API token
         
         channel: str (default = 'ibm_quantum')
             Channel for qiskit-runtime
@@ -199,6 +203,7 @@ class LUCJ:
         self.device=device
         self.shots=shots
         self.optimization_level=optimization_level
+        self.token = token 
         self.channel=channel
         self.instance=instance
         self.distributed=distributed
@@ -210,7 +215,7 @@ class LUCJ:
 
             
         self.backend_name = backend_name
-        
+        self.backend = backend_name
         if self.distributed:
             self.shot_scaling = True
             self.general_name = f"{self.shots}_{self.name}_{self.basisset}_L{self.layers}_{self.device}_{self.backend_name}_dLUCJ"
@@ -546,7 +551,7 @@ class LUCJ:
         #GMJ 5/13/26: add number of subcircuits len(subcircuits) + self.shots original number shots
         self.original_shots = self.shots
         if self.verbose:
-            print(f"Sampling overhead: {overhead}")
+            print(f"Sampling overhead: {self.overhead}")
             
             for c in subobservables.keys():
                 print(f"Subobservables: {subobservables[c]}")
@@ -587,7 +592,7 @@ class LUCJ:
             self.backend = backend
             
         else:
-            service = QiskitRuntimeService(channel = self.channel, instance=self.instance)
+            service = QiskitRuntimeService(token = self.token, channel = self.channel, instance=self.instance)
             
             if self.device == 'real' and self.backend_name == 'default':
                 #print('Default Backend')
@@ -601,7 +606,7 @@ class LUCJ:
                 print(f'Default ({self.backend_name}) Backend')
                 
             else:
-                service = QiskitRuntimeService(channel = self.channel, instance=self.instance)
+                service = QiskitRuntimeService(token = self.token, channel = self.channel, instance=self.instance)
                 try:
                     backend = service.backend(self.backend_name)
                     self.backend = backend
