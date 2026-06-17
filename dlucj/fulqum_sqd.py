@@ -53,8 +53,7 @@ def diagonalize_fermionic_hamiltonian(
     max_iterations=10,
     carryover_threshold=1e-4,
     current_occupancies=None,
-    tol=1e-5,
-    seed=12345):        
+    tol=1e-5):        
 
     fermionic_op = integrals_to_fq_fermionic_op( one_body_integrals=hcore, two_body_integrals=eri)
     fulqrum_operator = fermionic_op.extended_jw_transformation()
@@ -63,12 +62,12 @@ def diagonalize_fermionic_hamiltonian(
     num_elec_a, num_elec_b = nelec
 
 
-    # options
-    seed = 0
+
     
     carryover_full_strs = []
     S = None  # Subspace
-    
+        # options
+    rng = np.random.default_rng()
     for ni in range(max_iterations):
         iter_start = time.perf_counter()
         print(f"ITERATION {ni}")
@@ -88,11 +87,11 @@ def diagonalize_fermionic_hamiltonian(
                 current_occupancies[1].astype(np.float64),  # occs_b
                 num_elec_a,
                 num_elec_b,
-                seed,
+                rng.integers(0,np.iinfo(np.int32).max),
             )
     
         subsamples = [
-            subsample(bitstrings, probs, min(len(bitstrings), len(bitstrings)), seed)
+            subsample(bitstrings, probs, min(len(bitstrings), len(bitstrings)), rng.integers(0,np.iinfo(np.int32).max))
             for _ in range(num_batches)
         ]
     
