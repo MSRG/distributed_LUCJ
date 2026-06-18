@@ -50,7 +50,7 @@ rerunh2n = h2n_params[(h2n_params['2n']>=26)]
 rerundf = pd.concat([rerunh2n,rerunacene])
 
 
-# In[5]:
+# In[11]:
 
 
 input_template = """\
@@ -69,7 +69,7 @@ from tqdm import tqdm
 n_shots = 80_000
 # n_shots = None
 if n_shots == 10_000_000 or 80_000:
-    shot_ext = f"{n_shots}_"
+    shot_ext = f"{{n_shots}}_"
 else:
     shot_ext = ""
 
@@ -189,7 +189,7 @@ echo "File run complete for $NAME."
 """
 
 
-# In[6]:
+# In[12]:
 
 
 # rows = []
@@ -218,14 +218,14 @@ echo "File run complete for $NAME."
 # pd.concat([hchaindf,updated]).reset_index(drop=True).to_csv("GMJ_hchains.csv")
 
 
-# In[7]:
+# In[13]:
 
 
 # hostname = socket.gethostname()
 hostname = 'nibi'
 
 
-# In[8]:
+# In[14]:
 
 
 samples_per_batch = [1000,2000,5000,20000]
@@ -233,7 +233,7 @@ max_iterations = [10]
 num_batches = 5
 
 
-# In[9]:
+# In[15]:
 
 
 # n_shots = 10_000_000
@@ -245,7 +245,7 @@ else:
     shot_ext = ""
 
 
-# In[10]:
+# In[16]:
 
 
 # for _, row in updated_hchains[updated_hchains['Deviation'].abs() >= 1.6].iterrows():
