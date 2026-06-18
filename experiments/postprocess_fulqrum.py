@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[ ]:
+# In[1]:
 
 
 import pandas as pd
@@ -20,9 +20,15 @@ import socket
 
 
 
-# In[ ]:
+# In[2]:
+
 
 data  = ['structure','basis','sym','spin_sq','charge','n_froz','active_space']
+
+
+# In[3]:
+
+
 n_acene_params = pd.read_excel("nacenes_parameters.xlsx",index_col=0)[data]
 diatomic_params = pd.read_excel("updated_diatomics_parameters.xlsx",index_col=0)[data]
 h2n_params  = pd.read_excel("h2n_parameters.xlsx",index_col=0)[data]
@@ -33,22 +39,18 @@ h2n_params['2n'] = [int(os.path.basename(i).strip("H.xyz")) for i in h2n_params[
 # In[ ]:
 
 
-h2n_params
 
 
-# In[ ]:
+
+# In[4]:
 
 
-updated_hchains = pd.read_excel("best_Hchains.xlsx",index_col=0).reset_index(drop=True)
+rerunacene = n_acene_params[(n_acene_params.structure.str.contains("dodeca|undeca"))&(n_acene_params['basis']=='STO-3G')]
+rerunh2n = h2n_params[(h2n_params['2n']>=26)]
+rerundf = pd.concat([rerunh2n,rerunacene])
 
 
-# In[ ]:
-
-
-updated_hchains.loc[updated_hchains['Deviation'].abs()>=1.6]
-
-
-# In[ ]:
+# In[5]:
 
 
 input_template = """\
@@ -65,6 +67,12 @@ from glob import glob
 from tqdm import tqdm
 
 n_shots = 80_000
+# n_shots = None
+if n_shots == 10_000_000 or 80_000:
+    shot_ext = f"{n_shots}_"
+else:
+    shot_ext = ""
+
 structure = {structure!r}
 basis = {basis!r}
 active_space = {active_space}
@@ -181,7 +189,7 @@ echo "File run complete for $NAME."
 """
 
 
-# In[ ]:
+# In[6]:
 
 
 # rows = []
@@ -210,14 +218,14 @@ echo "File run complete for $NAME."
 # pd.concat([hchaindf,updated]).reset_index(drop=True).to_csv("GMJ_hchains.csv")
 
 
-# In[ ]:
+# In[7]:
 
 
 # hostname = socket.gethostname()
 hostname = 'nibi'
 
 
-# In[ ]:
+# In[8]:
 
 
 samples_per_batch = [1000,2000,5000,20000]
@@ -225,54 +233,48 @@ max_iterations = [10]
 num_batches = 5
 
 
-# In[ ]:
+# In[9]:
 
 
-rerunacene = n_acene_params[(n_acene_params.structure.str.contains("dodeca|undeca"))&(n_acene_params['basis']=='STO-3G')]
-rerunh2n = h2n_params[(h2n_params['2n']>=26)]
-rerundf = pd.concat([rerunh2n,rerunacene])
+# n_shots = 10_000_000
+n_shots = 80_000
+# n_shots = None
+if n_shots == 10_000_000 or 80_000:
+    shot_ext = f"{n_shots}_"
+else:
+    shot_ext = ""
 
 
-# In[ ]:
+# In[10]:
 
 
 # for _, row in updated_hchains[updated_hchains['Deviation'].abs() >= 1.6].iterrows():
 for _, row in rerundf.iterrows():
     rowdict = row.to_dict()
-    name = rowdict['Name']
-    basis = rowdict['Basis Set']
-    distributed = bool(rowdict['Distributed'])
-    layers = int(rowdict['Layers'])
-    n2 = int(rowdict['2n'])
+    structure = str(rowdict['structure'])
+    basis = str(rowdict['basis'])
+    sym = str(rowdict['sym'])
+    spin_sq = int(rowdict['spin_sq'])
+    charge = int(rowdict['charge'])
+    n_froz  = int(rowdict['n_froz'])
+    active_space = eval(rowdict['active_space'])
+    name = os.path.basename(structure).replace(".xyz","")
+    layers = 1
+    device = 'real'
+    backend_name = 'ibm_quebec'
 
     name_basis_path = os.path.join(name, basis)
     name_basis_layer_path = os.path.join(name_basis_path, f"L{layers}")
-
-    # Look up molecular parameters from h2n_params
-    params = h2n_params[(h2n_params['basis']==basis)].copy()
-    for spb in samples_per_batch:
-        for maxiter in max_iterations:
-
-            try:
-                param_row = params[params['structure'].str.contains(name)].iloc[0]
-                structure = param_row['structure']
-                sym = param_row['sym']
-                spin_sq = param_row['spin_sq']
-                charge = param_row['charge']
-                n_froz = param_row['n_froz']
-                active_space = param_row['active_space']
-
-                device = 'real'
-                backend_name = 'ibm_quebec'
-
-
+    for distributed, layers in product([False,True],[1]):
+        for spb in samples_per_batch:
+            for maxiter in max_iterations:       
                 if distributed:
-                    general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ_{spb}spb_{maxiter}maxiter_{num_batches}batches"
-                    save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_{spb}spb_{maxiter}maxiter_{num_batches}batches.txt")
+                    general_name = f"{shot_ext}{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ_{spb}spb_{maxiter}maxiter_{num_batches}batches"
+                    save_energy = os.path.join(name_basis_layer_path, f"{shot_ext}{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_{spb}spb_{maxiter}maxiter_{num_batches}batches.txt")
                     job_id = general_name
                 else:
-                    general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ_{spb}spb_{maxiter}maxiter_{num_batches}batches"
-                    save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_{spb}spb_{maxiter}maxiter_{num_batches}batches.txt")
+                    general_name = f"{shot_ext}{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ_{spb}spb_{maxiter}maxiter_{num_batches}batches"
+                    save_energy = os.path.join(name_basis_layer_path, f"{shot_ext}{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_{spb}spb_{maxiter}maxiter_{num_batches}batches.txt")
                     job_id = general_name
 
                 energy_path = os.path.join(name_basis_layer_path, general_name + "_energy.txt")
@@ -302,101 +304,7 @@ for _, row in rerundf.iterrows():
 
 
                 os.chmod(f"{general_name}_run.sh", 0o755)
-            except IndexError as e:
-                print(f"{name}")        
 
-
-# In[ ]:
-
-
-
-
-
-# In[ ]:
-
-
-dodecacenedf = pd.read_csv("GMJ_dodecacene.csv")
-undecacenedf = pd.read_csv("GMJ_undecacene.csv")
-nacenes = pd.read_excel("nacenes_parameters.xlsx",index_col=0)
-nacenes['name'] = [os.path.basename(i).replace('.xyz','') for i in nacenes['structure']]
-subnacenes = nacenes[(nacenes['name'].isin(['dodecacene','undecacene']))&(nacenes['basis']=='STO-3G')]
-nacene_data = pd.concat([dodecacenedf[dodecacenedf['layers']==1],undecacenedf[undecacenedf['layers']==1]])
-
-
-# In[ ]:
-
-
-nacene_data
-
-
-# In[ ]:
-
-
-for _, row in subnacenes.iterrows():
-    rowdict = row.to_dict()
-    structure = rowdict['structure']
-    basis = rowdict['basis']
-    sym = rowdict['sym']
-    spin_sq = rowdict['spin_sq']
-    charge = rowdict['charge']
-    n_froz = rowdict['n_froz']
-    active_space = rowdict['active_space']
-
-    name = os.path.basename(structure).replace(".xyz","")
-    name_basis_path = os.path.join(name,basis)
-    name_basis_layer_path = os.path.join(name_basis_path,f"L{layers}")        
-
-    for _, rowchain in tqdm(nacene_data[nacene_data['molecule'] == name].iterrows()):
-        rowchaindict = rowchain.to_dict()
-
-        name = rowchaindict['molecule']
-        layers = 1
-        distributed = bool(rowchaindict['distributed'])
-
-        device = 'real'
-        backend_name = 'ibm_quebec'
-        for spb in samples_per_batch:
-            for maxiter in max_iterations:
-
-
-                if distributed:
-                    general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ_{spb}spb_{maxiter}maxiter_{num_batches}batches"
-                    save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_{spb}spb_{maxiter}maxiter_{num_batches}batches.txt")
-                    job_id = general_name
-                else:
-                    general_name = f"{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ_{spb}spb_{maxiter}maxiter_{num_batches}batches"
-                    save_energy = os.path.join(name_basis_layer_path, f"{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_{spb}spb_{maxiter}maxiter_{num_batches}batches.txt")
-                    job_id = general_name
-
-                energy_path = os.path.join(name_basis_layer_path, general_name + "_energy.txt")
-                # if not os.path.exists(energy_path):
-
-                with open(f"{general_name}_post_process.py", "w") as f:
-                    f.write(input_template.format(
-                        structure=structure,
-                        basis=basis,
-                        active_space=active_space,
-                        sym=sym,
-                        spin_sq=spin_sq,
-                        charge=charge,
-                        n_froz=n_froz,
-                        distributed=distributed,
-                        layers=layers,
-                        samples_per_batch=spb,
-                        max_iterations=maxiter,
-                        num_batches=num_batches,
-                    ))
-
-                # Write run.sh
-                with open(f"{general_name}_run.sh", "w") as f:
-                    f.write(slurm_template_nibi.format(
-                        job_id=job_id,
-                        input_name=f"{general_name}_post_process",
-                        n_jobs=64
-                    ))
-
-                # Make run.sh executable
-                os.chmod(f"{general_name}_run.sh", 0o755)    
 
 
 # In[ ]:
