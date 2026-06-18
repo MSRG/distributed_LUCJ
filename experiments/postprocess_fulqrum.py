@@ -23,10 +23,11 @@ import socket
 # In[ ]:
 
 
-h2n_params = pd.read_excel("h2n_parameters.xlsx",index_col=0)
-hchaindf = pd.read_csv("GMJ_hchains.csv",index_col=0)
-# hchaindf.columns = ['molecule','basis','layers','distributed','jobid']
-h2n_params['2n'] = [int(os.path.basename(i).replace("H","").replace(".xyz","")) for i in h2n_params['structure']]
+n_acene_params = pd.read_excel("nacenes_parameters.xlsx",index_col=0)[data]
+diatomic_params = pd.read_excel("updated_diatomics_parameters.xlsx",index_col=0)[data]
+h2n_params  = pd.read_excel("h2n_parameters.xlsx",index_col=0)[data]
+h2n_params = h2n_params[h2n_params['basis']!='cc-pVQZ']
+h2n_params['2n'] = [int(os.path.basename(i).strip("H.xyz")) for i in h2n_params['structure']]
 
 
 # In[ ]:
@@ -63,6 +64,7 @@ from qiskit import qpy
 from glob import glob
 from tqdm import tqdm
 
+n_shots = 80_000
 structure = {structure!r}
 basis = {basis!r}
 active_space = {active_space}
@@ -91,16 +93,16 @@ if os.path.exists(name_basis_layer_path) is False:
 print(distributed, layers)
 if distributed:
     pattern = 'alltoall'
-    counts = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_counts.npz")
-    FCIDUMP = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
+    counts = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_counts.npz")
+    FCIDUMP = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_FCIDUMP")
+    save_energy = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
 else:
     pattern = 'heavyhex'
-    counts = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_counts.npz")
-    FCIDUMP = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
+    counts = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_counts.npz")
+    FCIDUMP = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_FCIDUMP")
+    save_energy = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
 
 initlucj = LUCJ(structure, 
                 basis,
@@ -114,7 +116,7 @@ initlucj = LUCJ(structure,
                 pattern=pattern, 
                 layers=1,
                 device='real',
-                shots=10_000, 
+                shots=n_shots, 
                 optimization_level=3, 
                 channel='ibm_quantum_platform',
                 instance="crn:v1:bluemix:public:quantum-computing:us-east:a/d2c50f33c43a44abb94280706332351d:dfaa8f95-7d7a-4bd4-b0e8-522617538979::",
@@ -219,15 +221,23 @@ hostname = 'nibi'
 
 
 samples_per_batch = [1000,2000,5000,20000]
-max_iterations = [5,10,15]
+max_iterations = [10]
 num_batches = 5
 
 
 # In[ ]:
 
 
+rerunacene = n_acene_params[(n_acene_params.structure.str.contains("dodeca|undeca"))&(n_acene_params['basis']=='STO-3G')]
+rerunh2n = h2n_params[(h2n_params['2n']>=26)]
+rerundf = pd.concat([rerunh2n,rerunacene])
+
+
+# In[ ]:
+
+
 # for _, row in updated_hchains[updated_hchains['Deviation'].abs() >= 1.6].iterrows():
-for _, row in updated_hchains.iterrows():
+for _, row in rerundf.iterrows():
     rowdict = row.to_dict()
     name = rowdict['Name']
     basis = rowdict['Basis Set']
@@ -311,6 +321,12 @@ nacenes = pd.read_excel("nacenes_parameters.xlsx",index_col=0)
 nacenes['name'] = [os.path.basename(i).replace('.xyz','') for i in nacenes['structure']]
 subnacenes = nacenes[(nacenes['name'].isin(['dodecacene','undecacene']))&(nacenes['basis']=='STO-3G')]
 nacene_data = pd.concat([dodecacenedf[dodecacenedf['layers']==1],undecacenedf[undecacenedf['layers']==1]])
+
+
+# In[ ]:
+
+
+nacene_data
 
 
 # In[ ]:
