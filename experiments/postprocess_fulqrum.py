@@ -22,7 +22,7 @@ import socket
 
 # In[ ]:
 
-
+data  = ['structure','basis','sym','spin_sq','charge','n_froz','active_space']
 n_acene_params = pd.read_excel("nacenes_parameters.xlsx",index_col=0)[data]
 diatomic_params = pd.read_excel("updated_diatomics_parameters.xlsx",index_col=0)[data]
 h2n_params  = pd.read_excel("h2n_parameters.xlsx",index_col=0)[data]
