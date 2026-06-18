@@ -162,7 +162,7 @@ slurm_template_nibi = """\
 set -e
 
 echo 'About to run python file'
-module load python/3.10
+module load python/3.11
 module load StdEnv/2023
 module load openmpi
 module load symengine rust
