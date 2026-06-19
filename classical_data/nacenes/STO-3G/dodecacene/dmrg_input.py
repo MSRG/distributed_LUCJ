@@ -12,6 +12,7 @@ n_froz = 139
 n_jobs = None
 out_csv = "dmrg_Energy.csv"
 
-df = run_DMRG(structure, basis, active_space, sym, spin_sq, charge, n_froz, n_jobs=n_jobs)
+energy = run_DMRG(structure, basis, active_space, sym, spin_sq, charge, n_froz, n_jobs=n_jobs)
+df = pd.DataFrame([{"energy": energy}])
 df.to_csv(out_csv, index=False)
 print("Done writing dmrg_Energy.csv")
