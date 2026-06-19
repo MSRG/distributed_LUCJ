@@ -707,20 +707,20 @@ def run_DMRG(structure,
     
     nelec = (num_elec_a,num_elec_b)
     # Load the OpenMP library (usually libomp on macOS/brew)
-    try:
-        omp = ctypes.CDLL("libomp.dylib")
-    except OSError:
-        # Fallback for different installations
-        omp = ctypes.CDLL("libgomp.dylib")
+#   try:
+#       omp = ctypes.CDLL("libomp.dylib")
+#   except OSError:
+#       # Fallback for different installations
+#       omp = ctypes.CDLL("libgomp.dylib")
     
     # Call the function to get max threads
-    num_threads = omp.omp_get_max_threads()
-    print(f"OMP Max Threads: {num_threads}")
+    #num_threads = omp.omp_get_max_threads()
+    # print(f"OMP Max Threads: {num_threads}")
     mc = mcscf.CASSCF(HF, num_orbitals, nelec)
     mc.fcisolver = dmrgscf.DMRGCI(mol, maxM=1000, tol=1E-10)
     mc.fcisolver.runtimeDir = lib.param.TMPDIR
     mc.fcisolver.scratchDirectory = lib.param.TMPDIR
-    mc.fcisolver.threads = int(os.environ.get("OMP_NUM_THREADS", num_threads))
+    mc.fcisolver.threads = int(os.environ.get("OMP_NUM_THREADS"))
     mc.fcisolver.memory = int(mol.max_memory / 1000) # mem in GB
     
     mc.canonicalization = True
