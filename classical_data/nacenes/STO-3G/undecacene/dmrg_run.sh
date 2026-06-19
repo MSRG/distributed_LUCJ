@@ -13,7 +13,7 @@ echo 'About to run python file'
 
 # Load modules in correct order — StdEnv first
 module load StdEnv/2023
-module load python/3.10
+module load python/3.11
 module load openmpi
 module load symengine rust
 module load hdf5
@@ -44,16 +44,16 @@ chmod +x ${PYSCFHOME}/dmrgscf/nevpt2_mpi.py
 pip install 'block2==0.5.3'
 
 # Set library and thread environment variables
-export LD_LIBRARY_PATH=$$EBROOTOPENBLAS/lib:$$LD_LIBRARY_PATH
-export OMP_NUM_THREADS=$$SLURM_CPUS_PER_TASK
-export OPENBLAS_NUM_THREADS=$$SLURM_CPUS_PER_TASK
-export MKL_NUM_THREADS=$$SLURM_CPUS_PER_TASK
-export NUMEXPR_NUM_THREADS=$$SLURM_CPUS_PER_TASK
+export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$$LD_LIBRARY_PATH
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export NUMEXPR_NUM_THREADS=$SLURM_CPUS_PER_TASK
 
 # Point block2 at its executable
 export PATH=$$SLURM_TMPDIR/env/bin:$$PATH
 
-echo "OMP_NUM_THREADS=$$OMP_NUM_THREADS"
+echo "OMP_NUM_THREADS=$OMP_NUM_THREADS"
 echo "Running in directory: $(pwd)"
 echo "Using input file: dmrg_input.py"
 
