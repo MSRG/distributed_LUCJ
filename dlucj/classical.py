@@ -720,6 +720,7 @@ def run_DMRG(structure,
     mc.fcisolver = dmrgscf.DMRGCI(mol, maxM=1000, tol=1E-10)
     mc.fcisolver.runtimeDir = lib.param.TMPDIR
     mc.fcisolver.scratchDirectory = lib.param.TMPDIR
+    mc.fcisolver.mpiprefix = 'srun'
     mc.fcisolver.threads = int(os.environ.get("OMP_NUM_THREADS"))
     mc.fcisolver.memory = int(mol.max_memory / 1000) # mem in GB
     
