@@ -5,20 +5,13 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=32
 #SBATCH --mem-per-cpu=5GB
-#SBATCH --job-name="CLi"
+#SBATCH --job-name="DMRG/cc-pVDZ/CLi"
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
 
 echo 'About to run python file'
 
 # Load modules in correct order — StdEnv first
-module load StdEnv/2023
-module load python/3.11
-module load openmpi
-module load symengine rust
-module load hdf5
-module load openblas
-
 module load StdEnv/2023
 module load python/3.11
 module load openmpi
@@ -52,14 +45,10 @@ export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export NUMEXPR_NUM_THREADS=$SLURM_CPUS_PER_TASK
 
-# Fix for libomp.dylib on Linux
-#LIBGOMP=/cvmfs/soft.computecanada.ca/gentoo/2023/x86-64-v3/usr/lib/gcc/x86_64-pc-linux-gnu/12/libgomp.so.1
-#ln -sf $LIBGOMP $SLURM_TMPDIR/env/lib/libomp.dylib
-#ln -sf $LIBGOMP $SLURM_TMPDIR/env/lib/libgomp.dylib
 export LD_LIBRARY_PATH=$SLURM_TMPDIR/env/lib:$LD_LIBRARY_PATH
 
 echo "OMP_NUM_THREADS=$OMP_NUM_THREADS"
 echo "Running in directory: $(pwd)"
 echo "Using input file: dmrg_input.py"
 python dmrg_input.py
-echo "File run complete for CLi."
+echo "File run complete for DMRG/cc-pVDZ/CLi."
