@@ -50,7 +50,7 @@ rerunh2n = h2n_params[(h2n_params['2n']>=26)]
 rerundf = pd.concat([rerunh2n,rerunacene])
 
 
-# In[11]:
+# In[5]:
 
 
 input_template = """\
@@ -173,7 +173,7 @@ echo "TEMP DIR: $SLURM_TMPDIR"
 virtualenv --no-download $SLURM_TMPDIR/env
 source $SLURM_TMPDIR/env/bin/activate
 pip install --no-index --upgrade pip
-pip install /scratch/gjones/wheels/fulqrum*.whl
+pip install -e /home/gjones/projects/def-jacobsen/gjones/fulqrum
 pip install -e /home/gjones/scratch/distributed_LUCJ/
 pip install openfermion
 
@@ -189,7 +189,7 @@ echo "File run complete for $NAME."
 """
 
 
-# In[12]:
+# In[6]:
 
 
 # rows = []
@@ -218,14 +218,14 @@ echo "File run complete for $NAME."
 # pd.concat([hchaindf,updated]).reset_index(drop=True).to_csv("GMJ_hchains.csv")
 
 
-# In[13]:
+# In[7]:
 
 
 # hostname = socket.gethostname()
 hostname = 'nibi'
 
 
-# In[14]:
+# In[8]:
 
 
 samples_per_batch = [1000,2000,5000,20000]
@@ -233,7 +233,7 @@ max_iterations = [10]
 num_batches = 5
 
 
-# In[15]:
+# In[9]:
 
 
 # n_shots = 10_000_000
@@ -245,7 +245,7 @@ else:
     shot_ext = ""
 
 
-# In[16]:
+# In[10]:
 
 
 # for _, row in updated_hchains[updated_hchains['Deviation'].abs() >= 1.6].iterrows():
