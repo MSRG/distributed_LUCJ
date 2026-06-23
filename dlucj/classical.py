@@ -730,6 +730,7 @@ def run_DMRG(structure,
     
     mc.fcisolver.mpiprefix = ''   # ADD THIS — prevent nested srun
     mc.fcisolver.memory = block2_mem_gb
+    mc.fcisolver.extraline = ['symmetrize_ints 1e-6']  # relax from 1e-10; safe for D2h subgroup
     mc.fcisolver.threads = int(os.environ.get("OMP_NUM_THREADS", 1))  # default prevents TypeError
     
     mc.canonicalization = True
