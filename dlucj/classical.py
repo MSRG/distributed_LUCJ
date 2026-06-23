@@ -720,9 +720,17 @@ def run_DMRG(structure,
     mc.fcisolver = dmrgscf.DMRGCI(mol, maxM=1000, tol=1E-10)
     mc.fcisolver.runtimeDir = lib.param.TMPDIR
     mc.fcisolver.scratchDirectory = lib.param.TMPDIR
-    mc.fcisolver.mpiprefix = 'srun'
-    mc.fcisolver.threads = int(os.environ.get("OMP_NUM_THREADS"))
-    mc.fcisolver.memory = int(mol.max_memory / 1000) # mem in GB
+    # Derive available memory from SLURM allocation (in GB), with fallback
+    slurm_mem_per_cpu_mb = int(os.environ.get("SLURM_MEM_PER_CPU", 4000))  # MB
+    slurm_cpus = int(os.environ.get("SLURM_CPUS_PER_TASK", 1))
+    total_mem_gb = (slurm_mem_per_cpu_mb * slurm_cpus) // 1000
+    
+    # Leave ~10% headroom for PySCF, OS, etc.
+    block2_mem_gb = int(total_mem_gb * 0.85)
+    
+    mc.fcisolver.mpiprefix = ''   # ADD THIS — prevent nested srun
+    mc.fcisolver.memory = block2_mem_gb
+    mc.fcisolver.threads = int(os.environ.get("OMP_NUM_THREADS", 1))  # default prevents TypeError
     
     mc.canonicalization = True
     mc.natorb = True
