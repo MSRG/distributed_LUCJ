@@ -1,10 +1,10 @@
 #!/bin/bash
-#SBATCH --time=1-0:00:00
+#SBATCH --time=5-0:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=32
-#SBATCH --mem-per-cpu=3GB
+#SBATCH --mem-per-cpu=5GB
 #SBATCH --job-name="DMRG/cc-pVTZ/H50"
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
