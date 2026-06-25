@@ -643,7 +643,8 @@ class LUCJ:
                     print("Pass complete")
                 for label, partition_subexpts in circuit.items():
                     print(f"Running {label} with {len(partition_subexpts)} circuits")
-                    isa_subexperiments[label] = pass_managers[label].run(partition_subexpts, callback=callback_fn)
+                    isa_subexperiments[label] = pass_managers[label].run(partition_subexpts)
+                    #isa_subexperiments[label] = pass_managers[label].run(partition_subexpts, callback=callback_fn)
             else:
                 
                 isa_subexperiments = {label: pass_managers[label].run(partition_subexpts)
