@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[ ]:
+# In[1]:
 
 
 import pandas as pd
@@ -20,13 +20,13 @@ import socket
 
 
 
-# In[ ]:
+# In[2]:
 
 
 data  = ['structure','basis','sym','spin_sq','charge','n_froz','active_space']
 
 
-# In[ ]:
+# In[3]:
 
 
 n_acene_params = pd.read_excel("nacenes_parameters.xlsx",index_col=0)[data]
@@ -42,7 +42,7 @@ h2n_params['2n'] = [int(os.path.basename(i).strip("H.xyz")) for i in h2n_params[
 
 
 
-# In[ ]:
+# In[4]:
 
 
 rerunacene = n_acene_params[(n_acene_params.structure.str.contains("dodeca|undeca"))&(n_acene_params['basis']=='STO-3G')]
@@ -50,7 +50,7 @@ rerunh2n = h2n_params[(h2n_params['2n']>=26)]
 rerundf = pd.concat([rerunh2n,rerunacene])
 
 
-# In[ ]:
+# In[5]:
 
 
 input_template = """\
@@ -190,7 +190,7 @@ echo "File run complete."
 """
 
 
-# In[ ]:
+# In[6]:
 
 
 # rows = []
@@ -219,14 +219,14 @@ echo "File run complete."
 # pd.concat([hchaindf,updated]).reset_index(drop=True).to_csv("GMJ_hchains.csv")
 
 
-# In[ ]:
+# In[7]:
 
 
 # hostname = socket.gethostname()
 hostname = 'nibi'
 
 
-# In[ ]:
+# In[8]:
 
 
 samples_per_batch = [1000,2000,5000,20000]
@@ -234,7 +234,7 @@ max_iterations = [10]
 num_batches = 5
 
 
-# In[ ]:
+# In[9]:
 
 
 # n_shots = 10_000_000
@@ -246,7 +246,7 @@ else:
     shot_ext = ""
 
 
-# In[ ]:
+# In[11]:
 
 
 # for _, row in updated_hchains[updated_hchains['Deviation'].abs() >= 1.6].iterrows():
@@ -279,32 +279,33 @@ for _, row in rerundf.iterrows():
                     job_id = general_name
 
                 energy_path = os.path.join(name_basis_layer_path, general_name + "_energy.txt")
+                if os.path.exists(energy_path) is False:
+                    print(energy_path)
+                    with open(f"{general_name}_post_process.py", "w") as f:
+                        f.write(input_template.format(
+                            structure=structure,
+                            basis=basis,
+                            active_space=active_space,
+                            sym=sym,
+                            spin_sq=spin_sq,
+                            charge=charge,
+                            n_froz=n_froz,
+                            distributed=distributed,
+                            layers=layers,
+                            samples_per_batch=spb,
+                            max_iterations=maxiter,
+                            num_batches=num_batches,
+                        ))
 
-                with open(f"{general_name}_post_process.py", "w") as f:
-                    f.write(input_template.format(
-                        structure=structure,
-                        basis=basis,
-                        active_space=active_space,
-                        sym=sym,
-                        spin_sq=spin_sq,
-                        charge=charge,
-                        n_froz=n_froz,
-                        distributed=distributed,
-                        layers=layers,
-                        samples_per_batch=spb,
-                        max_iterations=maxiter,
-                        num_batches=num_batches,
-                    ))
-
-                with open(f"{general_name}_run.sh", "w") as f:
-                    f.write(slurm_template_nibi.format(
-                        job_id=job_id,
-                        input_name=f"{general_name}_post_process",
-                        n_jobs=64
-                    ))
+                    with open(f"{general_name}_run.sh", "w") as f:
+                        f.write(slurm_template_nibi.format(
+                            job_id=job_id,
+                            input_name=f"{general_name}_post_process",
+                            n_jobs=64
+                        ))
 
 
-                os.chmod(f"{general_name}_run.sh", 0o755)
+                    os.chmod(f"{general_name}_run.sh", 0o755)
 
 
 
