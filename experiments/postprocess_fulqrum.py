@@ -185,6 +185,7 @@ export NUMEXPR_NUM_THREADS=$$SLURM_CPUS_PER_TASK
 
 echo "Running in directory: $$(pwd)"
 python {input_name}.py
+rm -rf $$SLURM_TMPDIR
 echo "File run complete."
 """
 
