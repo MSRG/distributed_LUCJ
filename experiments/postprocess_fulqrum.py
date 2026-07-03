@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[1]:
+# In[ ]:
 
 
 import pandas as pd
@@ -20,13 +20,13 @@ import socket
 
 
 
-# In[2]:
+# In[ ]:
 
 
 data  = ['structure','basis','sym','spin_sq','charge','n_froz','active_space']
 
 
-# In[3]:
+# In[ ]:
 
 
 n_acene_params = pd.read_excel("nacenes_parameters.xlsx",index_col=0)[data]
@@ -42,7 +42,7 @@ h2n_params['2n'] = [int(os.path.basename(i).strip("H.xyz")) for i in h2n_params[
 
 
 
-# In[4]:
+# In[ ]:
 
 
 rerunacene = n_acene_params[(n_acene_params.structure.str.contains("dodeca|undeca"))&(n_acene_params['basis']=='STO-3G')]
@@ -50,7 +50,7 @@ rerunh2n = h2n_params[(h2n_params['2n']>=26)]
 rerundf = pd.concat([rerunh2n,rerunacene])
 
 
-# In[5]:
+# In[ ]:
 
 
 input_template = """\
@@ -169,28 +169,28 @@ module load symengine rust
 module load hdf5
 module load openblas
 
-echo "TEMP DIR: $$SLURM_TMPDIR"
-virtualenv --no-download $$SLURM_TMPDIR/env
-source $$SLURM_TMPDIR/env/bin/activate
+echo "TEMP DIR: $SLURM_TMPDIR"
+virtualenv --no-download $SLURM_TMPDIR/env
+source $SLURM_TMPDIR/env/bin/activate
 pip install --no-index --upgrade pip
 pip install --find-links=/home/gjones/projects/def-jacobsen/gjones/wheels/ fulqrum
 pip install -e /home/gjones/scratch/distributed_LUCJ/
 pip install openfermion
 
-export LD_LIBRARY_PATH=$$EBROOTOPENBLAS/lib:$$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
 export OMP_NUM_THREADS={n_jobs}
-export OPENBLAS_NUM_THREADS=$$SLURM_CPUS_PER_TASK
-export MKL_NUM_THREADS=$$SLURM_CPUS_PER_TASK
-export NUMEXPR_NUM_THREADS=$$SLURM_CPUS_PER_TASK
+export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export NUMEXPR_NUM_THREADS=$SLURM_CPUS_PER_TASK
 
-echo "Running in directory: $$(pwd)"
+echo "Running in directory: $(pwd)"
 python {input_name}.py
-rm -rf $$SLURM_TMPDIR
+rm -rf $SLURM_TMPDIR
 echo "File run complete."
 """
 
 
-# In[6]:
+# In[ ]:
 
 
 # rows = []
@@ -219,14 +219,14 @@ echo "File run complete."
 # pd.concat([hchaindf,updated]).reset_index(drop=True).to_csv("GMJ_hchains.csv")
 
 
-# In[7]:
+# In[ ]:
 
 
 # hostname = socket.gethostname()
 hostname = 'nibi'
 
 
-# In[8]:
+# In[ ]:
 
 
 samples_per_batch = [1000,2000,5000,20000]
@@ -234,7 +234,7 @@ max_iterations = [10]
 num_batches = 5
 
 
-# In[9]:
+# In[ ]:
 
 
 # n_shots = 10_000_000
@@ -246,7 +246,7 @@ else:
     shot_ext = ""
 
 
-# In[11]:
+# In[ ]:
 
 
 # for _, row in updated_hchains[updated_hchains['Deviation'].abs() >= 1.6].iterrows():
