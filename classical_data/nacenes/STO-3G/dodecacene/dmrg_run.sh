@@ -34,7 +34,7 @@ echo "PySCF home: $PYSCFHOME"
 
 wget https://raw.githubusercontent.com/pyscf/dmrgscf/master/pyscf/dmrgscf/settings.py.example
 mv settings.py.example ${PYSCFHOME}/dmrgscf/settings.py
-chmod +x ${PYSCFHOME}/dmrgscf/nevpt2_mpi.py
+#chmod +x ${PYSCFHOME}/dmrgscf/nevpt2_mpi.py
 
 pip install 'block2==0.5.3'
 
