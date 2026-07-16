@@ -611,15 +611,18 @@ def diagonalize_fermionic_hamiltonian_fulqrum(
         seed_idx = int(np.argmin(seed_diag))
         seed_bitstring = S.get_n_th_bitstring(seed_idx)
         target_subspace = Subspace([[seed_bitstring]])
-        target_energy = fq.SubspaceHamiltonian(
-            fulqrum_operator, target_subspace
-        ).diagonal_vector()[0]
+        # fulqrum's ramps_open / ramps_restricted_simple require a
+        # SubspaceHamiltonian (not a bare operator) as the "Hamiltonian"
+        # argument -- reuse the seed-subspace wrapper for both the target
+        # energy lookup and the RAMPS calls below.
+        Hsub_seed = fq.SubspaceHamiltonian(fulqrum_operator, target_subspace)
+        target_energy = Hsub_seed.diagonal_vector()[0]
 
         # RAMPS-refine the subspace. "restricted" trims within the sampled
         # subspace S; "open" expands freely from the seed (no S restriction).
         if ramps_mode == "open":
             S_out = ramps_open(
-                fulqrum_operator,
+                Hsub_seed,
                 target_subspace,
                 target_energy,
                 num_ramps_recursion,
@@ -627,7 +630,7 @@ def diagonalize_fermionic_hamiltonian_fulqrum(
             )
         else:
             S_out = ramps_restricted_simple(
-                fulqrum_operator,
+                Hsub_seed,
                 target_subspace,
                 target_energy,
                 S,
