@@ -278,9 +278,8 @@ for _, row in rerundf.iterrows():
                     save_energy = os.path.join(name_basis_layer_path, f"{shot_ext}{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_{spb}spb_{maxiter}maxiter_{num_batches}batches.txt")
                     job_id = general_name
 
-                energy_path = os.path.join(name_basis_layer_path, general_name + "_energy.txt")
-                if os.path.exists(energy_path) is False:
-                    print(energy_path)
+                if os.path.exists(save_energy) is False:
+                    print(save_energy)
                     with open(f"{general_name}_post_process.py", "w") as f:
                         f.write(input_template.format(
                             structure=structure,
