@@ -157,15 +157,22 @@ def diagonalize_fermionic_hamiltonian(
             num_ramps_recursion = 3
             print(f"RAMPS num recursion = {num_ramps_recursion}")
             print(f"RAMPS trimming with tol={ramps_trim_tol}")
-
             S_out = ramps_restricted_simple(
-                fulqrum_operator,
+                target_sub_H,       # was: fulqrum_operator
                 target_subspace,
                 target_energy,
                 S,
-                num_ramps_recursion,  # heuristic parameter; start with 2, then maybe 3
-                tol=ramps_trim_tol,  # heuristic parameter
+                num_ramps_recursion,
+                tol=ramps_trim_tol,
             )
+#           S_out = ramps_restricted_simple(
+#               fulqrum_operator,
+#               target_subspace,
+#               target_energy,
+#               S,
+#               num_ramps_recursion,  # heuristic parameter; start with 2, then maybe 3
+#               tol=ramps_trim_tol,  # heuristic parameter
+#           )
             print(f"RAMPS took: {time.perf_counter()-st:.4f} seconds")
             print(f"RAMPS num selected bitstrings: {S_out.size()}")
             # *** END RAMPS ***
