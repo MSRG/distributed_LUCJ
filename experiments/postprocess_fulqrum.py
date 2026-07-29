@@ -170,12 +170,13 @@ module load hdf5
 module load openblas
 
 echo "TEMP DIR: $SLURM_TMPDIR"
-virtualenv --no-download $SLURM_TMPDIR/env
-source $SLURM_TMPDIR/env/bin/activate
-pip install --no-index --upgrade pip
-pip install --find-links=/home/gjones/projects/def-jacobsen/gjones/wheels/ fulqrum
-pip install -e /home/gjones/scratch/distributed_LUCJ/
-pip install openfermion
+source /home/gjones/scratch/tmp_env/bin/activate
+# virtualenv --no-download $SLURM_TMPDIR/env
+# source $SLURM_TMPDIR/env/bin/activate
+# pip install --no-index --upgrade pip
+# pip install --find-links=/home/gjones/projects/def-jacobsen/gjones/wheels/ fulqrum
+# pip install -e /home/gjones/scratch/distributed_LUCJ/
+# pip install openfermion
 
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
 export OMP_NUM_THREADS={n_jobs}
