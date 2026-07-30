@@ -155,7 +155,7 @@ slurm_template_nibi = """\
 #SBATCH --job-name="{job_id}"
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task={n_jobs}
-#SBATCH --mem-per-cpu=10GB
+#SBATCH --mem-per-cpu=15GB
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
 
