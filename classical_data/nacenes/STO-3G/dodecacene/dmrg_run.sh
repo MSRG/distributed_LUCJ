@@ -1,10 +1,10 @@
 #!/bin/bash
-#SBATCH --time=5-0:00:00
+#SBATCH --time=0-2:00:00
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=32
-#SBATCH --mem-per-cpu=3GB
+#SBATCH --mem-per-cpu=5GB
 #SBATCH --job-name="DMRG/STO-3G/dodecacene"
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
@@ -34,7 +34,7 @@ echo "PySCF home: $PYSCFHOME"
 
 wget https://raw.githubusercontent.com/pyscf/dmrgscf/master/pyscf/dmrgscf/settings.py.example
 mv settings.py.example ${PYSCFHOME}/dmrgscf/settings.py
-#chmod +x ${PYSCFHOME}/dmrgscf/nevpt2_mpi.py
+chmod +x ${PYSCFHOME}/dmrgscf/nevpt2_mpi.py
 
 pip install 'block2==0.5.3'
 

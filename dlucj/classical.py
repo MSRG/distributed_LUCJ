@@ -716,7 +716,7 @@ def run_DMRG(structure,
     # Call the function to get max threads
     #num_threads = omp.omp_get_max_threads()
     # print(f"OMP Max Threads: {num_threads}")
-    mc = mcscf.CASSCF(HF, num_orbitals, nelec)
+    mc = mcscf.CASCI(HF, num_orbitals, nelec)
     mc.fcisolver = dmrgscf.DMRGCI(mol, maxM=1000, tol=1E-10)
     mc.fcisolver.runtimeDir = lib.param.TMPDIR
     mc.fcisolver.scratchDirectory = lib.param.TMPDIR
