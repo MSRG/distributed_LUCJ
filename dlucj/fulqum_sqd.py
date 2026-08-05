@@ -89,7 +89,7 @@ def diagonalize_fermionic_hamiltonian(
                 num_elec_b,
                 rng.integers(0,np.iinfo(np.int32).max),
             )
-    
+            
         subsamples = [
             subsample(bitstrings, probs, min(len(bitstrings), len(bitstrings)), rng.integers(0,np.iinfo(np.int32).max))
             for _ in range(num_batches)

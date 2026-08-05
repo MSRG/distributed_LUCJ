@@ -231,9 +231,9 @@ hostname = 'nibi'
 
 
 # samples_per_batch = [1000,2000,5000,20000]
-samples_per_batch = 5000
+samples_per_batch = 20000
 max_iterations = 10
-num_batches = [5,10,15,20]
+num_batches = [10,15,20]
 
 
 # In[ ]:
