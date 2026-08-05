@@ -302,7 +302,7 @@ for _, row in rerundf.iterrows():
                     f.write(slurm_template_nibi.format(
                         job_id=job_id,
                         input_name=f"{general_name}_post_process",
-                        n_jobs=72
+                        n_jobs=64
                     ))
 
 
