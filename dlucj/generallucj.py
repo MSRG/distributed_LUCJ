@@ -541,9 +541,16 @@ class LUCJ:
         subexperiments, coefficients = generate_cutting_experiments(
             circuits=subcircuits, observables=subobservables, num_samples=1_000
         )
+<<<<<<< HEAD
         
         print("Subexp ",len(subexperiments))
         print("Subcirc ",len(subcircuits))
+=======
+
+        print(f"subexperiments: {len(subexperiments)}")
+        print(f"subcircuits: {len(subcircuits)}")
+
+>>>>>>> c3ca9249 (Thu 20 Aug 2026 16:59:21 EDT)
         # Save these all to file somehow
         self.cuts = metadata['cuts']
         self.lowest_cost = metadata['minimum_reached']
@@ -561,6 +568,8 @@ class LUCJ:
         if self.shot_scaling:
             self.shots = int((self.shots*self.overhead)/len(subcircuits))
             self.number_of_subcircuits = len(subcircuits)
+            print("BRO WHAT: ", self.shots)
+            return
         return subexperiments
 
     def Transpile(self, circuit):
