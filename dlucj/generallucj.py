@@ -542,7 +542,8 @@ class LUCJ:
             circuits=subcircuits, observables=subobservables, num_samples=1_000
         )
         
-
+        print("Subexp ",len(subexperiments))
+        print("Subcirc ",len(subcircuits))
         # Save these all to file somehow
         self.cuts = metadata['cuts']
         self.lowest_cost = metadata['minimum_reached']
