@@ -541,16 +541,11 @@ class LUCJ:
         subexperiments, coefficients = generate_cutting_experiments(
             circuits=subcircuits, observables=subobservables, num_samples=1_000
         )
-<<<<<<< HEAD
-        
-        print("Subexp ",len(subexperiments))
-        print("Subcirc ",len(subcircuits))
-=======
 
         print(f"subexperiments: {len(subexperiments)}")
+        print(f"Sub 0 {len(subexperiments[0])}")
         print(f"subcircuits: {len(subcircuits)}")
-
->>>>>>> c3ca9249 (Thu 20 Aug 2026 16:59:21 EDT)
+        print(f"Coeff. {len(coefficients)}")
         # Save these all to file somehow
         self.cuts = metadata['cuts']
         self.lowest_cost = metadata['minimum_reached']
