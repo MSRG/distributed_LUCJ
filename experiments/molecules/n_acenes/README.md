@@ -1,4 +1,4 @@
-Structures from: [J. Chem. Theory Comput. 2016, 12, 5, 2260–2271](https://doi.org/10.1021/acs.jctc.6b00190)
+All structures, except for icosacene (n=20) and henicosacene (n=21) from: [J. Chem. Theory Comput. 2016, 12, 5, 2260–2271](https://doi.org/10.1021/acs.jctc.6b00190)
 
 ```
 @article{fosso2016large,

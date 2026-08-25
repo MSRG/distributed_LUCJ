@@ -202,6 +202,7 @@ class LUCJ:
         # qiskit arguments
         self.device=device
         self.shots=shots
+        self.original_shots = shots
         self.optimization_level=optimization_level
         self.token = token 
         self.channel=channel
@@ -548,7 +549,9 @@ class LUCJ:
         self.coefficients = coefficients
         self.overhead = metadata['sampling_overhead']
         #GMJ 5/13/26: add number of subcircuits len(subcircuits) + self.shots original number shots
-        self.original_shots = self.shots
+        
+        
+        
         if self.verbose:
             print(f"Sampling overhead: {self.overhead}")
             for c in subobservables.keys():
@@ -557,9 +560,13 @@ class LUCJ:
     
         if self.shot_scaling:
             # GMJ 8/24/25 Replaced len(subcircuits) with len(coefficients)
-            self.shots = int((self.shots*self.overhead)/len(coefficients))
-            self.number_of_subcircuits = len(subcircuits)
-            return
+            self.shots = int((self.original_shots*self.overhead)/len(coefficients))
+            self.number_of_subcircuits = len(coefficients)
+            
+            if self.shots != int((self.original_shots*self.overhead)/len(coefficients)):
+                raise ValueError(f"{self.shots} != {int((self.original_shots*self.overhead)/len(coefficients))}")
+            
+            # remove return to actually run stuff following debug
         return subexperiments
 
     def Transpile(self, circuit):
