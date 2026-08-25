@@ -542,10 +542,6 @@ class LUCJ:
             circuits=subcircuits, observables=subobservables, num_samples=1_000
         )
 
-        print(f"subexperiments: {len(subexperiments)}")
-        print(f"Sub 0 {len(subexperiments[0])}")
-        print(f"subcircuits: {len(subcircuits)}")
-        print(f"Coeff. {len(coefficients)}")
         # Save these all to file somehow
         self.cuts = metadata['cuts']
         self.lowest_cost = metadata['minimum_reached']
@@ -555,15 +551,14 @@ class LUCJ:
         self.original_shots = self.shots
         if self.verbose:
             print(f"Sampling overhead: {self.overhead}")
-            
             for c in subobservables.keys():
                 print(f"Subobservables: {subobservables[c]}")
                 subcircuits[c].draw('mpl')
     
         if self.shot_scaling:
-            self.shots = int((self.shots*self.overhead)/len(subcircuits))
+            # GMJ 8/24/25 Replaced len(subcircuits) with len(coefficients)
+            self.shots = int((self.shots*self.overhead)/len(coefficients))
             self.number_of_subcircuits = len(subcircuits)
-            print("BRO WHAT: ", self.shots)
             return
         return subexperiments
 
