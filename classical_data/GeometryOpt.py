@@ -60,7 +60,7 @@ def build_linear_acene(n_rings, cc_bond=1.40, ch_bond=1.09):
 # In[ ]:
 
 
-n_rings = 20
+n_rings = 21
 atoms = build_linear_acene(n_rings)
 print(f"Generated idealized geometry for {n_rings}-ring acene with {len(atoms)} atoms.")
 
@@ -141,7 +141,7 @@ def write_xyz(path, mol, comment=""):
         for s, (x, y, z) in zip(symbols, coords):
             f.write(f"{s:2s} {x: .8f} {y: .8f} {z: .8f}\n")
 
-output_filename = f"icosacene.xyz"
+output_filename = f"henicosacene.xyz"
 write_xyz(output_filename, mol_eq, comment=f"B3LYP/{basis_set} optimized {n_rings}-ring acene")
 print(f"Optimized coordinates saved to {output_filename}")
 
