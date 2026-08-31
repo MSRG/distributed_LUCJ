@@ -57,30 +57,24 @@ h2n_params[(h2n_params['2n']==26) & (h2n_params['basis']=='STO-3G')]
 
 
 # n_shots = 10_000_000
-n_shots = 80_000
+n_shots = 10_000
 # n_shots = None
-if n_shots == 10_000_000 or 80_000:
+if n_shots == 10_000 or 80_000:
     shot_ext = f"{n_shots}_"
 else:
     shot_ext = ""
 
-samples_per_batch = 5_000
-max_iterations= 10
-num_batches= 5
+samples_per_batch = 20000
+max_iterations= 5
+num_batches= 15
 
 
 # In[ ]:
 
 
 rerunacene = n_acene_params[(n_acene_params.structure.str.contains("dodeca|undeca"))&(n_acene_params['basis']=='STO-3G')]
-rerunh2n = h2n_params[(h2n_params['2n']>=26)]
+rerunh2n = h2n_params
 rerundf = pd.concat([rerunh2n,rerunacene])
-
-
-# In[ ]:
-
-
-
 
 
 # In[ ]:
@@ -88,7 +82,9 @@ rerundf = pd.concat([rerunh2n,rerunacene])
 
 postprocessed = []
 out = []
-for _, row in rerundf.iterrows():
+orig_cwd = os.getcwd()
+
+for _, row in diatomic_params.iterrows():
     rowdict = row.to_dict()
     structure = str(rowdict['structure'])
     basis = str(rowdict['basis'])
@@ -97,71 +93,98 @@ for _, row in rerundf.iterrows():
     charge = int(rowdict['charge'])
     n_froz  = int(rowdict['n_froz'])
     active_space = eval(rowdict['active_space'])
-    name = os.path.basename(structure).replace(".xyz","")
-    layers = 1
-    device = 'real'
-    backend_name = 'ibm_quebec'
-
+    name = os.path.basename(structure).replace(".xyz", "")
     name_basis_path = os.path.join(name, basis)
-    name_basis_layer_path = os.path.join(name_basis_path, f"L{layers}")
+    if not os.path.exists(name):
+        os.mkdir(name)
+    if not os.path.exists(name_basis_path):
+        os.mkdir(name_basis_path)
+    backend_map = {
+        True: 'ibm_aachen',
+        False: 'ibm_quebec',
+    }
+    for distributed, layers in product([True, False], [1, 3]):
+        backend_name = backend_map[distributed]
+        name_basis_layer_path = os.path.abspath(os.path.join(name_basis_path, f"L{layers}"))
+        if not os.path.exists(name_basis_layer_path):
+            os.mkdir(name_basis_layer_path)
+        print(distributed, layers, backend_name)
+        suffix = "dLUCJ" if distributed else "LUCJ"
+        pattern = 'alltoall' if distributed else 'heavyhex'
 
-    for distributed, layers in product([False,True],[1]):
-        if distributed:
-            pattern = 'alltoall'
-            counts = os.path.join(name_basis_layer_path,f"{shot_ext}{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_counts.npz")
-            FCIDUMP = os.path.join(name_basis_layer_path,f"{shot_ext}{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_FCIDUMP")
-            save_energy = os.path.join(name_basis_layer_path,f"{shot_ext}{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
-            save_SCI = os.path.join(name_basis_layer_path,f"{shot_ext}{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
+        base_fname = f"{n_shots:05d}_{name}_{basis}_L{layers}_real_{backend_name}_{suffix}"
+        noprefix_base_fname = f"{name}_{basis}_L{layers}_real_{backend_name}_{suffix}"
+
+        counts_fname = f"{base_fname}_counts.npz"
+        counts_fname_noprefix = f"{noprefix_base_fname}_counts.npz"
+        FCIDUMP_fname = f"{base_fname}_FCIDUMP"
+        energy_fname = (
+            f"{base_fname}_energy_{samples_per_batch}spb_"
+            f"{max_iterations}maxiter_{num_batches}batches.txt"
+        )
+
+        FCIDUMP = os.path.join(name_basis_layer_path, FCIDUMP_fname)
+        save_energy = os.path.join(name_basis_layer_path, energy_fname)
+
+        # Search both with and without the shot-count prefix, in the target
+        # dir and in cwd, to catch files written before the prefix existed.
+        search_patterns = [
+            os.path.join(name_basis_layer_path, counts_fname),
+            os.path.join(name_basis_layer_path, counts_fname_noprefix),
+            os.path.join(orig_cwd, counts_fname),
+            os.path.join(orig_cwd, counts_fname_noprefix),
+        ]
+        existing_files = []
+        for sp in search_patterns:
+            existing_files.extend(os.path.abspath(f) for f in glob(sp))
+
+        if not existing_files:
+            print(f"No existing counts file found matching '{counts_fname}' "
+                  f"or '{counts_fname_noprefix}'... running")
+            counts = os.path.join(name_basis_layer_path, counts_fname)
         else:
-            pattern = 'heavyhex'
-            counts = os.path.join(name_basis_layer_path,f"{shot_ext}{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_counts.npz")
-            FCIDUMP = os.path.join(name_basis_layer_path,f"{shot_ext}{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_FCIDUMP")
-            save_energy = os.path.join(name_basis_layer_path,f"{shot_ext}{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
-            save_SCI = os.path.join(name_basis_layer_path,f"{shot_ext}{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
+            print(f"Found existing counts file(s): {existing_files} — skipping job submission")
+            counts = existing_files[0]  # already absolute
 
-        initlucj = LUCJ(structure, 
+        initlucj = LUCJ(structure,
                         basis,
-                        sym, 
-                        n_froz = n_froz, 
-                        active_space=active_space, 
-                        n_electrons = None, 
-                        n_orbitals=None, 
-                        spin_sq = spin_sq, 
-                        charge=charge, 
-                        pattern = pattern, 
-                        layers = layers,
-                        device = 'real',
-                        shots = n_shots, 
-                        optimization_level = 3, 
+                        sym,
+                        n_froz=n_froz,
+                        active_space=active_space,
+                        n_electrons=None,
+                        n_orbitals=None,
+                        spin_sq=spin_sq,
+                        charge=charge,
+                        pattern=pattern,
+                        layers=layers,
+                        device='real',
+                        shots=n_shots,
+                        optimization_level=3,
                         channel='ibm_quantum_platform',
                         instance="",
-                        distributed=distributed, 
-                        backend_name='ibm_quebec', 
-                        samples_per_batch = samples_per_batch,
+                        distributed=distributed,
+                        backend_name=backend_name,
+                        samples_per_batch=samples_per_batch,
                         max_iterations=max_iterations,
                         num_batches=num_batches,
-                        # carryover_threshold=1e-6,
                         max_cycle=200,
                         save_molden=False,
-                        n_jobs=1,
+                        n_jobs=16,
                         verbose=True)
 
+        # LUCJ() appears to chdir internally — restore cwd so downstream
+        # relative-path logic (and the next loop iteration) isn't affected.
+        os.chdir(orig_cwd)
 
-        if os.path.exists(counts) is True: # and os.path.exists(save_energy) is False:
+        if not existing_files:
+            initlucj(runjobs=True, postprocess=False)
+
+        if os.path.exists(counts) and not os.path.exists(save_energy):
             print(name, basis, distributed, layers)
-            print(os.path.exists(counts) is True and os.path.exists(save_energy) is False)
-            finalE, subspace = initlucj(runjobs=False,postprocess=True,bitarraypath=counts,usefulqrum=True)
-            with open(save_energy,'w') as f:
-                for i in name, basis, distributed, layers, subspace, finalE:
-                   f.writelines(f"{i}\n")
+            finalE, subspace = initlucj(runjobs=False, postprocess=True, bitarraypath=counts, usefulqrum=True)
+            with open(save_energy, 'w') as f:
+                for i in (name, basis, distributed, layers, subspace, finalE):
+                    f.writelines(f"{i}\n")
         else:
             print(f"{counts} does not exist yet... run it")
-
-
-
-
-# In[ ]:
-
-
-
 
