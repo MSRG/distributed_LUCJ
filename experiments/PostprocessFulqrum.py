@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[ ]:
+# In[1]:
 
 
 import sys
@@ -20,13 +20,13 @@ from glob import glob
 from tqdm import tqdm
 
 
-# In[ ]:
+# In[2]:
 
 
 data  = ['structure','basis','sym','spin_sq','charge','n_froz','active_space']
 
 
-# In[ ]:
+# In[3]:
 
 
 n_acene_params = pd.read_excel("nacenes_parameters.xlsx",index_col=0)[data]
@@ -38,13 +38,13 @@ h2n_params['2n'] = [int(os.path.basename(i).strip("H.xyz")) for i in h2n_params[
 
 # # These are the dataframes with the structures we want to rerun
 
-# In[ ]:
+# In[4]:
 
 
 n_acene_params[(n_acene_params.structure.str.contains("dodeca|undeca"))&(n_acene_params['basis']=='STO-3G')]
 
 
-# In[ ]:
+# In[5]:
 
 
 #h2n_params[(h2n_params['2n']>18)&(h2n_params['2n']<42)]
@@ -53,7 +53,7 @@ h2n_params[(h2n_params['2n']==26) & (h2n_params['basis']=='STO-3G')]
 
 # Example on how to run the old H2 example:
 
-# In[ ]:
+# In[6]:
 
 
 # n_shots = 10_000_000
@@ -64,17 +64,26 @@ if n_shots == 10_000 or 80_000:
 else:
     shot_ext = ""
 
-samples_per_batch = 20000
-max_iterations= 5
+# samples_per_batch = 20000
+# max_iterations= 5
+# num_batches= 15
+samples_per_batch = 10000
+max_iterations= 10
 num_batches= 15
 
 
-# In[ ]:
+# In[7]:
 
 
 rerunacene = n_acene_params[(n_acene_params.structure.str.contains("dodeca|undeca"))&(n_acene_params['basis']=='STO-3G')]
 rerunh2n = h2n_params
 rerundf = pd.concat([rerunh2n,rerunacene])
+
+
+# In[8]:
+
+
+diatomic_params
 
 
 # In[ ]:
