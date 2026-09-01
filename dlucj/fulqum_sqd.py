@@ -187,7 +187,8 @@ def diagonalize_fermionic_hamiltonian(
 
             # Convert the SubspaceHamiltonian into a CSR format sparse matrix,
             # which will also be wrapped in a LinearOperator for faster eigensolving.
-            Hsub_csr_linop = Hsub.to_csr_linearoperator_fast(verbose=True)
+            # Hsub_csr_linop = Hsub.to_csr_linearoperator_fast(verbose=True)
+            Hsub_csr_linop = Hsub.to_csr_linearoperator_fast()
             proj_end = time.perf_counter()
             print(f"  Operator projection took: {proj_end - proj_start:4f} seconds")
     

@@ -1,5 +1,5 @@
 from typing import Sequence
- 
+import time as _time 
 import rustworkx
 from qiskit.providers import BackendV2
 from rustworkx import NoEdgeBetweenNodes, PyGraph
@@ -209,3 +209,139 @@ def get_zigzag_physical_layout(
         return scores[0][0][:-num_alpha_beta_qubits], num_alpha_beta_qubits
  
     return layouts[0][:-num_alpha_beta_qubits], num_alpha_beta_qubits
+
+
+
+
+
+def find_longest_chain(
+    backend_coupling_graph: PyGraph,
+    exclude: set[int] | None = None,
+    time_limit: float = 60.0,
+) -> list[int]:
+    """Find the longest simple path (linear chain) of physically-connected qubits
+    in a backend coupling graph via branch-and-bound DFS. Anytime: always returns
+    the best path found within `time_limit` seconds.
+
+    Args:
+        backend_coupling_graph (PyGraph): Undirected backend coupling graph, e.g.
+            from `_make_backend_cmap_pygraph`.
+        exclude (set[int] | None): Node indices to treat as unavailable (e.g. qubits
+            already claimed by another partition's chain).
+        time_limit (float): Max search time in seconds.
+
+    Returns:
+        List of node indices forming the longest chain found.
+    """
+    exclude = exclude or set()
+    nodes = [n for n in backend_coupling_graph.node_indices() if n not in exclude]
+    node_set = set(nodes)
+
+    def neighbors(n):
+        return [m for m in backend_coupling_graph.neighbors(n) if m in node_set]
+
+    def reachable_count(node, visited):
+        seen = {node}
+        stack = [node]
+        while stack:
+            cur = stack.pop()
+            for nbr in neighbors(cur):
+                if nbr not in visited and nbr not in seen:
+                    seen.add(nbr)
+                    stack.append(nbr)
+        return len(seen)
+
+    best_path: list[int] = []
+    start_time = _time.time()
+
+    def dfs(node, visited, path):
+        nonlocal best_path
+        if len(path) > len(best_path):
+            best_path = path.copy()
+        if _time.time() - start_time > time_limit:
+            return
+        if len(path) + reachable_count(node, visited) - 1 <= len(best_path):
+            return
+        for nbr in sorted(neighbors(node), key=lambda n: len(neighbors(n))):
+            if nbr not in visited:
+                visited.add(nbr)
+                path.append(nbr)
+                dfs(nbr, visited, path)
+                path.pop()
+                visited.remove(nbr)
+                if _time.time() - start_time > time_limit:
+                    return
+
+    leaves = [n for n in nodes if len(neighbors(n)) == 1]
+    others = [n for n in nodes if n not in leaves]
+
+    for start in leaves + others:
+        if _time.time() - start_time > time_limit:
+            break
+        dfs(start, {start}, [start])
+
+    return best_path
+
+
+def get_linear_physical_layout(
+    num_orbitals: int,
+    backend: BackendV2,
+    exclude: set[int] | None = None,
+    score_layouts: bool = True,
+    chain_search_time_limit: float = 60.0,
+) -> list[int]:
+    """Physical qubit layout for a plain linear chain of `num_orbitals` physically-
+    adjacent qubits (e.g. one partition of a distributed alpha/beta LUCJ circuit).
+    Unlike `get_zigzag_physical_layout`, this doesn't need isomorphic subgraph search
+    (which can be slow/fail to find a mapping for large num_orbitals) — it finds the
+    backend's longest connected chain once, then slides a window of size `num_orbitals`
+    along it and (optionally) picks the lowest-error window.
+
+    Args:
+        num_orbitals (int): Chain length needed.
+        backend (BackendV2): Target backend.
+        exclude (set[int] | None): Physical qubits to avoid (e.g. already used by
+            another partition's chain — pass the previous chain's qubits here to
+            get a disjoint chain).
+        score_layouts (bool): If True, score windows by 2Q-gate + readout error
+            and return the best; if False, return the first window found.
+        chain_search_time_limit (float): Time budget for the longest-chain search.
+
+    Returns:
+        List of `num_orbitals` physical qubit indices, consecutive pairs adjacent
+        in the coupling map.
+    """
+    backend_coupling_graph = _make_backend_cmap_pygraph(backend=backend)
+
+    longest_chain = find_longest_chain(
+        backend_coupling_graph, exclude=exclude, time_limit=chain_search_time_limit
+    )
+
+    if len(longest_chain) < num_orbitals:
+        raise ValueError(
+            f"Longest available connected chain on {backend.name} has only "
+            f"{len(longest_chain)} qubits (after exclusions), fewer than the "
+            f"requested num_orbitals={num_orbitals}."
+        )
+
+    windows = [
+        longest_chain[i : i + num_orbitals]
+        for i in range(len(longest_chain) - num_orbitals + 1)
+    ]
+
+    if not score_layouts:
+        return windows[0]
+
+    edges = [[i, i + 1] for i in range(num_orbitals - 1)]
+    two_q_gate_name = IBM_TWO_Q_GATES.intersection(
+        backend.configuration().basis_gates
+    ).pop()
+
+    scores = lightweight_layout_error_scoring(
+        backend=backend,
+        virtual_edges=edges,
+        physical_layouts=windows,
+        two_q_gate_name=two_q_gate_name,
+    )
+
+    return scores[0][0]

@@ -34,8 +34,8 @@ from qiskit_addon_cutting import partition_problem, generate_cutting_experiments
 from qiskit_addon_cutting.automated_cut_finding import find_cuts,OptimizationParameters,DeviceConstraints
 
 
-from .ibm_layout_finder import get_zigzag_physical_layout
 
+from .ibm_layout_finder import get_zigzag_physical_layout, get_linear_physical_layout
 
 
 
@@ -632,9 +632,18 @@ class LUCJ:
         if self.distributed:
             # Transpile
             if self.verbose:
-                print("Generating preset pass managers") 
-            a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=None)
-            b_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=None)
+                print("Finding disjoint alpha/beta chains")
+
+            alpha_layout = get_linear_physical_layout(self.num_orbitals, backend=backend)
+            beta_layout = alpha_layout
+            # beta_layout = get_linear_physical_layout(
+            #     self.num_orbitals, backend=backend, exclude=set(alpha_layout)
+            # )
+
+            if self.verbose:
+                print("Generating preset pass managers")
+            a_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=alpha_layout)
+            b_pass_manager = generate_preset_pass_manager(backend=backend, optimization_level=self.optimization_level, initial_layout=beta_layout)
 
             if self.verbose:
                 print("Running qiskit.PRE_INIT")
@@ -1020,10 +1029,8 @@ class LUCJ:
         # Case C: if runjobs is false and postprocess is true, just postprocess
 
         # Build circuit and/or run device only if runjobs=True
-        if self.runjobs:
-            self.Circuit()
-            if self.bitarraypath is None:
-                self.RunDevice()
+        if self.runjobs and self.bitarraypath is None:
+            self.RunDevice()
         
         # Postprocess only if postprocess=True
         if self.postprocess and (self.bitarraypath is not None or self.runjobs):
