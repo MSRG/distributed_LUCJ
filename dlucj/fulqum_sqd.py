@@ -40,6 +40,20 @@ def unique_alpha_beta_combined(bitstrings):
 
     return unique_ab
 
+# def diagonalize_fermionic_hamiltonian(
+#     nuclear_repulsion_energy,
+#     hcore,
+#     eri,
+#     bit_array,
+#     prob_array,
+#     norb,
+#     nelec,
+#     samples_per_batch = 5000,
+#     num_batches=5,
+#     max_iterations=10,
+#     carryover_threshold=1e-4,
+#     current_occupancies=None,
+#     tol=1e-5):        
 def diagonalize_fermionic_hamiltonian(
     nuclear_repulsion_energy,
     hcore,
@@ -51,10 +65,9 @@ def diagonalize_fermionic_hamiltonian(
     samples_per_batch = 5000,
     num_batches=5,
     max_iterations=10,
-    carryover_threshold=1e-4,
+    carryover_threshold=1e-10,
     current_occupancies=None,
-    tol=1e-5):        
-
+    tol=1e-10): 
     fermionic_op = integrals_to_fq_fermionic_op( one_body_integrals=hcore, two_body_integrals=eri)
     fulqrum_operator = fermionic_op.extended_jw_transformation()
 
