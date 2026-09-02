@@ -205,9 +205,10 @@ def diagonalize_fermionic_hamiltonian(
             proj_end = time.perf_counter()
             print(f"  Operator projection took: {proj_end - proj_start:4f} seconds")
     
-            total_bytes = Hsub_csr_linop.memory_size
-            total_mega_bytes = total_bytes / (1024 * 1024)
-            print(f"  CSR matrix memory: {total_mega_bytes:.6f} MBs")
+            # total_bytes = Hsub_csr_linop.memory_size
+            # total_bytes = Hsub.memory_size
+            # total_mega_bytes = total_bytes / (1024 * 1024)
+            # print(f"  CSR matrix memory: {total_mega_bytes:.6f} MBs")
 
             # Constructing a simple initial guess vector
             v0_start = time.perf_counter()
