@@ -5,7 +5,7 @@ from dlucj.classical import run_DMRG
 structure = '../../../../experiments/molecules/n_acenes/henicosacene.xyz'
 basis = 'STO-3G'
 active_space = range(238, 324)
-sym = True 
+sym = "D2h" 
 spin_sq = 0
 charge = 0
 n_froz = 238
