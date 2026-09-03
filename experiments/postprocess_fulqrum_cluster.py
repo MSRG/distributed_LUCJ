@@ -268,7 +268,7 @@ for _, row in rerundf.iterrows():
 
     name_basis_path = os.path.join(name, basis)
     name_basis_layer_path = os.path.join(name_basis_path, f"L{layers}")
-    for distributed, layers in product([False,True],[1]):
+    for distributed, layers in product([True],[1]):
 
         for numbatches in num_batches:       
             if distributed:
@@ -280,32 +280,32 @@ for _, row in rerundf.iterrows():
                 save_energy = os.path.join(name_basis_layer_path, f"{shot_ext}{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches.txt")
                 job_id = general_name
 
-            if os.path.exists(save_energy) is False:
-                print(save_energy)
-                with open(f"{general_name}_post_process.py", "w") as f:
-                    f.write(input_template.format(
-                        structure=structure,
-                        basis=basis,
-                        active_space=active_space,
-                        sym=sym,
-                        spin_sq=spin_sq,
-                        charge=charge,
-                        n_froz=n_froz,
-                        distributed=distributed,
-                        layers=layers,
-                        samples_per_batch=samples_per_batch,
-                        max_iterations=max_iterations,
-                        num_batches=numbatches,
-                    ))
+#           if os.path.exists(save_energy) is False:
+            print(save_energy)
+            with open(f"{general_name}_post_process.py", "w") as f:
+                f.write(input_template.format(
+                    structure=structure,
+                    basis=basis,
+                    active_space=active_space,
+                    sym=sym,
+                    spin_sq=spin_sq,
+                    charge=charge,
+                    n_froz=n_froz,
+                    distributed=distributed,
+                    layers=layers,
+                    samples_per_batch=samples_per_batch,
+                    max_iterations=max_iterations,
+                    num_batches=numbatches,
+                ))
 
-                with open(f"{general_name}_run.sh", "w") as f:
-                    f.write(slurm_template_nibi.format(
-                        job_id=job_id,
-                        input_name=f"{general_name}_post_process",
-                        n_jobs=64
-                    ))
+            with open(f"{general_name}_run.sh", "w") as f:
+                f.write(slurm_template_nibi.format(
+                    job_id=job_id,
+                    input_name=f"{general_name}_post_process",
+                    n_jobs=64
+                ))
 
 
-                os.chmod(f"{general_name}_run.sh", 0o755)
+            os.chmod(f"{general_name}_run.sh", 0o755)
 
 
