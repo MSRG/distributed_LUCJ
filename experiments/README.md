@@ -4,6 +4,7 @@
     - [ ] Postprocessing
 - [ ] Plots (compare everything with LUCJ/classical refs.):
     - [ ] Bitstring analysis (uniq. from device, # of configs. w/ correct particle number, FCI DIM., etc.)
+        - [ ] Analyze the frequencies of the bitstrings with correct particle number from the device
     - [ ] Config. recovery vs. None
     - [ ] Circuit statistics
 - [ ] Split dLUCJ polyacenes between jobids (aka split the batch)
