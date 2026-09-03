@@ -45,8 +45,8 @@ h2n_params['2n'] = [int(os.path.basename(i).strip("H.xyz")) for i in h2n_params[
 # In[ ]:
 
 
-rerunacene = n_acene_params[(n_acene_params.structure.str.contains("dodeca|undeca"))&(n_acene_params['basis']=='STO-3G')]
-rerunh2n = h2n_params[(h2n_params['2n']>=26)]
+rerunacene = n_acene_params[(n_acene_params.structure.str.contains("dodeca|undeca|heni|ico"))&(n_acene_params['basis']=='STO-3G')]
+rerunh2n = h2n_params[(h2n_params['2n']>=18)]
 rerundf = pd.concat([rerunh2n,rerunacene])
 
 
@@ -302,16 +302,10 @@ for _, row in rerundf.iterrows():
                     f.write(slurm_template_nibi.format(
                         job_id=job_id,
                         input_name=f"{general_name}_post_process",
-                        n_jobs=120
+                        n_jobs=64
                     ))
 
 
                 os.chmod(f"{general_name}_run.sh", 0o755)
-
-
-
-# In[ ]:
-
-
 
 
