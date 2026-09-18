@@ -106,16 +106,28 @@ if os.path.exists(name_basis_layer_path) is False:
 print(distributed, layers)
 if distributed:
     pattern = 'alltoall'
-    counts = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend_name}_dLUCJ_counts.npz")
-    FCIDUMP = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend_name}_dLUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend_name}_dLUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend_name}_dLUCJ_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
+    suffix = 'dLUCJ'
 else:
     pattern = 'heavyhex'
-    counts = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend_name}_LUCJ_counts.npz")
-    FCIDUMP = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend_name}_LUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend_name}_LUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend_name}_LUCJ_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
+    suffix = 'LUCJ'
+
+# Detect which backend actually produced the hardware counts at RUN TIME,
+# rather than trusting whatever backend was baked in when this post-process
+# script was generated -- the counts file may not have existed yet back
+# then (e.g. the hardware job was still queued/running).
+counts_glob = os.path.join(name_basis_layer_path, f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_*_{{suffix}}_counts.npz")
+matches = sorted(glob(counts_glob))
+if matches:
+    counts = matches[0]
+    backend_name = os.path.basename(counts).split("_real_")[1].split(f"_{{suffix}}_")[0]
+else:
+    backend_name = {backend_name!r}
+    counts = os.path.join(name_basis_layer_path, f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{{backend_name}}_{{suffix}}_counts.npz")
+    print(f"WARNING: no counts file found matching '{{counts_glob}}'; defaulting backend_name to {{backend_name!r}}")
+
+FCIDUMP = os.path.join(name_basis_layer_path, f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{{backend_name}}_{{suffix}}_FCIDUMP")
+save_energy = os.path.join(name_basis_layer_path, f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{{backend_name}}_{{suffix}}_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
+save_SCI = os.path.join(name_basis_layer_path, f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{{backend_name}}_{{suffix}}_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
 
 initlucj = LUCJ(structure, 
                 basis,
@@ -134,7 +146,7 @@ initlucj = LUCJ(structure,
                 channel='ibm_quantum_platform',
                 instance="***REMOVED-INSTANCE***",
                 distributed=distributed, 
-                backend_name={backend_name!r}, 
+                backend_name=backend_name, 
                 samples_per_batch={samples_per_batch},
                 max_iterations={max_iterations},
                 num_batches={num_batches},
@@ -272,7 +284,12 @@ for _, row in rerundf.iterrows():
 
     name_basis_path = os.path.join(name, basis)
     name_basis_layer_path = os.path.join(name_basis_path, f"L{layers}")
-    for distributed, layers in product([True],[1]):
+    # icosacene/henicosacene can't fit on the Heron (heavy-hex) coupling map,
+    # so only dLUCJ (all-to-all) applies to them. dodecacene/undecacene can
+    # run both, and undecacene's LUCJ track still needs postprocessing.
+    heron_incompatible = {'henicosacene', 'icosacene'}
+    distributed_values = [True] if name in heron_incompatible else [False, True]
+    for distributed, layers in product(distributed_values,[1]):
         suffix = "dLUCJ" if distributed else "LUCJ"
 
         # Auto-detect which backend actually produced the hardware counts for
