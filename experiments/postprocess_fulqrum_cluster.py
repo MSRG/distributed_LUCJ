@@ -101,16 +101,16 @@ if os.path.exists(name_basis_layer_path) is False:
 print(distributed, layers)
 if distributed:
     pattern = 'alltoall'
-    counts = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_counts.npz")
-    FCIDUMP = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_dLUCJ_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
+    counts = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend_name}_dLUCJ_counts.npz")
+    FCIDUMP = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend_name}_dLUCJ_FCIDUMP")
+    save_energy = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend_name}_dLUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend_name}_dLUCJ_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
 else:
     pattern = 'heavyhex'
-    counts = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_counts.npz")
-    FCIDUMP = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_ibm_quebec_LUCJ_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
+    counts = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend_name}_LUCJ_counts.npz")
+    FCIDUMP = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend_name}_LUCJ_FCIDUMP")
+    save_energy = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend_name}_LUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend_name}_LUCJ_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
 
 initlucj = LUCJ(structure, 
                 basis,
@@ -129,7 +129,7 @@ initlucj = LUCJ(structure,
                 channel='ibm_quantum_platform',
                 instance="***REMOVED-INSTANCE***",
                 distributed=distributed, 
-                backend_name='ibm_quebec', 
+                backend_name={backend_name!r}, 
                 samples_per_batch={samples_per_batch},
                 max_iterations={max_iterations},
                 num_batches={num_batches},
@@ -264,20 +264,34 @@ for _, row in rerundf.iterrows():
     name = os.path.basename(structure).replace(".xyz","")
     layers = 1
     device = 'real'
-    backend_name = 'ibm_quebec'
 
     name_basis_path = os.path.join(name, basis)
     name_basis_layer_path = os.path.join(name_basis_path, f"L{layers}")
     for distributed, layers in product([True],[1]):
+        suffix = "dLUCJ" if distributed else "LUCJ"
+
+        # Auto-detect which backend actually produced the hardware counts for
+        # this molecule instead of assuming a single fixed device. Big acenes
+        # like icosacene/henicosacene were run on a different backend than
+        # smaller molecules, so look up the real device extension from the
+        # counts file on disk rather than hardcoding it.
+        counts_glob = os.path.join(name_basis_layer_path, f"{shot_ext}{name}_{basis}_L{layers}_real_*_{suffix}_counts.npz")
+        matches = sorted(glob(counts_glob))
+        if matches:
+            backend_name = os.path.basename(matches[0]).split("_real_")[1].split(f"_{suffix}_")[0]
+        else:
+            backend_name = 'ibm_quebec'
+            print(f"WARNING: no counts file found matching '{counts_glob}'; "
+                  f"defaulting backend_name to {backend_name!r} for {name}/{basis}/L{layers} ({suffix})")
 
         for numbatches in num_batches:       
             if distributed:
                 general_name = f"{shot_ext}{name}_{basis}_L{layers}_{device}_{backend_name}_dLUCJ_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches"
-                save_energy = os.path.join(name_basis_layer_path, f"{shot_ext}{name}_{basis}_L{layers}_real_ibm_quebec_dLUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches.txt")
+                save_energy = os.path.join(name_basis_layer_path, f"{shot_ext}{name}_{basis}_L{layers}_real_{backend_name}_dLUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches.txt")
                 job_id = general_name
             else:
                 general_name = f"{shot_ext}{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches"
-                save_energy = os.path.join(name_basis_layer_path, f"{shot_ext}{name}_{basis}_L{layers}_real_ibm_quebec_LUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches.txt")
+                save_energy = os.path.join(name_basis_layer_path, f"{shot_ext}{name}_{basis}_L{layers}_real_{backend_name}_LUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches.txt")
                 job_id = general_name
 
 #           if os.path.exists(save_energy) is False:
@@ -296,6 +310,7 @@ for _, row in rerundf.iterrows():
                     samples_per_batch=samples_per_batch,
                     max_iterations=max_iterations,
                     num_batches=numbatches,
+                    backend_name=backend_name,
                 ))
 
             with open(f"{general_name}_run.sh", "w") as f:
