@@ -47,7 +47,12 @@ h2n_params['2n'] = [int(os.path.basename(i).strip("H.xyz")) for i in h2n_params[
 
 rerunacene = n_acene_params[(n_acene_params.structure.str.contains("dodeca|undeca|heni|ico"))&(n_acene_params['basis']=='STO-3G')]
 rerunh2n = h2n_params[(h2n_params['2n']>=18)]
-rerundf = pd.concat([rerunh2n,rerunacene])
+
+# Set to True to only (re)generate post-processing jobs for the big acenes
+# (dodecacene/undecacene/henicosacene/icosacene). Set to False to also sweep
+# every H2n hydrogen chain (H18-H50, all basis sets) each time this is run.
+acenes_only = True
+rerundf = rerunacene if acenes_only else pd.concat([rerunh2n,rerunacene])
 
 
 # In[ ]:
