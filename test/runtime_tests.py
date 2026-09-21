@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 import numpy as np
 from generallucj import LUCJ
@@ -38,7 +39,7 @@ for _, row in df.iloc[0:2].iterrows():
                     shots = 10_000, 
                     optimization_level = 3, 
                     channel='ibm_quantum_platform',
-                    instance="***REMOVED-INSTANCE***",
+                    instance=os.environ.get("IBM_QUANTUM_INSTANCE"),
                     distributed=distributed, 
                     backend_name='default',                 
                     verbose=False)

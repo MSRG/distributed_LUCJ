@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 import numpy as np
 from generallucj import LUCJ
@@ -8,7 +9,7 @@ from qiskit_addon_sqd.counts import counts_to_arrays, bit_array_to_arrays
 
 df = pd.read_csv("../experiments/GMJ_hchains.csv",index_col=None,header=None).rename(columns={0:"name",1:'basis',2:'layers',3:'distributed',4:'jobids'})
 
-service = QiskitRuntimeService(channel='ibm_quantum_platform',instance='***REMOVED-INSTANCE***')
+service = QiskitRuntimeService(channel='ibm_quantum_platform',instance=os.environ.get('IBM_QUANTUM_INSTANCE'))
 
 
 lucj_fcifile="./H2_STO-3G_L1_LUCJ_FCIDUMP"
@@ -46,7 +47,7 @@ for _, row in df.iloc[0:2].iterrows():
                     shots = 10_000, 
                     optimization_level = 3, 
                     channel='ibm_quantum_platform',
-                    instance='***REMOVED-INSTANCE***',
+                    instance=os.environ.get('IBM_QUANTUM_INSTANCE'),
                     distributed=distributed, 
                     backend_name='ibm_quebec',                 
                     verbose=False)
@@ -101,7 +102,7 @@ for _, row in df.iloc[0:2].iterrows():
                     shots = 10_000, 
                     optimization_level = 3, 
                     channel='ibm_quantum_platform',
-                    instance='***REMOVED-INSTANCE***',
+                    instance=os.environ.get('IBM_QUANTUM_INSTANCE'),
                     distributed=distributed, 
                     backend_name='ibm_quebec',                 
                     verbose=False)
@@ -159,7 +160,7 @@ for _, row in df.iloc[0:2].iterrows():
                     shots = 10_000, 
                     optimization_level = 3, 
                     channel='ibm_quantum_platform',
-                    instance='***REMOVED-INSTANCE***',
+                    instance=os.environ.get('IBM_QUANTUM_INSTANCE'),
                     distributed=distributed, 
                     backend_name='ibm_quebec',                 
                     verbose=False)

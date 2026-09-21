@@ -47,12 +47,12 @@ h2n_params['2n'] = [int(os.path.basename(i).strip("H.xyz")) for i in h2n_params[
 
 # service = QiskitRuntimeService(
 #     channel='ibm_quantum_platform',
-#     instance='***REMOVED-INSTANCE***'
+#     instance=os.environ.get('IBM_QUANTUM_INSTANCE')
 # )
 # job = service.job('da3ktuuaa69c739ipat0')
 # job_result = job.result()
 
-# service = QiskitRuntimeService(token="***REMOVED***",channel='ibm_quantum_platform',instance="***REMOVED-INSTANCE***")
+# service = QiskitRuntimeService(token=os.environ["IBM_QUANTUM_TOKEN"],channel='ibm_quantum_platform',instance=os.environ.get("IBM_QUANTUM_INSTANCE"))
 # jobs = service.jobs(session_id="cc2a5a7c-a49e-4b8a-926c-f272f419a134")
 
 # from qiskit_addon_sqd.counts import counts_to_arrays, bit_array_to_arrays
@@ -172,9 +172,9 @@ for _, row in rerunacene.iterrows():
                 device='real',
                 shots=n_shots, 
                 optimization_level=3, 
-                token="***REMOVED***",
+                token=os.environ["IBM_QUANTUM_TOKEN"],
                 channel='ibm_quantum_platform',
-                instance="***REMOVED-INSTANCE***",
+                instance=os.environ.get("IBM_QUANTUM_INSTANCE"),
                 distributed=distributed, 
                 backend_name=backend_name, 
                 samples_per_batch=5000,

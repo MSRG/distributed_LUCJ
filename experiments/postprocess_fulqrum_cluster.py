@@ -71,9 +71,8 @@ from qiskit import qpy
 from glob import glob
 from tqdm import tqdm
 
-n_shots = 80_000
-# n_shots = None
-if n_shots in (10_000_000, 80_000):
+n_shots = {n_shots}
+if n_shots is not None:
     shot_ext = f"{{n_shots}}_"
 else:
     shot_ext = ""
@@ -132,7 +131,7 @@ initlucj = LUCJ(structure,
                 shots=n_shots, 
                 optimization_level=3, 
                 channel='ibm_quantum_platform',
-                instance="***REMOVED-INSTANCE***",
+                instance=os.environ.get("IBM_QUANTUM_INSTANCE"),
                 distributed=distributed, 
                 backend_name={backend!r}, 
                 samples_per_batch={samples_per_batch},
@@ -248,9 +247,10 @@ num_batches = [10,15,20]
 
 
 # n_shots = 10_000_000
+# n_shots = 800_000
 n_shots = 80_000
 # n_shots = None
-if n_shots in (10_000_000, 80_000):
+if n_shots is not None:
     shot_ext = f"{n_shots}_"
 else:
     shot_ext = ""
@@ -315,6 +315,7 @@ for _, row in rerundf.iterrows():
                     samples_per_batch=samples_per_batch,
                     max_iterations=max_iterations,
                     num_batches=numbatches,
+                    n_shots=n_shots,
                 ))
 
             with open(f"{general_name}_run.sh", "w") as f:

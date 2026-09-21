@@ -94,7 +94,7 @@ for _, row in diatomic_params.iterrows():
                         shots = 10_000, 
                         optimization_level = 3, 
                         channel='ibm_quantum_platform',
-                        instance="***REMOVED-INSTANCE***",
+                        instance=os.environ.get("IBM_QUANTUM_INSTANCE"),
                         distributed=distributed, 
                         backend_name='ibm_quebec', 
                         samples_per_batch = 5000,

@@ -803,7 +803,7 @@ class ExperimentManager:
         #     instance=self.instance)
         service = QiskitRuntimeService(
             channel='ibm_quantum_platform',
-            instance='***REMOVED-INSTANCE***'
+            instance=os.environ.get('IBM_QUANTUM_INSTANCE')
         )        
         
         # Check if query was executed successfully
