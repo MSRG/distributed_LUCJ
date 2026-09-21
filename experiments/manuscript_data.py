@@ -20,7 +20,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(BASE)
 OUT = 'manuscript_data'
 os.makedirs(OUT, exist_ok=True)
-CHAINS = ['H2', 'H10', 'H14', 'H16', 'H18', 'H26', 'H34', 'H42', 'H50']
+CHAINS = ['H2', 'H10', 'H18', 'H26', 'H34', 'H42', 'H50']
 ACENES = ['undecacene', 'dodecacene', 'icosacene', 'henicosacene']
 BASES = ['STO-3G', 'cc-pVDZ', 'cc-pVTZ']
 

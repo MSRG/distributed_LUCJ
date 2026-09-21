@@ -47,7 +47,7 @@ def diatomic_rows():
 
 def chain_rows():
     rows = []
-    names = ['H2', 'H10', 'H14', 'H16', 'H18', 'H26', 'H34', 'H42', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene']
+    names = ['H2', 'H10', 'H18', 'H26', 'H34', 'H42', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene']
     for name in names:
         for basis in ('STO-3G', 'cc-pVDZ', 'cc-pVTZ'):
             d = load(f'{name}/{basis}/L1/80000_{name}_{basis}_L1_real_ibm_pittsburgh_dLUCJ_meta.json')
@@ -98,7 +98,7 @@ def write_energies():
          r'\toprule', r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{ref}}$ (source) & LUCJ $10^{4}$ & LUCJ $8\times10^{4}$ & dLUCJ $8\times10^{4}$ \\', r'\midrule', r'\endfirsthead',
          r'\toprule', r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{ref}}$ (source) & LUCJ $10^{4}$ & LUCJ $8\times10^{4}$ & dLUCJ $8\times10^{4}$ \\', r'\midrule', r'\endhead',
          r'\bottomrule', r'\endfoot']
-    names = ['H2', 'H10', 'H14', 'H16', 'H18', 'H26', 'H34', 'H42', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene']
+    names = ['H2', 'H10', 'H18', 'H26', 'H34', 'H42', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene']
     for name in names:
         for basis in ('STO-3G', 'cc-pVDZ', 'cc-pVTZ'):
             s = best[(best.name == name) & (best.basis == basis)]

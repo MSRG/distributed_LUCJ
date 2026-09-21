@@ -51,7 +51,7 @@ for name in ('H26', 'H34', 'H42', 'H50'):
         lo, hi = rng(name, 'LUCJ', shots)
         put(f'{WORD[name]}{tag}lo', f'{lo:.0f}' if hi > 5 else f'{lo:.1f}')
         put(f'{WORD[name]}{tag}hi', f'{hi:.0f}' if hi > 5 else f'{hi:.1f}')
-lo = min(rng(n_, 'LUCJ', 10_000)[0] for n_ in ('H14', 'H16', 'H18'))
+lo = min(rng(n_, 'LUCJ', 10_000)[0] for n_ in ('H18',))
 put('Hteenmin', f'{lo:.0f}')
 t = pd.read_csv('manuscript_data/shot_scaling_matched.csv')
 med = t.groupby('name')[['pct_1e4', 'pct_8e4']].median()

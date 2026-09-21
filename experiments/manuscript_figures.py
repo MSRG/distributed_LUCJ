@@ -19,7 +19,7 @@ import uoft_style as U
 BASE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(BASE)
 U.apply()
-CHAINS = ['H2', 'H10', 'H14', 'H16', 'H18', 'H26', 'H34', 'H42', 'H50']
+CHAINS = ['H2', 'H10', 'H18', 'H26', 'H34', 'H42', 'H50']
 NORB = {c: int(c[1:]) for c in CHAINS}
 ACENES = {'undecacene': 46, 'dodecacene': 50, 'icosacene': 82, 'henicosacene': 86}
 BASES = ['STO-3G', 'cc-pVDZ', 'cc-pVTZ']
