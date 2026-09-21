@@ -40,7 +40,7 @@ python manuscript_figures.py         # all figures, or e.g. `fig3 ed1`
 
 Outputs: tables in `manuscript_tables/`, figures (PDF and PNG) in `manuscript_figures/`, CSVs in `manuscript_data/`.
 
-To update the manuscript: copy the PDFs into `images/final/`, paste changed tables into `MANUSCRIPT.tex` / `SI.tex` (the Springer Nature template forbids `\input`), then run pdflatex, bibtex, pdflatex, pdflatex on SI first, then MANUSCRIPT (the main file reads SI labels from `SI.aux`).
+To update the manuscript: copy the PDFs into `images/final/`, paste changed tables into `MANUSCRIPT.tex` / `SI.tex` (the journal class forbids `\input`), then run pdflatex, bibtex, pdflatex, pdflatex on SI first, then MANUSCRIPT (the main file reads SI labels from `SI.aux`).
 
 ## Still missing
 dLUCJ energies for H18-H50, undecacene and dodecacene need cluster post-processing (`N_SHOTS=80000 python postprocess_fulqrum_cluster.py`, `submit_reruns.sh`); then rerun `manuscript_data.py` and `manuscript_figures.py`.
