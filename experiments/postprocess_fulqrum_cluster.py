@@ -51,7 +51,7 @@ rerunh2n = h2n_params[(h2n_params['2n']>=18)]
 # Set to True to only (re)generate post-processing jobs for the big acenes
 # (dodecacene/undecacene/henicosacene/icosacene). Set to False to also sweep
 # every H2n hydrogen chain (H18-H50, all basis sets) each time this is run.
-acenes_only = True
+acenes_only = False
 rerundf = rerunacene if acenes_only else pd.concat([rerunh2n,rerunacene])
 
 
@@ -259,15 +259,10 @@ else:
 # In[ ]:
 
 
-# Backends in order of preference: use pittsburgh counts when they exist, otherwise fall back to quebec.
-BACKENDS = ['ibm_pittsburgh', 'ibm_quebec']
+# Only ibm_pittsburgh counts are valid: the older ibm_quebec runs used incorrectly scaled shot counts,
+# so they are never used as a fallback.
+backend = 'ibm_pittsburgh'
 device = 'real'
-
-# Non-distributed (LUCJ) postprocessing is only wanted for these (name, basis); everything else is dLUCJ only.
-LUCJ_RUNS = {('undecacene', 'STO-3G'), ('H26', 'cc-pVDZ'), ('H26', 'cc-pVTZ'), ('H26', 'STO-3G')}
-
-# If a quebec energy file already exists for a config, still redo it with pittsburgh counts?
-REDO_IF_QUEBEC_ENERGY_EXISTS = True
 
 
 def stem(name, basis, layers, backend, method):
@@ -287,27 +282,20 @@ for _, row in rerundf.iterrows():
     name = os.path.basename(structure).replace(".xyz","")
 
     name_basis_layer_path = None
-    modes = [True, False] if (name, basis) in LUCJ_RUNS else [True]
-    for distributed, layers in product(modes, [1]):
+    for distributed, layers in product([True, False], [1]):
         method = 'dLUCJ' if distributed else 'LUCJ'
         name_basis_layer_path = os.path.join(name, basis, f"L{layers}")
 
-        # pick the backend whose counts file actually exists
-        backend = next((b for b in BACKENDS
-                        if os.path.exists(os.path.join(name_basis_layer_path, stem(name, basis, layers, b, method) + "_counts.npz"))), None)
-        if backend is None:
-            print(f"SKIP (no counts for any backend): {name} {basis} {method}")
+        if not os.path.exists(os.path.join(name_basis_layer_path, stem(name, basis, layers, backend, method) + "_counts.npz")):
+            print(f"SKIP (no {backend} counts): {name} {basis} {method}")
             continue
 
         for numbatches in num_batches:
             general_name = f"{stem(name, basis, layers, backend, method)}_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches"
-            energy_name = lambda b: os.path.join(name_basis_layer_path, f"{stem(name, basis, layers, b, method)}_energy_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches.txt")
+            energy_file = os.path.join(name_basis_layer_path, f"{stem(name, basis, layers, backend, method)}_energy_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches.txt")
 
-            if os.path.exists(energy_name(backend)):
-                print(f"SKIP (energy exists): {energy_name(backend)}")
-                continue
-            if not REDO_IF_QUEBEC_ENERGY_EXISTS and os.path.exists(energy_name('ibm_quebec')):
-                print(f"SKIP (quebec energy exists): {energy_name('ibm_quebec')}")
+            if os.path.exists(energy_file):
+                print(f"SKIP (energy exists): {energy_file}")
                 continue
 
             print(f"{backend:15s} {general_name}")
