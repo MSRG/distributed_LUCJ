@@ -225,7 +225,13 @@ def ansatz_counts(N):
     return out
 
 
-ans = {N: ansatz_counts(N) for N in (10, 26, 50)}
+_cache = os.path.join('manuscript_data', 'ansatz_counts.json')
+if os.path.exists(_cache):                                    # the OpenFermion sampling takes about a minute; cache it
+    ans = {int(k): v for k, v in json.load(open(_cache)).items()}
+else:
+    ans = {N: ansatz_counts(N) for N in (10, 26, 50)}
+    os.makedirs('manuscript_data', exist_ok=True)
+    json.dump({str(k): v for k, v in ans.items()}, open(_cache, 'w'))
 lines = [r'\begin{tabular}{llrrr}', r'\toprule', r'Ansatz & $N$ & Parameters & Two-qubit gates & $P_{\mathrm{clean}}$ at $\varepsilon=0.3\%$ \\', r'\midrule']
 for name in ('qUCCSD', 'UpCCGSD', 'UpCCD'):
     for N in (10, 26, 50):
