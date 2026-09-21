@@ -1,0 +1,108 @@
+"""Diagnostics on raw hardware counts files, used by HCIAnalysis.ipynb.
+
+Only valid inputs are used: dLUCJ -> ibm_pittsburgh, LUCJ -> ibm_quebec
+(the ibm_quebec dLUCJ runs used incorrectly scaled shots).
+"""
+import glob
+import json
+import math
+import os
+import re
+from math import comb
+
+import numpy as np
+import pandas as pd
+
+BACKEND = {'dLUCJ': 'ibm_pittsburgh', 'LUCJ': 'ibm_quebec'}
+SYSTEMS = ([(f'H{c}', b) for c in (18, 26, 34, 42, 50) for b in ('STO-3G', 'cc-pVDZ', 'cc-pVTZ')]
+           + [(a, 'STO-3G') for a in ('undecacene', 'dodecacene', 'icosacene', 'henicosacene')])
+
+
+def counts_path(name, basis, method, shots=80000):
+    return f'{name}/{basis}/L1/{shots}_{name}_{basis}_L1_real_{BACKEND[method]}_{method}_counts.npz'
+
+
+def _norb_nelec(d):
+    for f in glob.glob(f'{d}/*FCIDUMP'):
+        m = re.search(r'NORB=\s*(\d+),\s*NELEC=\s*(\d+)', open(f).read(400))
+        if m:
+            return int(m.group(1)), int(m.group(2)), 'FCIDUMP'
+    return None, None, None
+
+
+def analyze(f):
+    """Statistics of one counts file. Rows of the matrix are unique bitstrings; probs are weights
+    (quasi-probabilities, i.e. can be negative, for dLUCJ)."""
+    d = os.path.dirname(f)
+    z = np.load(f, allow_pickle=True)
+    M, p = z['bitstring_matrix_full'], z['probs_arr_full'].astype(float)
+    p = p / p.sum()
+    n = M.shape[1] // 2
+    n0, ne, src = _norb_nelec(d)
+    k = ne // 2 if ne else n // 2           # every system here is closed shell with k = n/2
+    assert n0 in (None, n)
+    H = [M[:, :n], M[:, n:]]
+    valid = (H[0].sum(1) == k) & (H[1].sum(1) == k)
+    out = dict(n_orb=n, k=k, k_source=src or 'assumed n/2', unique_rows=len(M),
+               valid_shots_pct=100 * p[valid].sum(), valid_random_pct=100 * (comb(n, k) / 2 ** n) ** 2,
+               negative_weight_rows_pct=100 * (p < 0).mean())
+    # which end of the bit string holds the HF occupation: take the one closer to HF
+    best = None
+    for lo in (True, False):
+        ex = [k - (h[:, :k] if lo else h[:, n - k:]).sum(1) for h in H]
+        m = np.mean([np.abs(e[valid]).mean() for e in ex]) if valid.any() else np.inf
+        if best is None or m < best[0]:
+            best = (m, lo, ex)
+    _, lo, ex = best
+    e_all = np.concatenate([ex[0][valid], ex[1][valid]])
+    out['mean_excitation'] = float(e_all.mean()) if len(e_all) else np.nan
+    out['mean_excitation_random'] = k * (n - k) / n
+    # unique valid half-strings (alpha and beta pooled) and how many HF singles / doubles they contain
+    S = np.unique(np.concatenate([np.packbits(h[valid], axis=1) for h in H]), axis=0)
+    U = np.unpackbits(S, axis=1)[:, :n].astype(bool)
+    exu = k - (U[:, :k] if lo else U[:, n - k:]).sum(1)
+    out['unique_valid_strings'] = len(U)
+    out['n_singles'] = k * (n - k)
+    out['n_doubles'] = comb(k, 2) * comb(n - k, 2)
+    out['singles_found'] = int((exu == 1).sum())
+    out['doubles_found'] = int((exu == 2).sum())
+    out['singles_cov_pct'] = 100 * out['singles_found'] / out['n_singles']
+    out['doubles_cov_pct'] = 100 * out['doubles_found'] / out['n_doubles']
+    return out
+
+
+def collect(shots=80000, verbose=True):
+    rows = []
+    for name, basis in SYSTEMS:
+        for method in ('dLUCJ', 'LUCJ'):
+            f = counts_path(name, basis, method, shots)
+            if not os.path.exists(f):
+                continue
+            try:
+                o = analyze(f)
+            except Exception as e:                       # keep going, record the failure
+                o = dict(error=repr(e)[:120])
+            o.update(system=f'{name} {basis}', name=name, basis=basis, method=method, backend=BACKEND[method])
+            rows.append(o)
+            if verbose:
+                print('done', o['system'], method)
+    return pd.DataFrame(rows)
+
+
+def gate_table(shots=80000):
+    """Two-qubit gate counts and sampling overhead per half-circuit, from the job metadata (dLUCJ, pittsburgh)."""
+    rows = []
+    for name, basis in SYSTEMS:
+        f = f'{name}/{basis}/L1/{shots}_{name}_{basis}_L1_real_ibm_pittsburgh_dLUCJ_meta.json'
+        if not os.path.exists(f):
+            continue
+        d = json.load(open(f))
+        rows.append(dict(system=f'{name} {basis}', name=name, basis=basis, n_qubits=d['n_qubits'],
+                         cx_per_half=d['two_qubit_count_alpha'], cx_depth=d['two_qubit_depth'],
+                         overhead=d['overhead']))
+    return pd.DataFrame(rows)
+
+
+if __name__ == '__main__':
+    collect().to_csv('counts_diagnostics.csv', index=False)
+    print('wrote counts_diagnostics.csv')
