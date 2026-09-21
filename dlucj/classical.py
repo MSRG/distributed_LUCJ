@@ -9,7 +9,7 @@ from pathlib import Path
 import pandas as pd
 import pyscf
 import math
-from pyscf import gto, scf, mcscf, cc, tools, lib, dmrgscf
+from pyscf import gto, scf, mcscf, cc, tools, lib
 from qiskit_addon_sqd.fermion import SCIResult, SCIState, bitstring_matrix_to_ci_strs
 import ctypes
 try:
@@ -637,6 +637,21 @@ def run_dice(structure,
     return datadf  
 
 
+def _load_dmrgscf():
+    """Import PySCF's dmrgscf lazily, pointed at block2main, without needing its settings.py."""
+    from pyscf import __config__
+    blockexe = shutil.which("block2main")
+    if blockexe is None:
+        raise RuntimeError("block2main not found on PATH (pip install block2)")
+    __config__.dmrgscf_BLOCKEXE = blockexe
+    __config__.dmrgscf_BLOCKSCRATCHDIR = lib.param.TMPDIR
+    __config__.dmrgscf_MPIPREFIX = ''
+    from pyscf.dmrgscf import dmrgci
+    dmrgci.settings.BLOCKEXE = blockexe
+    dmrgci.settings.MPIPREFIX = ''
+    return dmrgci
+
+
 def run_DMRG(structure,
                   basis,
                   active_space,
@@ -647,8 +662,7 @@ def run_DMRG(structure,
                   n_jobs = None
                   
                  ):
-    dmrgscf.settings.BLOCKEXE = os.popen("which block2main").read().strip()
-    dmrgscf.settings.MPIPREFIX = ''
+    dmrgci = _load_dmrgscf()
     mol = gto.Mole()
     mol.build(
         atom=structure,
@@ -717,7 +731,7 @@ def run_DMRG(structure,
     #num_threads = omp.omp_get_max_threads()
     # print(f"OMP Max Threads: {num_threads}")
     mc = mcscf.CASCI(HF, num_orbitals, nelec)
-    mc.fcisolver = dmrgscf.DMRGCI(mol, maxM=1000, tol=1E-10)
+    mc.fcisolver = dmrgci.DMRGCI(mol, maxM=1000, tol=1E-10)
     mc.fcisolver.runtimeDir = lib.param.TMPDIR
     mc.fcisolver.scratchDirectory = lib.param.TMPDIR
     # Derive available memory from SLURM allocation (in GB), with fallback

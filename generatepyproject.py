@@ -32,7 +32,10 @@ def generate_pyproject(name="distributed-lucj", version="0.1.0"):
             "description": "Auto-generated from requirements.txt",
             "readme": "README.md",
             "requires-python": ">=3.13",
-            "dependencies": deps
+            "dependencies": deps,
+            "optional-dependencies": {
+                "dmrg": ["pyscf-dmrgscf @ git+https://github.com/pyscf/dmrgscf", "block2"],
+            },
         }
     }
 

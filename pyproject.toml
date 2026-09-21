@@ -47,6 +47,12 @@ dependencies = [
     "primme"
 ]
 
+[project.optional-dependencies]
+dmrg = [
+    "pyscf-dmrgscf @ git+https://github.com/pyscf/dmrgscf",
+    "block2",
+]
+
 [tool.setuptools.packages.find]
 include = ["dlucj"]
 exclude = ["tests*", "experiments*", "classical_data*"]

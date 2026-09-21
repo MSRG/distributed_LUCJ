@@ -1,3 +1,155 @@
-# How to install the dLUCJ package
-In this directory perform `pip install -e .`, followed by the same command in your `qiskit-dice-addon` directory.
+# Distributed LUCJ (dLUCJ)
 
+Local unitary cluster Jastrow (LUCJ) and circuit-cut, distributed LUCJ (dLUCJ) state preparation on IBM hardware,
+with sample-based quantum diagonalization (SQD) post-processing.
+
+| Path | Contents |
+| --- | --- |
+| `dlucj/` | The Python package (`generallucj.py`, `classical.py`, `fulqum_sqd.py`, `ibm_layout_finder.py`) |
+| `experiments/` | Hardware-run and post-processing scripts/notebooks, counts and energy files |
+| `classical_data/` | Classical reference energies (RHF, HCI, DMRG) |
+| `test/` | Tests |
+
+Only the core install (section 1) is needed to build circuits and run on simulators.
+IBM credentials (section 2) are needed for hardware, Fulqrum (section 3) for `usefulqrum=True` post-processing,
+and Dice (section 4) for HCI/SCI references and the Dice-based SQD solver.
+
+## 1. Install the Python package
+
+Python 3.10 or newer is required (developed on 3.13; the cluster uses 3.11).
+
+```bash
+conda create -n distributed_LUCJ python=3.13
+conda activate distributed_LUCJ
+
+git clone https://github.com/MSRG/distributed_LUCJ.git
+cd distributed_LUCJ
+pip install -e .
+```
+
+`pip install -e .` installs the `dlucj` package and the dependencies pinned in `pyproject.toml`
+(`qiskit==2.2.1`, `ffsim==0.0.60`, `qiskit-addon-sqd`, `qiskit-addon-cutting`, `qiskit-ibm-runtime`, `pyscf`, `jax`, `primme`, ...).
+`requirements.txt` is the full pinned environment from the development machine (including Jupyter); use it instead if you want an identical setup:
+`pip install -r requirements.txt && pip install -e . --no-deps`.
+
+Fulqrum and the Dice solver (sections 3 and 4) are separate installs; DMRG tools are the optional `dmrg` extra (section 4c).
+`dlucj.generallucj` (circuits, hardware runs, SQD) works without any of them.
+
+## 2. IBM Quantum credentials
+
+Hardware scripts read two environment variables. Never put the key or the instance CRN in a tracked file.
+
+| Variable | Used by |
+| --- | --- |
+| `IBM_QUANTUM_TOKEN` | Your IBM Quantum API key. Required by the `HardwareRuns*` scripts/notebooks and `HardwareRunsLargeShots.py` |
+| `IBM_QUANTUM_INSTANCE` | The instance CRN (`crn:v1:bluemix:...::`). Required by `HardwareRunsLargeShots.py`; optional for the post-processing scripts, which never submit jobs |
+
+Set them once with the helper script, which stores them in `~/.ibm_quantum_env` (mode 600) and sources that file from `~/.zshrc` / `~/.bashrc`:
+
+```bash
+./setup_ibm_env.sh              # from the repo root; prompts for the CRN (first run only) and the API key (hidden)
+source ~/.ibm_quantum_env       # load into the current shell
+```
+
+To rotate the key later, create a new key on the IBM Quantum Platform, delete the old one (IBM Cloud, Manage, Access (IAM), API keys),
+and run `./setup_ibm_env.sh` again. Press Enter at the instance prompt to keep it.
+
+Notes:
+* Jupyter and IDEs started from the Dock/Finder do not see variables from `~/.zshrc`. Start them from a terminal that has run `source ~/.ibm_quantum_env`.
+* Set the variables on the cluster too (run the script there, or export them in the SLURM script).
+* Alternatively save an account once with `QiskitRuntimeService.save_account(channel="ibm_quantum_platform", token=..., instance=..., overwrite=True)`.
+  It is stored in `~/.qiskit/qiskit-ibm.json` (`chmod 600` it), and any script that passes `token=None` picks it up.
+
+## 3. Fulqrum (SQD post-processing)
+
+[Fulqrum](https://github.com/qiskit-community/fulqrum) provides the fast subspace diagonalization used when post-processing with `usefulqrum=True`
+(`dlucj/fulqum_sqd.py`, `experiments/postprocess_fulqrum_cluster.py`). It is a Cython/C++ package that needs a compiler with OpenMP 3+.
+Development used Fulqrum 0.4.1.
+
+```bash
+git clone --recurse-submodules https://github.com/qiskit-community/fulqrum.git
+cd fulqrum
+# if you cloned without --recurse-submodules:  git submodule update --init --recursive
+
+# Linux
+pip install .
+
+# macOS: get an OpenMP compiler first
+brew install llvm
+export PATH="/opt/homebrew/opt/llvm/bin:$PATH"
+export LDFLAGS="-L/opt/homebrew/opt/llvm/lib"
+export CPPFLAGS="-I/opt/homebrew/opt/llvm/include"
+CC=clang CXX=clang++ pip install .
+```
+
+Add `FQ_BUILD_PARALLEL=8` in front of `pip install .` for a parallel build, or use `pip install -e .` if you want to edit Fulqrum.
+Run this in the same environment as section 1. Check it with `python -c "import fulqrum, primme"`.
+
+## 4. Dice (HCI/SCI references and the Dice SQD solver)
+
+Two different pieces of Dice are used.
+
+**a) `qiskit-addon-dice-solver`.** Provides `solve_hci` / `solve_sci_batch`, used by `run_dice_addon` in `dlucj/classical.py` and by
+`experiments/postprocess_dice.py`. In `generallucj.py`, non-Fulqrum SQD post-processing uses the Dice addon when `n_jobs > 1` (Dice under `mpirun -np n_jobs`) and PySCF's solver otherwise;
+the post-processing scripts set `n_jobs` from `SLURM_NTASKS`.
+The addon builds the Dice C++ executable from source. Upstream supports x86_64 Ubuntu 22.04/24.04 only, and there is no macOS support, so
+run Dice work on Linux or on the cluster.
+
+```bash
+# system dependencies (Ubuntu), plus a Rust toolchain (https://rustup.rs)
+sudo apt install build-essential libboost-all-dev libopenmpi-dev openmpi-bin libhdf5-openmpi-dev
+
+git clone https://github.com/Qiskit/qiskit-addon-dice-solver.git
+cd qiskit-addon-dice-solver
+git checkout stable/X.Y      # use the stable branch matching your qiskit-addon-sqd version
+./build.sh                   # builds the Dice executable
+pip install -e .
+```
+
+Follow the addon's own README for the current branch and dependency list. On the cluster, load the equivalent modules instead of `apt`
+(see section 5). Dice runs through `mpirun`, so an MPI installation must be on your `PATH`.
+
+The custom Dice command-line path in `dlucj/classical.py` (`_call_dice`) looks for the executable at `<exec_dir>/bin/Dice`.
+Pass `exec_dir` pointing at the directory that contains `bin/Dice`.
+
+**b) PySCF's SHCI-SCF interface (optional).** `dlucj/classical.py` tries to import `pyscf.shciscf` for a direct SHCI reference
+(`SHCISCF`). If it is not available the import is skipped with a warning and only that function is unavailable.
+Using it needs a separately built Dice executable and PySCF's SHCI settings; see the PySCF documentation for the configuration.
+
+**c) DMRG references (only to regenerate the DMRG numbers).** `dlucj.classical.run_DMRG` uses PySCF's `dmrgscf` interface with `block2main`.
+Both are an optional extra (`pyscf-dmrgscf` is installed from GitHub since it is not on PyPI):
+
+```bash
+pip install -e ".[dmrg]"      # pyscf-dmrgscf + block2 (provides block2main)
+```
+
+No `settings.py` needs to be created: `run_DMRG` imports `dmrgscf` lazily and points it at `block2main` itself,
+so the rest of `dlucj.classical` works without this extra.
+
+## 5. Running on the cluster (SLURM)
+
+`experiments/postprocess_fulqrum_cluster.py` writes `*_post_process.py` and `*_run.sh` files and a `rerun_manifest.txt`;
+`experiments/submit_reruns.sh` submits them (`--dry` to preview). The job scripts load these modules and then activate a virtualenv:
+
+```bash
+module load python/3.11 StdEnv/2023 openmpi symengine rust hdf5 openblas
+virtualenv --no-download $SLURM_TMPDIR/env && source $SLURM_TMPDIR/env/bin/activate   # or your own long-lived venv
+pip install --no-index --upgrade pip
+pip install --find-links=<your wheelhouse> fulqrum      # build a Fulqrum wheel once: pip wheel . --no-deps -w <wheelhouse>
+pip install -e /path/to/distributed_LUCJ
+```
+
+`build_wheel.sh` is optional (not needed for `pip install -e .`): `WHEELHOUSE=<dir> ./build_wheel.sh` builds the `distributed-lucj` wheel into a wheelhouse and installs from it.
+The job template edits (account, time, memory, venv path) are at the top of the `slurm_template_nibi` string in the script.
+
+## Verify
+
+```bash
+python -c "import dlucj.generallucj, dlucj.fulqum_sqd, dlucj.classical; print('dlucj OK')"
+python -c "import fulqrum, primme; print('fulqrum OK')"
+python -c "import qiskit_addon_dice_solver; print('dice addon OK')"      # Linux/cluster only
+python -c "import os; print('IBM env set:', all(k in os.environ for k in ('IBM_QUANTUM_TOKEN','IBM_QUANTUM_INSTANCE')))"
+```
+
+A hardware launch can be previewed without spending quantum time:
+`cd experiments && python HardwareRunsLargeShots.py` (dry run), then `--submit` to run.
