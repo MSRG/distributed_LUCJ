@@ -73,7 +73,7 @@ from tqdm import tqdm
 
 n_shots = 80_000
 # n_shots = None
-if n_shots == 10_000_000 or 80_000:
+if n_shots in (10_000_000, 80_000):
     shot_ext = f"{{n_shots}}_"
 else:
     shot_ext = ""
@@ -106,6 +106,7 @@ if os.path.exists(name_basis_layer_path) is False:
 print(distributed, layers)
 if distributed:
     pattern = 'alltoall'
+<<<<<<< HEAD
     suffix = 'dLUCJ'
 else:
     pattern = 'heavyhex'
@@ -128,6 +129,18 @@ else:
 FCIDUMP = os.path.join(name_basis_layer_path, f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{{backend_name}}_{{suffix}}_FCIDUMP")
 save_energy = os.path.join(name_basis_layer_path, f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{{backend_name}}_{{suffix}}_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
 save_SCI = os.path.join(name_basis_layer_path, f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{{backend_name}}_{{suffix}}_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
+=======
+    counts = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend}_dLUCJ_counts.npz")
+    FCIDUMP = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend}_dLUCJ_FCIDUMP")
+    save_energy = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend}_dLUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend}_dLUCJ_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
+else:
+    pattern = 'heavyhex'
+    counts = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend}_LUCJ_counts.npz")
+    FCIDUMP = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend}_LUCJ_FCIDUMP")
+    save_energy = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend}_LUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
+    save_SCI = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend}_LUCJ_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
+>>>>>>> 83c3c18f (Fix postprocess rerun generator: detect backend from counts file)
 
 initlucj = LUCJ(structure, 
                 basis,
@@ -146,7 +159,11 @@ initlucj = LUCJ(structure,
                 channel='ibm_quantum_platform',
                 instance="***REMOVED-INSTANCE***",
                 distributed=distributed, 
+<<<<<<< HEAD
                 backend_name=backend_name, 
+=======
+                backend_name={backend!r}, 
+>>>>>>> 83c3c18f (Fix postprocess rerun generator: detect backend from counts file)
                 samples_per_batch={samples_per_batch},
                 max_iterations={max_iterations},
                 num_batches={num_batches},
@@ -160,7 +177,9 @@ if os.path.exists(counts) is True:
     finalE, subspace_dimension = initlucj(runjobs=False,postprocess=True,bitarraypath=counts,usefulqrum=True)
     with open(save_energy, 'w') as f:
         for i in name, basis, distributed, layers,subspace_dimension, finalE:
-            f.writelines(f"{{i}}\\n")"""
+            f.writelines(f"{{i}}\\n")
+else:
+    raise FileNotFoundError(f"Missing counts file: {{counts}}")"""
 
 
 
@@ -200,6 +219,7 @@ export OMP_NUM_THREADS={n_jobs}
 export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export NUMEXPR_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export NUMEXPR_MAX_THREADS=$SLURM_CPUS_PER_TASK
 
 echo "Running in directory: $(pwd)"
 python {input_name}.py
@@ -259,7 +279,7 @@ num_batches = [10,15,20]
 # n_shots = 10_000_000
 n_shots = 80_000
 # n_shots = None
-if n_shots == 10_000_000 or 80_000:
+if n_shots in (10_000_000, 80_000):
     shot_ext = f"{n_shots}_"
 else:
     shot_ext = ""
@@ -268,7 +288,22 @@ else:
 # In[ ]:
 
 
-# for _, row in updated_hchains[updated_hchains['Deviation'].abs() >= 1.6].iterrows():
+# Backends in order of preference: use pittsburgh counts when they exist, otherwise fall back to quebec.
+BACKENDS = ['ibm_pittsburgh', 'ibm_quebec']
+device = 'real'
+
+# Non-distributed (LUCJ) postprocessing is only wanted for these (name, basis); everything else is dLUCJ only.
+LUCJ_RUNS = {('undecacene', 'STO-3G'), ('H26', 'cc-pVDZ'), ('H26', 'cc-pVTZ'), ('H26', 'STO-3G')}
+
+# If a quebec energy file already exists for a config, still redo it with pittsburgh counts?
+REDO_IF_QUEBEC_ENERGY_EXISTS = True
+
+
+def stem(name, basis, layers, backend, method):
+    return f"{shot_ext}{name}_{basis}_L{layers}_{device}_{backend}_{method}"
+
+
+manifest = []
 for _, row in rerundf.iterrows():
     rowdict = row.to_dict()
     structure = str(rowdict['structure'])
@@ -279,6 +314,7 @@ for _, row in rerundf.iterrows():
     n_froz  = int(rowdict['n_froz'])
     active_space = eval(rowdict['active_space'])
     name = os.path.basename(structure).replace(".xyz","")
+<<<<<<< HEAD
     layers = 1
     device = 'real'
 
@@ -315,9 +351,34 @@ for _, row in rerundf.iterrows():
                 general_name = f"{shot_ext}{name}_{basis}_L{layers}_{device}_{backend_name}_LUCJ_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches"
                 save_energy = os.path.join(name_basis_layer_path, f"{shot_ext}{name}_{basis}_L{layers}_real_{backend_name}_LUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches.txt")
                 job_id = general_name
+=======
 
-#           if os.path.exists(save_energy) is False:
-            print(save_energy)
+    name_basis_layer_path = None
+    modes = [True, False] if (name, basis) in LUCJ_RUNS else [True]
+    for distributed, layers in product(modes, [1]):
+        method = 'dLUCJ' if distributed else 'LUCJ'
+        name_basis_layer_path = os.path.join(name, basis, f"L{layers}")
+
+        # pick the backend whose counts file actually exists
+        backend = next((b for b in BACKENDS
+                        if os.path.exists(os.path.join(name_basis_layer_path, stem(name, basis, layers, b, method) + "_counts.npz"))), None)
+        if backend is None:
+            print(f"SKIP (no counts for any backend): {name} {basis} {method}")
+            continue
+>>>>>>> 83c3c18f (Fix postprocess rerun generator: detect backend from counts file)
+
+        for numbatches in num_batches:
+            general_name = f"{stem(name, basis, layers, backend, method)}_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches"
+            energy_name = lambda b: os.path.join(name_basis_layer_path, f"{stem(name, basis, layers, b, method)}_energy_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches.txt")
+
+            if os.path.exists(energy_name(backend)):
+                print(f"SKIP (energy exists): {energy_name(backend)}")
+                continue
+            if not REDO_IF_QUEBEC_ENERGY_EXISTS and os.path.exists(energy_name('ibm_quebec')):
+                print(f"SKIP (quebec energy exists): {energy_name('ibm_quebec')}")
+                continue
+
+            print(f"{backend:15s} {general_name}")
             with open(f"{general_name}_post_process.py", "w") as f:
                 f.write(input_template.format(
                     structure=structure,
@@ -329,6 +390,7 @@ for _, row in rerundf.iterrows():
                     n_froz=n_froz,
                     distributed=distributed,
                     layers=layers,
+                    backend=backend,
                     samples_per_batch=samples_per_batch,
                     max_iterations=max_iterations,
                     num_batches=numbatches,
@@ -337,12 +399,14 @@ for _, row in rerundf.iterrows():
 
             with open(f"{general_name}_run.sh", "w") as f:
                 f.write(slurm_template_nibi.format(
-                    job_id=job_id,
+                    job_id=general_name,
                     input_name=f"{general_name}_post_process",
                     n_jobs=64
                 ))
 
-
             os.chmod(f"{general_name}_run.sh", 0o755)
+            manifest.append(f"{general_name}_run.sh")
 
-
+with open("rerun_manifest.txt", "w") as f:
+    f.write("\n".join(manifest) + "\n")
+print(f"\n{len(manifest)} jobs written to rerun_manifest.txt")
