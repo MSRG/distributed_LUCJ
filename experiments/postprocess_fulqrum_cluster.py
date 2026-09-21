@@ -259,9 +259,9 @@ else:
 # In[ ]:
 
 
-# Only ibm_pittsburgh counts are valid: the older ibm_quebec runs used incorrectly scaled shot counts,
-# so they are never used as a fallback.
-backend = 'ibm_pittsburgh'
+# The ibm_quebec dLUCJ runs used incorrectly scaled shot counts, so dLUCJ postprocessing uses ibm_pittsburgh only.
+# Non-distributed LUCJ runs are valid on ibm_quebec (there are none for the largest systems), so LUCJ uses ibm_quebec only.
+BACKEND = {'dLUCJ': 'ibm_pittsburgh', 'LUCJ': 'ibm_quebec'}
 device = 'real'
 
 
@@ -284,6 +284,7 @@ for _, row in rerundf.iterrows():
     name_basis_layer_path = None
     for distributed, layers in product([True, False], [1]):
         method = 'dLUCJ' if distributed else 'LUCJ'
+        backend = BACKEND[method]
         name_basis_layer_path = os.path.join(name, basis, f"L{layers}")
 
         if not os.path.exists(os.path.join(name_basis_layer_path, stem(name, basis, layers, backend, method) + "_counts.npz")):
