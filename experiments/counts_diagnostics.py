@@ -1,7 +1,8 @@
 """Diagnostics on raw hardware counts files, used by HCIAnalysis.ipynb.
 
-Only valid inputs are used: dLUCJ -> ibm_pittsburgh, LUCJ -> ibm_quebec
-(the ibm_quebec dLUCJ runs used incorrectly scaled shots).
+The main analysis only uses valid inputs: dLUCJ -> ibm_pittsburgh, LUCJ -> ibm_quebec
+(the ibm_quebec dLUCJ runs used incorrectly scaled shots). ibm_aachen dLUCJ counts (a second backend, used to split
+larger-shot runs) are collected too and are compared with the pittsburgh runs in section 4 of HCIAnalysis.ipynb.
 """
 import glob
 import json
@@ -13,13 +14,14 @@ from math import comb
 import numpy as np
 import pandas as pd
 
-BACKEND = {'dLUCJ': 'ibm_pittsburgh', 'LUCJ': 'ibm_quebec'}
+BACKEND = {'dLUCJ': 'ibm_pittsburgh', 'LUCJ': 'ibm_quebec'}          # backend of the main analysis, per method
+BACKENDS = [('dLUCJ', 'ibm_pittsburgh'), ('dLUCJ', 'ibm_aachen'), ('LUCJ', 'ibm_quebec')]   # everything that is collected
 SYSTEMS = ([(f'H{c}', b) for c in (18, 26, 34, 42, 50) for b in ('STO-3G', 'cc-pVDZ', 'cc-pVTZ')]
            + [(a, 'STO-3G') for a in ('undecacene', 'dodecacene', 'icosacene', 'henicosacene')])
 
 
-def counts_path(name, basis, method, shots=80000):
-    return f'{name}/{basis}/L1/{shots}_{name}_{basis}_L1_real_{BACKEND[method]}_{method}_counts.npz'
+def counts_path(name, basis, method, shots=80000, backend=None):
+    return f'{name}/{basis}/L1/{shots}_{name}_{basis}_L1_real_{backend or BACKEND[method]}_{method}_counts.npz'
 
 
 def _norb_nelec(d):
@@ -71,18 +73,32 @@ def analyze(f):
     return out
 
 
-def collect(shots=80000, verbose=True):
+def find_counts():
+    """Sorted (shots, backend) pairs that have a counts file for any system, e.g. [(80000, 'ibm_pittsburgh'), (2250000, 'ibm_aachen')]."""
+    found = set()
+    for name, basis in SYSTEMS:
+        for f in glob.glob(f'{name}/{basis}/L1/*_{name}_{basis}_L1_real_*_counts.npz'):
+            m = re.match(r'(\d+)_.*_real_(ibm_[a-z]+)_(?:d?LUCJ)_counts', os.path.basename(f))
+            if m:
+                found.add((int(m.group(1)), m.group(2)))
+    return sorted(found)
+
+
+def collect(shots=80000, verbose=True, backends=None):
+    """Diagnostics of every counts file with this shot count; `backends` limits it to those backends."""
     rows = []
     for name, basis in SYSTEMS:
-        for method in ('dLUCJ', 'LUCJ'):
-            f = counts_path(name, basis, method, shots)
+        for method, be in BACKENDS:
+            if backends is not None and be not in backends:
+                continue
+            f = counts_path(name, basis, method, shots, be)
             if not os.path.exists(f):
                 continue
             try:
                 o = analyze(f)
             except Exception as e:                       # keep going, record the failure
                 o = dict(error=repr(e)[:120])
-            o.update(system=f'{name} {basis}', name=name, basis=basis, method=method, backend=BACKEND[method])
+            o.update(system=f'{name} {basis}', name=name, basis=basis, method=method, backend=be, shots=shots)
             rows.append(o)
             if verbose:
                 print('done', o['system'], method)

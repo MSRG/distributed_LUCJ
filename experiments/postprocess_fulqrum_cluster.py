@@ -246,9 +246,8 @@ num_batches = [10,15,20]
 # In[ ]:
 
 
-# n_shots = 10_000_000
-# n_shots = 800_000
-n_shots = 80_000
+# Shot count of the counts files to post-process, e.g.  N_SHOTS=2250000 python postprocess_fulqrum_cluster.py
+n_shots = int(os.environ.get("N_SHOTS", 80_000))
 # n_shots = None
 if n_shots is not None:
     shot_ext = f"{n_shots}_"
@@ -262,6 +261,8 @@ else:
 # The ibm_quebec dLUCJ runs used incorrectly scaled shot counts, so dLUCJ postprocessing uses ibm_pittsburgh only.
 # Non-distributed LUCJ runs are valid on ibm_quebec (there are none for the largest systems), so LUCJ uses ibm_quebec only.
 BACKEND = {'dLUCJ': 'ibm_pittsburgh', 'LUCJ': 'ibm_quebec'}
+# ibm_aachen dLUCJ counts (second backend for the larger-shot runs) are post-processed too; they are only compared in HCIAnalysis section 4.
+BACKENDS = [('dLUCJ', 'ibm_pittsburgh'), ('dLUCJ', 'ibm_aachen'), ('LUCJ', 'ibm_quebec')]
 device = 'real'
 
 
@@ -282,9 +283,8 @@ for _, row in rerundf.iterrows():
     name = os.path.basename(structure).replace(".xyz","")
 
     name_basis_layer_path = None
-    for distributed, layers in product([True, False], [1]):
-        method = 'dLUCJ' if distributed else 'LUCJ'
-        backend = BACKEND[method]
+    for (method, backend), layers in product(BACKENDS, [1]):
+        distributed = method == 'dLUCJ'
         name_basis_layer_path = os.path.join(name, basis, f"L{layers}")
 
         if not os.path.exists(os.path.join(name_basis_layer_path, stem(name, basis, layers, backend, method) + "_counts.npz")):

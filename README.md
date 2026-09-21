@@ -42,17 +42,18 @@ Hardware scripts read two environment variables. Never put the key or the instan
 | Variable | Used by |
 | --- | --- |
 | `IBM_QUANTUM_TOKEN` | Your IBM Quantum API key. Required by the `HardwareRuns*` scripts/notebooks and `HardwareRunsLargeShots.py` |
+| `IBM_QUANTUM_INSTANCE_EU` | Optional: the EU instance CRN, used for `ibm_aachen` runs by `HardwareRunsLargeShots.py --backends ibm_aachen` |
 | `IBM_QUANTUM_INSTANCE` | The instance CRN (`crn:v1:bluemix:...::`). Required by `HardwareRunsLargeShots.py`; optional for the post-processing scripts, which never submit jobs |
 
 Set them once with the helper script, which stores them in `~/.ibm_quantum_env` (mode 600) and sources that file from `~/.zshrc` / `~/.bashrc`:
 
 ```bash
-./setup_ibm_env.sh              # from the repo root; prompts for the CRN (first run only) and the API key (hidden)
+./setup_ibm_env.sh              # from the repo root; Enter keeps the stored API key and instances
 source ~/.ibm_quantum_env       # load into the current shell
 ```
 
 To rotate the key later, create a new key on the IBM Quantum Platform, delete the old one (IBM Cloud, Manage, Access (IAM), API keys),
-and run `./setup_ibm_env.sh` again. Press Enter at the instance prompt to keep it.
+and run `./setup_ibm_env.sh` again: paste the new key, and press Enter at the other prompts to keep the stored values.
 
 Notes:
 * Jupyter and IDEs started from the Dock/Finder do not see variables from `~/.zshrc`. Start them from a terminal that has run `source ~/.ibm_quantum_env`.
@@ -141,6 +142,27 @@ pip install -e /path/to/distributed_LUCJ
 
 `build_wheel.sh` is optional (not needed for `pip install -e .`): `WHEELHOUSE=<dir> ./build_wheel.sh` builds the `distributed-lucj` wheel into a wheelhouse and installs from it.
 The job template edits (account, time, memory, venv path) are at the top of the `slurm_template_nibi` string in the script.
+
+## 6. Larger-shot hardware runs (pittsburgh and aachen)
+
+`experiments/HardwareRunsLargeShots.py` submits dLUCJ (and LUCJ where an 80k LUCJ run exists) at higher shot counts, following the shot-scaling analysis in
+`experiments/HCIAnalysis.ipynb`. It is a dry run unless you pass `--submit`.
+
+```bash
+cd experiments
+source ~/.ibm_quantum_env                           # IBM_QUANTUM_TOKEN, IBM_QUANTUM_INSTANCE, IBM_QUANTUM_INSTANCE_EU
+python check_backend_limits.py                       # backend limits, remaining quantum seconds, measured shots/s
+
+# split dLUCJ jobs over two backends by remaining quantum time, at the largest common shot count that fits (--fit)
+python HardwareRunsLargeShots.py --plan h34 --methods dLUCJ --backends ibm_pittsburgh ibm_aachen --fit
+python HardwareRunsLargeShots.py --plan h34 --shots 80000 --backends ibm_aachen   # 80k baseline on a new backend
+```
+
+* Each dLUCJ job costs 2 x shots x sampling overhead device shots (alpha and beta halves). The dry run prints hardware shots and seconds per job, per-backend budgets, and
+  jobs that do not fit; `--submit` refuses jobs that exceed a budget. Budgets come from the accounts (with the token set) or `--budget ibm_pittsburgh=SECONDS ibm_aachen=SECONDS`.
+* `ibm_pittsburgh` uses `IBM_QUANTUM_INSTANCE` and `ibm_aachen` uses `IBM_QUANTUM_INSTANCE_EU`. Different backends have different noise, so compare shot counts on the same backend and run an 80k baseline first.
+* Post-process new counts with `N_SHOTS=<shots> python postprocess_fulqrum_cluster.py` (it reads pittsburgh, aachen and quebec counts) and `./submit_reruns.sh`.
+  Section 4 of `HCIAnalysis.ipynb` then compares shot counts and backends. Existing `ibm_aachen` counts in the repo are 10,000-shot diatomic runs and are not part of this analysis.
 
 ## Verify
 

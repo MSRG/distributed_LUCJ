@@ -128,9 +128,16 @@ def run_dice_addon(structure,
                   spin_sq,
                   charge,
                   n_froz,
-                  n_jobs = None
-                  
+                  n_jobs = None,
+                  select_cutoff = None,
+                  max_iter = None
                  ):
+    """HCI reference through qiskit-addon-dice-solver.
+
+    select_cutoff / max_iter default to the addon's (5e-4 and 10 at the time of writing); the addon hard-codes nPTiter 0,
+    so the energy is variational only (no PT2 correction). Converge select_cutoff (and check that max_iter is not what
+    stopped the run) before using the result as a reference.
+    """
     mol = pyscf.gto.Mole()
     mol.build(
         atom=structure,
@@ -212,6 +219,12 @@ def run_dice_addon(structure,
     else:        
         try:
             print("Running HCI")
+            hci_options = {}
+            if select_cutoff is not None:
+                hci_options['select_cutoff'] = select_cutoff
+            if max_iter is not None:
+                hci_options['max_iter'] = max_iter
+            print(f"HCI options (empty = addon defaults): {hci_options}")
             SCIResult = solve_hci(hcore=hcore, 
                                   eri=eri, 
                                   norb=num_orbitals, 
@@ -219,7 +232,8 @@ def run_dice_addon(structure,
                                   spin_sq=total_spin,
                                   temp_dir='./',
                                   clean_temp_dir=True,
-                                  mpirun_options= ["-quiet", "-np", f"{n_jobs}"]
+                                  mpirun_options= ["-quiet", "-np", f"{n_jobs}"],
+                                  **hci_options
                                  )
             
             # SCIResult = solve_hci(ci_strs=(astrs,bstrs), 
@@ -659,8 +673,8 @@ def run_DMRG(structure,
                   spin_sq,
                   charge,
                   n_froz,
-                  n_jobs = None
-                  
+                  n_jobs = None,
+                  max_bond_dim = 1000
                  ):
     dmrgci = _load_dmrgscf()
     mol = gto.Mole()
@@ -731,7 +745,7 @@ def run_DMRG(structure,
     #num_threads = omp.omp_get_max_threads()
     # print(f"OMP Max Threads: {num_threads}")
     mc = mcscf.CASCI(HF, num_orbitals, nelec)
-    mc.fcisolver = dmrgci.DMRGCI(mol, maxM=1000, tol=1E-10)
+    mc.fcisolver = dmrgci.DMRGCI(mol, maxM=max_bond_dim, tol=1E-10)
     mc.fcisolver.runtimeDir = lib.param.TMPDIR
     mc.fcisolver.scratchDirectory = lib.param.TMPDIR
     # Derive available memory from SLURM allocation (in GB), with fallback
