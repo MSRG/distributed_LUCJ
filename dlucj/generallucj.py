@@ -71,8 +71,9 @@ class LUCJ:
                  max_cycle = 200,
                  temp_dir="./",
                  clean_temp_dir=False,
-                 n_jobs=None,   
+                 n_jobs=None,
                  savecircuits=True,
+                 enable_measure_twirling=False,
                  verbose=False):
                  # shot_scaling=True
                  # fractional_gates=False):# GMJ 11/14/25:removed as it's not implemented
@@ -170,8 +171,13 @@ class LUCJ:
 
         savecircuits: bool (default = True)
             Save the ISA circuits to a qpy file and a png of the circuit on the physical hardware
-        
-        verbose: bool (default = False)             
+
+        enable_measure_twirling: bool (default = False)
+            Error mitigation: sets `sampler.options.twirling.enable_measure = True` on the
+            qiskit-ibm-runtime SamplerV2 used for real/fake device runs. No effect on the
+            statevector device (StatevectorSampler/FfsimSampler have no twirling option).
+
+        verbose: bool (default = False)
             Printing option
         """
                  
@@ -212,6 +218,9 @@ class LUCJ:
         # Print options
         self.savecircuits = savecircuits
         self.verbose = verbose
+
+        # Error mitigation
+        self.enable_measure_twirling = enable_measure_twirling
         
 
             
@@ -784,6 +793,8 @@ class LUCJ:
                 
                 with Batch(backend=self.backend) as batch:
                     sampler = Sampler(mode=batch)
+                    if self.enable_measure_twirling:
+                        sampler.options.twirling.enable_measure = True
                     jobs = {
                         label: sampler.run(subsystem_subexpts, shots=self.shots)
                         for label, subsystem_subexpts in circuit.items()
@@ -829,6 +840,8 @@ class LUCJ:
                 
             else:
                 sampler = Sampler(mode=self.backend)
+                if self.enable_measure_twirling:
+                    sampler.options.twirling.enable_measure = True
                 job = sampler.run([circuit],shots=self.shots)#,shots=200_000)
                 
             
