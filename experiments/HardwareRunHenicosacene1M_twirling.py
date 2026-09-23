@@ -2,14 +2,7 @@
 # coding: utf-8
 """
 Run dLUCJ on henicosacene (our largest n-acene, 86 active orbitals) on real IBM hardware
-with 10,000,000 shots and measurement twirling enabled as an error-mitigation option.
-
-Caveat (see resource_scaling_tables.py / MANUSCRIPT_PIPELINE.md): per the manuscript's own
-shot-scaling model, henicosacene's required device-shot count to see a clean hardware signal
-is ~1e23-1e35 given today's per-gate error rates. 10M shots (14+ orders of magnitude short)
-will not surface real correlation signal -- this run is a noise-floor / twirling-plumbing
-check, not an expected-to-converge energy calculation. See PlotsPolyacenes.ipynb /
-HardwareRunsPolyacenes.py for the full n-acene sweep this was adapted from.
+with measurement twirling enabled as an error-mitigation option.
 """
 
 import os
@@ -23,7 +16,7 @@ from dlucj.generallucj import LUCJ
 
 
 # ---------------------------------------------------------------------------------------------- config
-N_SHOTS = 10_000_000
+N_SHOTS = 1_000_000
 BASIS = 'STO-3G'                 # matches every prior henicosacene dLUCJ run in this repo
 BACKEND_NAME = 'ibm_pittsburgh'  # matches prior dLUCJ (distributed) runs; LUCJ (monolithic) used ibm_quebec
 ENABLE_MEASURE_TWIRLING = True
