@@ -264,7 +264,12 @@ else:
 BACKEND = {'dLUCJ': 'ibm_pittsburgh', 'LUCJ': 'ibm_quebec'}
 # ibm_aachen dLUCJ counts (second backend for the larger-shot runs) are post-processed too; they are only compared in HCIAnalysis section 4.
 BACKENDS = [('dLUCJ', 'ibm_pittsburgh'), ('dLUCJ', 'ibm_aachen'), ('LUCJ', 'ibm_quebec')]
+# Exception: these systems have no 80k ibm_quebec LUCJ run, so their ibm_pittsburgh LUCJ counts are used instead.
+LUCJ_PITTSBURGH = {'H10', 'H18', 'undecacene'}
 device = 'real'
+
+# Restrict to specific systems, e.g.  ONLY=H18,undecacene python postprocess_fulqrum_cluster.py
+only = {s for s in os.environ.get("ONLY", "").split(",") if s}
 
 
 def stem(name, basis, layers, backend, method):
@@ -282,9 +287,12 @@ for _, row in rerundf.iterrows():
     n_froz  = int(rowdict['n_froz'])
     active_space = eval(rowdict['active_space'])
     name = os.path.basename(structure).replace(".xyz","")
+    if only and name not in only:
+        continue
 
+    backends = BACKENDS + [('LUCJ', 'ibm_pittsburgh')] if name in LUCJ_PITTSBURGH else BACKENDS
     name_basis_layer_path = None
-    for (method, backend), layers in product(BACKENDS, [1]):
+    for (method, backend), layers in product(backends, [1]):
         distributed = method == 'dLUCJ'
         name_basis_layer_path = os.path.join(name, basis, f"L{layers}")
 
