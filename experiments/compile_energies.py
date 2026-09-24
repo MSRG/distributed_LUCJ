@@ -29,6 +29,8 @@ ACENES = ["undecacene", "dodecacene", "icosacene", "henicosacene"]
 # Hardware runs used for H chains and acenes: 80k shots, LUCJ on ibm_quebec, dLUCJ on ibm_pittsburgh/ibm_aachen
 SHOTS = "80000"
 BACKENDS = {"LUCJ": {"ibm_quebec"}, "dLUCJ": {"ibm_pittsburgh", "ibm_aachen"}}
+# Exception: no 80k ibm_quebec LUCJ run exists for these, so their ibm_pittsburgh LUCJ runs are used
+LUCJ_PITTSBURGH = {"H10", "H18", "undecacene"}
 
 
 # ---------------------------------------------------------------- classical references
@@ -93,7 +95,10 @@ def _batch_params(path):
 def _allowed_run(path):
     stem = os.path.basename(path)
     method = "dLUCJ" if "_dLUCJ_" in stem else "LUCJ"
-    return stem.startswith(f"{SHOTS}_") and _backend(path) in BACKENDS[method]
+    allowed = set(BACKENDS[method])
+    if method == "LUCJ" and stem.split("_")[1] in LUCJ_PITTSBURGH:
+        allowed.add("ibm_pittsburgh")
+    return stem.startswith(f"{SHOTS}_") and _backend(path) in allowed
 
 
 def quantum_hchains(ref):
