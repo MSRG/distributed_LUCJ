@@ -74,6 +74,7 @@ class LUCJ:
                  n_jobs=None,
                  savecircuits=True,
                  enable_measure_twirling=False,
+                 transpile_num_processes=None,
                  verbose=False):
                  # shot_scaling=True
                  # fractional_gates=False):# GMJ 11/14/25:removed as it's not implemented
@@ -177,6 +178,12 @@ class LUCJ:
             qiskit-ibm-runtime SamplerV2 used for real/fake device runs. No effect on the
             statevector device (StatevectorSampler/FfsimSampler have no twirling option).
 
+        transpile_num_processes: int (default = None)
+            Number of worker processes Qiskit uses when transpiling the list of cut
+            subexperiments (`PassManager.run(..., num_processes=...)`). None uses Qiskit's
+            default (one per physical core). Each worker holds a full copy of a large circuit,
+            so lower this for large active spaces to avoid running out of memory.
+
         verbose: bool (default = False)
             Printing option
         """
@@ -221,6 +228,7 @@ class LUCJ:
 
         # Error mitigation
         self.enable_measure_twirling = enable_measure_twirling
+        self.transpile_num_processes = transpile_num_processes
         
 
             
@@ -668,11 +676,11 @@ class LUCJ:
                     print("Pass complete")
                 for label, partition_subexpts in circuit.items():
                     print(f"Running {label} with {len(partition_subexpts)} circuits")
-                    isa_subexperiments[label] = pass_managers[label].run(partition_subexpts)
+                    isa_subexperiments[label] = pass_managers[label].run(partition_subexpts, num_processes=self.transpile_num_processes)
                     #isa_subexperiments[label] = pass_managers[label].run(partition_subexpts, callback=callback_fn)
             else:
                 
-                isa_subexperiments = {label: pass_managers[label].run(partition_subexpts)
+                isa_subexperiments = {label: pass_managers[label].run(partition_subexpts, num_processes=self.transpile_num_processes)
                     for label, partition_subexpts in circuit.items()
                 }
                 

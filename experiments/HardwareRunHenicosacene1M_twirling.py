@@ -20,6 +20,7 @@ N_SHOTS = 1_000_000
 BASIS = 'STO-3G'                 # matches every prior henicosacene dLUCJ run in this repo
 BACKEND_NAME = 'ibm_pittsburgh'  # matches prior dLUCJ (distributed) runs; LUCJ (monolithic) used ibm_quebec
 ENABLE_MEASURE_TWIRLING = True
+TRANSPILE_NUM_PROCESSES = 3      # each transpile worker peaks ~10 GB for 86 orbitals; 8 workers OOM-killed a 61 GB box
 
 data_cols = ['structure', 'basis', 'sym', 'spin_sq', 'charge', 'n_froz', 'active_space']
 
@@ -100,6 +101,7 @@ for _, row in run_row.iterrows():
             num_batches=5,
             save_molden=False,
             enable_measure_twirling=ENABLE_MEASURE_TWIRLING,
+            transpile_num_processes=TRANSPILE_NUM_PROCESSES,
             verbose=True,
         )
 

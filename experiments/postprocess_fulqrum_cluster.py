@@ -51,7 +51,8 @@ rerunh2n = h2n_params[(h2n_params['2n']>=18)]
 # Set to True to only (re)generate post-processing jobs for the big acenes
 # (dodecacene/undecacene/henicosacene/icosacene). Set to False to also sweep
 # every H2n hydrogen chain (H18-H50, all basis sets) each time this is run.
-acenes_only = False
+# Can also be set from the environment, e.g.  ACENES_ONLY=1 N_SHOTS=1000000 python postprocess_fulqrum_cluster.py
+acenes_only = os.environ.get("ACENES_ONLY", "0") == "1"
 rerundf = rerunacene if acenes_only else pd.concat([rerunh2n,rerunacene])
 
 
