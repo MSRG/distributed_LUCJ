@@ -383,7 +383,36 @@ def ed2():
     print('ed2 done: open-shell cases where the solver misses the exact target-spin state:', int((d[d.ms2 > 0].gap > 1e-3).sum()), 'of', int((d.ms2 > 0).sum()))
 
 
+def si_solvers():
+    """Diatomic SQD energies from the PySCF, Dice and Fulqrum solvers against exact target-spin FCI (diatomic_solvers.py)."""
+    d = pd.read_csv('manuscript_data/diatomic_solvers.csv')
+    solvers = [('pyscf', 'PySCF'), ('dice', 'Dice'), ('fulqrum', 'Fulqrum')]
+    methods = [('LUCJ', U.C_LUCJ, -0.17), ('dLUCJ', U.C_DLUCJ, 0.17)]
+    fig, ax = plt.subplots(1, 3, figsize=(U.W2, 58 * U.MM), sharey=True, gridspec_kw={'wspace': 0.08})
+    rng = np.random.default_rng(3)
+    for k, (ms2, mult) in enumerate(((0, 'Singlet'), (1, 'Doublet'), (2, 'Triplet'))):
+        a = ax[k]
+        a.axhspan(-1.6, 1.6, color=U.LIGHTGREY, alpha=0.6, lw=0, zorder=0)
+        a.axhline(0, color=U.GREY, lw=0.5, zorder=1)
+        for i, (s, _) in enumerate(solvers):
+            g = d[(d.ms2 == ms2) & (d.solver == s)]
+            for m, col, off in methods:
+                y = g[g.method == m].dev_mEh
+                a.plot(i + off + rng.uniform(-0.1, 0.1, len(y)), y, 'o', ms=2.2, color=col, mew=0, alpha=0.75, zorder=2,
+                       label=m if (k == 0 and i == 0) else None)
+            a.text(i, 3e3, f'{100 * np.mean(np.abs(g.dev_mEh) < 1.6):.0f}%', ha='center', fontsize=5.5, color=U.GREY)
+        a.set_yscale('symlog', linthresh=1e-2, linscale=0.6)
+        a.set_ylim(-3e2, 1e4)
+        a.set_xlim(-0.6, 2.6); a.set_xticks(range(3)); a.set_xticklabels([n for _, n in solvers])
+        a.set_title(f'{mult} ({(d.ms2 == ms2).sum() // 3} runs)', fontsize=6.5)
+        U.panel(a, 'abc'[k], dx=-0.2 if k == 0 else -0.06)
+    ax[0].set_ylabel('E$_{SQD}$ − E$_{FCI}$ (mE$_h$)')
+    ax[0].legend(loc='lower left', fontsize=5.5, handletextpad=0.2)
+    U.save(fig, 'si_diatomic_solvers')
+    print('si_solvers done')
+
+
 if __name__ == '__main__':
-    todo = sys.argv[1:] or ['fig1', 'fig2', 'fig3', 'fig4', 'fig5', 'ed1', 'ed2']
+    todo = sys.argv[1:] or ['fig1', 'fig2', 'fig3', 'fig4', 'fig5', 'ed1', 'ed2', 'si_solvers']
     for t in todo:
         globals()[t]()

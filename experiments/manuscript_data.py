@@ -41,7 +41,9 @@ def reference(name, basis):
     if 'HF' not in d or not cands:
         return None
     k = min(cands, key=cands.get)
-    return d['HF'], cands[k], k, d.get('SCI'), d.get('DMRG')
+    if 'CASCI' in cands and cands['CASCI'] - cands[k] < 1e-6:   # exact within the active space: label ties as CASCI
+        k = 'CASCI'
+    return d['HF'], cands[k], {'SCI': 'HCI'}.get(k, k), d.get('SCI'), d.get('DMRG')
 
 
 def collect():
