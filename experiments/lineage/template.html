@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dLUCJ Manuscript Lineage</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f3f4f0; --panel:#ffffff; --panel2:#f8f9f6; --ink:#1b2129; --muted:#5c6570; --line:#d4d8d0; --edge:#aab1a8; --focus-ring:#1b2129;
+  --c-item:#a8432a; --c-out:#a86f12; --c-script:#2b5a8c; --c-nb:#784690; --c-data:#2c7656; --c-mem:#2f7f80;
+  --c-raw:#666a4c; --c-param:#86683a; --c-const:#a1386a; --c-lib:#56606e; --c-legacy:#8b9096;
+  --warn:#9a5b00; --warn-bg:#fbf1dd; --bad:#b3261e; --ok:#2c7656;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --cond:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme:dark;
+    --bg:#111519; --panel:#191f25; --panel2:#151a1f; --ink:#e4e8eb; --muted:#99a3ad; --line:#2b333b; --edge:#4a545d; --focus-ring:#e4e8eb;
+    --c-item:#e2795c; --c-out:#d9a441; --c-script:#6f9fd6; --c-nb:#b388cc; --c-data:#5cb68d; --c-mem:#5fb3b4;
+    --c-raw:#a9ad86; --c-param:#c4a26d; --c-const:#dc75a4; --c-lib:#9aa5b3; --c-legacy:#7d848b;
+    --warn:#e9b25a; --warn-bg:#2d2415; --bad:#f2847b; --ok:#5cb68d;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.5}
+.wrap{padding-inline:16px;padding-block:18px 40px;max-width:1600px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px}
+h1{font-family:var(--cond);font-weight:600;font-size:22px;margin:0;letter-spacing:.01em}
+.sub{color:var(--muted);font-size:13px;max-width:80ch;margin:2px 0 0}
+.status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-radius:10px;padding:1px 8px;background:var(--panel)}
+.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:6px;vertical-align:1px}
+.live.on::before{background:var(--ok)}
+.grid{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:12px;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}
+@media (max-width:860px){aside{position:static;max-height:none}}
+.lbl{font-family:var(--cond);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 4px}
+input[type=search]{width:100%;font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);color:var(--ink)}
+input[type=search]:focus-visible{outline:2px solid var(--c-script);outline-offset:1px}
+.list{display:flex;flex-direction:column;gap:1px;margin:0;padding:0;list-style:none}
+.list button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto 1fr;gap:0 8px;width:100%;padding:5px 7px;border-radius:4px;cursor:pointer;font-size:13px;align-items:baseline}
+.list button:hover{background:var(--panel2)}
+.list button:focus-visible{outline:2px solid var(--c-script)}
+.list button[aria-current="true"]{background:color-mix(in srgb,var(--c-item) 14%,transparent)}
+.list .k{font-family:var(--cond);font-weight:600;white-space:nowrap}
+.list .d{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .dot{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:6px;vertical-align:1px}
+.checks{border:1px solid var(--warn);border-radius:5px;padding:8px 10px;background:var(--warn-bg)}
+.checks summary{color:var(--ink);font-weight:500}
+.checks ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.checks button{all:unset;cursor:pointer;display:block}
+.checks button:hover{text-decoration:underline}
+.checks .kd{font-family:var(--mono);font-size:10px;text-transform:uppercase;color:var(--warn);margin-right:4px}
+details summary{cursor:pointer;font-size:13px;color:var(--muted);padding:3px 0}
+main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.focus-t{font-family:var(--cond);font-weight:600;font-size:17px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:var(--panel)}
+.seg button{all:unset;padding:5px 11px;font-size:13px;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid var(--c-script);outline-offset:-2px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.sw{width:10px;height:10px;border-radius:2px;border:1.5px solid currentColor;display:inline-block}
+.ln{width:18px;height:0;border-top:1.5px solid var(--edge);display:inline-block}
+.ln.auto{border-top-style:dashed;border-color:var(--c-script)}
+.ln.missing{border-top-style:dashed;border-color:var(--bad)}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:auto;max-height:70vh;position:relative}
+.canvas{position:relative}
+.canvas svg{position:absolute;inset:0;overflow:visible;pointer-events:none}
+.node{position:absolute;width:212px;height:58px;border:1.5px solid var(--tc);border-radius:5px;background:var(--panel);padding:5px 8px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:1px;text-align:left;font:inherit;color:var(--ink);transition:box-shadow .12s}
+.node.auto{border-style:dashed}
+.node:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--tc) 25%,transparent)}
+.node:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.node .ty{font-family:var(--mono);font-size:10px;color:var(--tc);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .nm{font-size:12.5px;font-weight:500;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.node.is-focus{background:var(--tc);color:var(--bg)}
+.node.is-focus .ty{color:var(--bg);opacity:.85}
+.node.is-sel{box-shadow:0 0 0 3px var(--focus-ring)}
+.node.flag::after{content:"";position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--warn)}
+path.e{fill:none;stroke:var(--edge);stroke-width:1.3}
+path.e.auto{stroke:var(--c-script);stroke-dasharray:5 4;opacity:.8}
+path.e.missing{stroke:var(--bad);stroke-dasharray:5 4}
+path.e.hot{stroke-width:2.4;opacity:1}
+path.e.hot:not(.auto):not(.missing){stroke:var(--ink)}
+.detail{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px 24px}
+@media (max-width:760px){.detail{grid-template-columns:minmax(0,1fr)}}
+.detail h2{font-family:var(--cond);font-weight:600;font-size:18px;margin:0}
+.chiptype{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--tc)}
+.path{font-family:var(--mono);font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:6px 8px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between;overflow-wrap:anywhere}
+.path button{all:unset;cursor:pointer;font-family:var(--sans);font-size:11px;color:var(--c-script);white-space:nowrap}
+.desc{max-width:68ch;margin:0}
+.flags{display:flex;flex-direction:column;gap:6px}
+.fl{background:var(--warn-bg);border-radius:4px;padding:6px 9px;font-size:13px}
+.fl b{color:var(--warn);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--tc);color:var(--ink);border-radius:4px;padding:2px 7px;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.auto{border-style:dashed}
+.chip:hover{background:color-mix(in srgb,var(--tc) 14%,transparent)}
+.chip:focus-visible{outline:2px solid var(--focus-ring)}
+.chip .st{font-size:11px;color:var(--muted)}
+.chip .st.missing{color:var(--bad)}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{all:unset;cursor:pointer;font-size:13px;border:1px solid var(--line);border-radius:4px;padding:4px 10px;background:var(--panel2)}
+.btn:hover{border-color:var(--ink)}
+.btn:focus-visible{outline:2px solid var(--c-script)}
+code{font-family:var(--mono);font-size:12px}
+.runbox{font-family:var(--mono);font-size:12px;white-space:pre;overflow-x:auto;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin:0}
+.note{font-size:12px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.node{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>dLUCJ Manuscript Lineage</h1>
+      <p class="sub">Every figure, table and quoted number in the manuscript, traced back through the scripts, notebooks and data files of this repository.
+        Solid links come from <code>experiments/lineage/lineage_notes.py</code> and are checked against the code; dashed blue links were found in the code but are not in the notes.</p>
+    </div>
+    <div class="status" id="status"></div>
+  </header>
+
+  <div class="grid">
+    <aside aria-label="Manuscript items and search">
+      <div id="checks"></div>
+      <div>
+        <p class="lbl"><label for="q">Find a file, script or item</label></p>
+        <input id="q" type="search" placeholder="e.g. chains.csv, best_Hchains, fig4" autocomplete="off">
+        <ul class="list" id="results" hidden></ul>
+      </div>
+      <div id="groups"></div>
+      <details>
+        <summary>Rebuild order</summary>
+        <pre class="runbox">cd experiments
+python diatomic_control.py 10
+python diatomic_solvers.py
+python manuscript_data.py
+python counts_diagnostics.py
+python resource_scaling_tables.py
+python circuit_tables.py
+python manuscript_numbers.py
+python manuscript_figures.py</pre>
+        <p class="note">Then copy PDFs to <code>images/final/</code> and paste tables into <code>SI.tex</code>/<code>MANUSCRIPT.tex</code> (the journal class forbids <code>\input</code>).</p>
+      </details>
+    </aside>
+
+    <main>
+      <div class="bar">
+        <div class="focus-t" id="focusTitle"></div>
+        <div class="seg" role="group" aria-label="Direction">
+          <button type="button" id="mUp" aria-pressed="true">What feeds it</button>
+          <button type="button" id="mDown" aria-pressed="false">What it feeds</button>
+        </div>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="stage" id="stage"><div class="canvas" id="canvas"><svg id="edges" aria-hidden="true"></svg></div></div>
+      <section class="detail" id="detail" aria-live="polite"></section>
+    </main>
+  </div>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const TYPES = {
+  item:  {name:'Manuscript item', c:'--c-item', rank:0},
+  out:   {name:'Output file',     c:'--c-out', rank:1},
+  script:{name:'Script',          c:'--c-script', rank:2},
+  nb:    {name:'Notebook',        c:'--c-nb', rank:3},
+  data:  {name:'Derived data',    c:'--c-data', rank:4},
+  mem:   {name:'In-memory table', c:'--c-mem', rank:5},
+  const: {name:'Hard-coded value',c:'--c-const', rank:6},
+  lib:   {name:'Library module',  c:'--c-lib', rank:7},
+  raw:   {name:'Per-run files',   c:'--c-raw', rank:8},
+  param: {name:'Input parameters',c:'--c-param', rank:9},
+};
+const FLAG = {hand:'Pasted by hand',inferred:'Provenance inferred',nowriter:'No generating script',hardcoded:'Hard-coded',unused:'Not in manuscript',side:'Side effect'};
+const ST = {ok:'', manual:'', indirect:'', auto:'found in code, not in notes', missing:'in notes, not found in code'};
+const N = DATA.nodes, L = DATA.edges;
+const byId = Object.fromEntries(N.map(n=>[n.id,n]));
+const preds = {}, succs = {}, EI = {};
+N.forEach(n=>{preds[n.id]=[];succs[n.id]=[];});
+L.forEach(e=>{ if(!byId[e.a]||!byId[e.b]) return; succs[e.a].push(e.b); preds[e.b].push(e.a); EI[e.a+'>'+e.b]=e; });
+
+const col = t => `var(${TYPES[t].c})`;
+const tcol = n => n.legacy ? 'var(--c-legacy)' : col(n.t);
+const title = n => n.k ? `${n.k} · ${n.label}` : n.label;
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function closure(id, adj){ const s=new Set([id]); const st=[id]; while(st.length){const x=st.pop(); for(const y of adj[x]) if(!s.has(y)){s.add(y);st.push(y);}} return s; }
+const affectedItems = id => [...closure(id,succs)].filter(x=>x!==id && byId[x].t==='item').map(x=>byId[x]);
+
+let state = {focus:'fig3', mode:'up', sel:'fig3'};
+try{ const s=JSON.parse(sessionStorage.getItem('lineage')||'null'); if(s&&byId[s.focus]) state=s; }catch(e){}
+const save = () => { try{ sessionStorage.setItem('lineage', JSON.stringify(state)); }catch(e){} };
+const W=212, H=58, CG=64, RG=14, PAD=18;
+
+function layout(){
+  const {focus, mode} = state;
+  const adj = mode==='up' ? preds : succs;
+  const set = closure(focus, adj), ids=[...set];
+  const dist = Object.fromEntries(ids.map(i=>[i,-1])); dist[focus]=0;
+  for(let it=0; it<ids.length; it++){ let ch=false;
+    for(const a of ids){ if(dist[a]<0) continue; for(const b of adj[a]) if(set.has(b) && dist[b]<dist[a]+1){dist[b]=dist[a]+1;ch=true;} }
+    if(!ch) break; }
+  const maxd = Math.max(...ids.map(i=>dist[i]));
+  const cols = Array.from({length:maxd+1},()=>[]);
+  ids.forEach(i=>cols[mode==='up' ? maxd-dist[i] : dist[i]].push(i));
+  const rank = i => (byId[i].legacy?50:0) + (byId[i].auto?25:0) + TYPES[byId[i].t].rank;
+  cols.forEach(c=>c.sort((a,b)=>rank(a)-rank(b)||title(byId[a]).localeCompare(title(byId[b]))));
+  const pos = {}; cols.forEach(c=>c.forEach((i,k)=>pos[i]=k));
+  const bary=(i,nb)=>{const v=nb.filter(x=>set.has(x)).map(x=>pos[x]); return v.length? v.reduce((a,b)=>a+b,0)/v.length : pos[i];};
+  for(let pass=0; pass<4; pass++){
+    for(let c=1;c<cols.length;c++){ cols[c].sort((a,b)=>bary(a,preds[a])-bary(b,preds[b])); cols[c].forEach((i,k)=>pos[i]=k); }
+    for(let c=cols.length-2;c>=0;c--){ cols[c].sort((a,b)=>bary(a,succs[a])-bary(b,succs[b])); cols[c].forEach((i,k)=>pos[i]=k); }
+  }
+  const maxRows = Math.max(...cols.map(c=>c.length)), xy = {};
+  cols.forEach((c,ci)=>{ const off=(maxRows-c.length)*(H+RG)/2; c.forEach((i,k)=>xy[i]={x:PAD+ci*(W+CG), y:PAD+off+k*(H+RG)}); });
+  return {xy, edges:L.filter(e=>set.has(e.a)&&set.has(e.b)), w:PAD*2+cols.length*(W+CG)-CG, h:PAD*2+maxRows*(H+RG)-RG};
+}
+
+const canvas=document.getElementById('canvas'), svg=document.getElementById('edges'), stage=document.getElementById('stage');
+function draw(){
+  const {xy,edges,w,h}=layout();
+  canvas.querySelectorAll('.node').forEach(n=>n.remove());
+  canvas.style.width=w+'px'; canvas.style.height=h+'px';
+  svg.setAttribute('width',w); svg.setAttribute('height',h); svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  svg.innerHTML = edges.map(e=>{const p=xy[e.a],q=xy[e.b]; const x1=p.x+W,y1=p.y+H/2,x2=q.x,y2=q.y+H/2,dx=Math.max(24,(x2-x1)/2);
+    return `<path class="e ${e.st}" data-a="${e.a}" data-b="${e.b}" d="M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}"/>`;}).join('');
+  for(const id in xy){ const n=byId[id]; const b=document.createElement('button'); b.type='button';
+    b.className='node'+(n.auto?' auto':'')+(id===state.focus?' is-focus':'')+(id===state.sel?' is-sel':'')+(n.flags&&n.flags.length?' flag':'');
+    b.style.left=xy[id].x+'px'; b.style.top=xy[id].y+'px'; b.style.setProperty('--tc',tcol(n)); b.dataset.id=id;
+    const ty = n.t==='item' ? (n.k||'item') : (n.auto?'not in notes · ':n.legacy?'not in manuscript · ':'')+TYPES[n.t].name;
+    b.innerHTML=`<span class="ty">${esc(ty)}</span><span class="nm">${esc(n.label)}</span>`;
+    b.title=n.path||n.label;
+    b.addEventListener('click',()=>select(id));
+    b.addEventListener('dblclick',()=>setFocus(id));
+    b.addEventListener('mouseenter',()=>hot(id)); b.addEventListener('mouseleave',()=>hot(state.sel));
+    canvas.appendChild(b); }
+  hot(state.sel);
+  document.getElementById('focusTitle').textContent = (state.mode==='up'?'Inputs of ':'Everything fed by ')+title(byId[state.focus]);
+}
+function hot(id){ svg.querySelectorAll('path.e').forEach(p=>p.classList.toggle('hot',p.dataset.a===id||p.dataset.b===id)); }
+
+function chip(id, e){ const n=byId[id]; const st=e&&ST[e.st]?`<span class="st ${e.st}"> (${ST[e.st]})</span>`:''; const note=e&&e.note&&e.st!=='auto'?` <span class="st">(${esc(e.note)})</span>`:'';
+  return `<button type="button" class="chip${n.auto?' auto':''}" data-go="${id}" style="--tc:${tcol(n)}" title="${esc(n.path||'')}">${esc(title(n))}${note}${st}</button>`; }
+function select(id){
+  state.sel=id; save(); const n=byId[id];
+  canvas.querySelectorAll('.node').forEach(b=>b.classList.toggle('is-sel',b.dataset.id===id));
+  hot(id);
+  const fl = (n.flags||[]).map(([k,t])=>`<div class="fl"><b>${FLAG[k]||k}.</b> ${esc(t)}</div>`).join('')
+    + DATA.problems.filter(p=>p.node===id).map(p=>`<div class="fl"><b>Check.</b> ${esc(p.text)}</div>`).join('');
+  const ins = preds[id].map(p=>chip(p, EI[p+'>'+id])).join('');
+  const outs = succs[id].map(s=>chip(s, EI[id+'>'+s])).join('');
+  const aff = n.t==='item' ? [] : affectedItems(id);
+  let prod='';
+  if(['data','out','raw','mem','const'].includes(n.t)){
+    prod = preds[id].filter(p=>['script','nb','mem'].includes(byId[p].t)).map(p=>`<div><p class="lbl">Made by ${esc(byId[p].label)}, which reads</p><div class="chips">${preds[p].map(q=>chip(q,EI[q+'>'+p])).join('')||'<span class="note">nothing upstream in this map</span>'}</div></div>`).join('');
+  }
+  document.getElementById('detail').innerHTML = `
+   <div class="col" style="--tc:${tcol(n)}">
+     <div><span class="chiptype">${n.auto?'Found in code, not in notes · ':n.legacy?'Not used by the manuscript · ':''}${esc(TYPES[n.t].name)}${n.tex?' · '+esc(n.tex):''}</span><h2>${esc(title(n))}</h2></div>
+     ${n.path?`<div class="path"><span id="pth">${esc(n.path)}</span><button type="button" id="cp">Copy</button></div>`:''}
+     ${n.desc?`<p class="desc">${esc(n.desc)}</p>`:''}
+     ${n.run?`<div><p class="lbl">Run from experiments/</p><pre class="runbox">${esc(n.run)}</pre></div>`:''}
+     ${fl?`<div class="flags">${fl}</div>`:''}
+     <div class="row"><button type="button" class="btn" id="tUp">Trace its inputs</button><button type="button" class="btn" id="tDown">Trace what it feeds</button></div>
+   </div>
+   <div class="col">
+     <div><p class="lbl">Reads / made from</p><div class="chips">${ins||'<span class="note">nothing upstream in this map</span>'}</div></div>
+     ${prod}
+     <div><p class="lbl">Read by / produces</p><div class="chips">${outs||'<span class="note">nothing downstream</span>'}</div></div>
+     ${n.t!=='item'?`<div><p class="lbl">Manuscript items that depend on it</p><div class="chips">${aff.length?aff.map(a=>chip(a.id)).join(''):'<span class="note">none</span>'}</div></div>`:''}
+   </div>`;
+  const cp=document.getElementById('cp');
+  if(cp) cp.onclick=()=>{ const t=n.path.replace(/:\d+$/,''); (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{cp.textContent='Copied';setTimeout(()=>cp.textContent='Copy',1200);}).catch(()=>{const r=document.createRange();r.selectNodeContents(document.getElementById('pth'));const s=getSelection();s.removeAllRanges();s.addRange(r);}); };
+  document.getElementById('tUp').onclick=()=>{state.mode='up';setFocus(id);};
+  document.getElementById('tDown').onclick=()=>{state.mode='down';setFocus(id);};
+  document.querySelectorAll('#detail [data-go]').forEach(b=>b.onclick=()=>goTo(b.dataset.go));
+}
+function goTo(id){ if(byId[id].t==='item') state.mode='up'; setFocus(id); }
+function setFocus(id, keepScroll){
+  state.focus=id; state.sel=id;
+  if(!preds[id].length && state.mode==='up') state.mode='down';
+  if(!succs[id].length && state.mode==='down') state.mode='up';
+  syncMode(); draw(); select(id);
+  document.querySelectorAll('#groups button, #results button').forEach(b=>b.setAttribute('aria-current', b.dataset.id===id));
+  try{ history.replaceState(null,'','#'+id); }catch(e){}
+  const el=canvas.querySelector(`.node[data-id="${id}"]`);
+  if(el && !keepScroll) stage.scrollTo({left:Math.max(0, state.mode==='up' ? el.offsetLeft+W+PAD-stage.clientWidth : el.offsetLeft-PAD),
+                                        top:Math.max(0,el.offsetTop-stage.clientHeight/2+H/2)});
+}
+function syncMode(){ document.getElementById('mUp').setAttribute('aria-pressed',state.mode==='up'); document.getElementById('mDown').setAttribute('aria-pressed',state.mode==='down'); }
+document.getElementById('mUp').onclick=()=>{ if(!preds[state.focus].length) return; state.mode='up'; save(); syncMode(); draw(); select(state.sel in byId?state.sel:state.focus); };
+document.getElementById('mDown').onclick=()=>{ if(!succs[state.focus].length) return; state.mode='down'; save(); syncMode(); draw(); select(state.sel); };
+
+// ---- sidebar
+const li = (n,key,d) => `<li><button type="button" data-id="${n.id}"><span class="k"><span class="dot" style="background:${tcol(n)}"></span>${esc(key)}</span><span class="d">${esc(d)}</span></button></li>`;
+let gh = ['Main text','Extended Data','Supplementary'].map(g=>`<div><p class="lbl">${g}</p><ul class="list">${N.filter(n=>n.grp===g).map(n=>li(n,n.k,n.label)).join('')}</ul></div>`).join('');
+const browse = [['Derived data & outputs',n=>!n.legacy&&!n.auto&&['data','out','mem','const'].includes(n.t)],['Scripts & notebooks',n=>!n.legacy&&!n.auto&&['script','nb','lib'].includes(n.t)],
+  ['Per-run files & parameters',n=>!n.auto&&['raw','param'].includes(n.t)],['Not used by the manuscript',n=>n.legacy],['Found in code, not in notes',n=>n.auto]];
+gh += browse.map(([g,f])=>{const xs=N.filter(f); return `<details><summary>${g} (${xs.length})</summary><ul class="list">${xs.map(n=>li(n,n.label,TYPES[n.t].name)).join('')}</ul></details>`;}).join('');
+const G=document.getElementById('groups'); G.innerHTML=gh;
+G.addEventListener('click',e=>{const b=e.target.closest('button[data-id]'); if(b) goTo(b.dataset.id);});
+const q=document.getElementById('q'), res=document.getElementById('results');
+q.addEventListener('input',()=>{ const s=q.value.trim().toLowerCase(); if(!s){res.hidden=true;return;}
+  const hits=N.filter(n=>[n.id,n.k,n.label,n.path,n.desc,n.tex].filter(Boolean).join(' ').toLowerCase().includes(s)).slice(0,40);
+  res.innerHTML = hits.length? hits.map(n=>li(n,n.k||n.label,n.k?n.label:TYPES[n.t].name)).join('') : '<li class="note" style="padding:4px 7px">No match</li>';
+  res.hidden=false; });
+res.addEventListener('click',e=>{const b=e.target.closest('button[data-id]'); if(b) goTo(b.dataset.id);});
+
+const P = DATA.problems, C=document.getElementById('checks');
+if(P.length){
+  const KD={missing:'missing',new:'new',gone:'moved',notes:'notes'};
+  C.innerHTML=`<details class="checks"${P.length<=6?' open':''}><summary>${P.length} thing${P.length>1?'s':''} to check in lineage_notes.py</summary><ul>${P.map(p=>`<li><button type="button" ${p.node?`data-id="${p.node}"`:''}><span class="kd">${KD[p.kind]||p.kind}</span>${esc(p.text)}</button></li>`).join('')}</ul></details>`;
+  C.addEventListener('click',e=>{const b=e.target.closest('button[data-id]'); if(b) goTo(b.dataset.id);});
+}
+
+document.getElementById('legend').innerHTML = Object.entries(TYPES).map(([k,v])=>`<span style="color:${col(k)}"><i class="sw"></i><span style="color:var(--muted)">${v.name}</span></span>`).join('')
+  + `<span style="color:var(--c-legacy)"><i class="sw"></i><span style="color:var(--muted)">Not used by manuscript</span></span>`
+  + `<span><i class="ln"></i>in notes</span><span><i class="ln auto"></i>found in code only</span><span><i class="ln missing"></i>in notes, not found in code</span>`
+  + `<span><i class="sw" style="border:none;border-radius:50%;background:var(--warn);width:8px;height:8px"></i>has a caveat</span><span>double-click a box to re-centre</span>`;
+
+// ---- status + live reload (works when served by build_lineage.py --serve)
+const M = DATA.meta, S=document.getElementById('status');
+S.innerHTML = `<span class="pill">built ${esc(M.built)}</span><span class="pill">${esc(M.commit||'no git')}${M.dirty?` + ${M.dirty} uncommitted`:''}</span><span class="pill">${M.n_files} files scanned</span><span class="pill live" id="live">static file</span>`;
+if(location.protocol.startsWith('http')){
+  const live=document.getElementById('live'); live.textContent='live'; live.classList.add('on');
+  setInterval(()=>{ fetch('version.txt',{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{ if(v && v.trim() && v.trim()!==M.version){ save(); location.reload(); } })
+    .catch(()=>{ live.classList.remove('on'); live.textContent='server stopped'; }); }, 2000);
+}
+
+const start = (location.hash||'').slice(1);
+if(byId[start]) { state.focus=start; state.sel=start; }
+setFocus(state.focus);
+if(byId[state.sel] && state.sel!==state.focus) select(state.sel);
+</script>
+</body>
+</html>
