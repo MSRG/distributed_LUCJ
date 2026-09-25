@@ -262,12 +262,13 @@ def build():
         for n in code_of.get(src, []):
             if not n.get('fn') and not n.get('anchor'):
                 return n['id']
-        if code_of.get(src):                      # file is covered by function/anchor nodes only
-            return None
+        partial = bool(code_of.get(src))          # file described function by function: the rest of it gets its own box
         nid = 'c_' + sanitize(src)
         if nid not in by:
-            by[nid] = dict(id=nid, t='nb' if src.endswith('.ipynb') else 'script', label=os.path.basename(src), src=src, path=src, auto=1,
-                           desc='Found in the repository but not described in lineage_notes.py.')
+            by[nid] = dict(id=nid, t='nb' if src.endswith('.ipynb') else 'script', src=src, path=src, auto=1,
+                           label=os.path.basename(src) + (' · other code' if partial else ''), partial=partial,
+                           desc=('Code in this file outside the functions described in lineage_notes.py.' if partial
+                                 else 'Found in the repository but not described in lineage_notes.py.'))
             nodes.append(by[nid])
         return nid
 
@@ -333,11 +334,12 @@ def build():
             mf = module_file(mod, fileset)
             if not mf or mf == src:
                 continue
+            body = lambda t: re.sub(r'^\s*(import|from)\s.*$', '', t, flags=re.M)
             users = [nid for nid, txt in block_text.items() if by[nid].get('src') == src
-                     and any(re.search(r'\b' + re.escape(nm) + r'\b', txt) for nm in names)] or ([base_owner] if base_owner else [])
+                     and any(re.search(r'\b' + re.escape(nm) + r'\b', body(txt)) for nm in names)] or ([base_owner] if base_owner else [])
             imports_of.setdefault(src, {}).setdefault(mf, []).extend(users)
             tgt = file_level(mf)
-            if tgt:
+            if tgt and not by[tgt].get('partial'):     # modules described function by function are linked in the notes
                 for u in users:
                     if u and u != tgt:
                         detected.setdefault((tgt, u), 'import')
@@ -370,7 +372,9 @@ def build():
         other = by[a if code == b else b]
         if any(code == c and re.search(rx, other.get('path', '') + ' ' + other['label']) for c, rx in ignore_new):
             continue
-        if not by[code].get('auto') and not by[code].get('legacy') and by[code]['t'] != 'lib':
+        if kind == 'import' and by[a]['t'] == 'lib':
+            continue
+        if (not by[code].get('auto') or by[code].get('partial')) and not by[code].get('legacy') and by[code]['t'] != 'lib':
             problems.append(dict(kind='new', text=f"{by[a]['label']} → {by[b]['label']} is in the code but not in the notes ({kind})", node=code))
 
     # ---- keep auto nodes only when they touch something

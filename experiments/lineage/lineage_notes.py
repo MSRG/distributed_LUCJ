@@ -65,8 +65,8 @@ NODES = [
          desc='LUCJ (ibm_quebec, 8×10⁴ run where it exists, else 10⁴) and dLUCJ (ibm_pittsburgh, 8×10⁴) circuit statistics.'),
     dict(id='ts6', t='item', k='Table S6', label='Diatomic benchmark by spin multiplicity', grp='Supplementary', tex='tab:diatomic_control · SI.tex', path='SI.tex',
          desc='Cases, ceiling = FCI, and within 1.6 mEh / within 1 µEh / full subspace for LUCJ, dLUCJ and random strings, by singlet/doublet/triplet.',
-         flags=[('nowriter', 'No script writes this table. Its values match a recomputation from manuscript_data/diatomics.csv '
-                             '(checked 25 Sep 2026: e.g. all = 280, 96, 100/96/89, 100/98/92, 100/100/100).')]),
+         flags=[('hand', 'circuit_tables.py writes only the table rows (tab_diatomic_control_rows.tex); the caption and header in SI.tex are '
+                         'hand-written. The exact-FCI fix of 25 Sep 2026 (commit 8248e4c) changed the Ceiling column (all: 96 → 85), so re-paste the rows.')]),
     dict(id='ts7', t='item', k='Table S7', label='Energies of the chains and polyacenes', grp='Supplementary', tex='tab:chain_energies · SI.tex', path='SI.tex',
          desc='E_HF, E_ref (source) and recovered fraction for LUCJ 10⁴, LUCJ 8×10⁴ and dLUCJ 8×10⁴.'),
     dict(id='ts8', t='item', k='Table S8', label='Diagnostics of the raw counts', grp='Supplementary', tex='tab:diag · SI.tex', path='SI.tex',
@@ -97,6 +97,8 @@ NODES = [
     dict(id='o_tdc', t='out', label='tab_diatomic_circuits.tex', path=E + 'manuscript_tables/tab_diatomic_circuits.tex', match=r'tab_diatomic_circuits\.tex$'),
     dict(id='o_tcc', t='out', label='tab_chain_circuits.tex', path=E + 'manuscript_tables/tab_chain_circuits.tex', match=r'tab_chain_circuits\.tex$'),
     dict(id='o_tce', t='out', label='tab_chain_energies.tex', path=E + 'manuscript_tables/tab_chain_energies.tex', match=r'tab_chain_energies\.tex$'),
+    dict(id='o_tctl', t='out', label='tab_diatomic_control_rows.tex', path=E + 'manuscript_tables/tab_diatomic_control_rows.tex', match=r'tab_diatomic_control_rows\.tex$',
+         desc='Body rows of the diatomic-control table (singlet, doublet, triplet, all).'),
     dict(id='o_tdiag', t='out', label='tab_diag.tex', path=E + 'manuscript_tables/tab_diag.tex', match=r'tab_diag\.tex$'),
     dict(id='o_trt', t='out', label='tab_runtime.tex', path=E + 'manuscript_tables/tab_runtime.tex', match=r'tab_runtime\.tex$'),
     dict(id='o_tans', t='out', label='tab_ansatz.tex', path=E + 'manuscript_tables/tab_ansatz.tex', match=r'tab_ansatz\.tex$'),
@@ -118,6 +120,8 @@ NODES = [
     dict(id='g_sfig', t='script', label='manuscript_figures.py · si_solvers()', src=E + 'manuscript_figures.py', fn='si_solvers', run='python manuscript_figures.py si_solvers'),
     dict(id='g_ct_dia', t='script', label='circuit_tables.py · write_diatomics()', src=E + 'circuit_tables.py', fn=['write_diatomics', 'diatomic_rows'], run='python circuit_tables.py'),
     dict(id='g_ct_ch', t='script', label='circuit_tables.py · write_chains()', src=E + 'circuit_tables.py', fn=['write_chains', 'chain_rows'], run='python circuit_tables.py'),
+    dict(id='g_ct_ctl', t='script', label='circuit_tables.py · write_diatomic_control()', src=E + 'circuit_tables.py', fn='write_diatomic_control',
+         run='python circuit_tables.py'),
     dict(id='g_ct_en', t='script', label='circuit_tables.py · write_energies()', src=E + 'circuit_tables.py', fn='write_energies', run='python circuit_tables.py'),
     dict(id='m_circ', t='mem', label='circ (circuit statistics)', src=E + 'resource_scaling_tables.py', fn='meta', anchor=r'^# -+ circuits',
          desc='DataFrame built at import time: N, g_half (two_qubit_count_alpha), κ², cuts, QPD subexperiments, 2Q depth and g_lucj for H₂₆–H₅₀ and the '
@@ -318,7 +322,7 @@ d_dia g_mn; d_chains g_mn; d_ssm g_mn; d_cdiag g_mn; g_cd g_mn
 r_da_meta g_ct_dia; r_dq_meta g_ct_dia; g_ct_dia o_tdc; o_tdc ts4
 r_c_meta_p g_ct_ch; r_c_meta_q g_ct_ch; g_ct_ch o_tcc; o_tcc ts5
 d_chains g_ct_en; g_ct_en o_tce; o_tce ts7
-d_dia ts6
+d_dia g_ct_ctl; g_ct_ctl o_tctl; o_tctl ts6
 r_c_meta_p m_circ; r_c_meta_q m_circ; g_cd m_circ
 m_circ m_eps; d_cdiag m_eps
 m_circ g_rst_rt; m_eps g_rst_rt; c_rate g_rst_rt; g_rst_rt o_trt; o_trt ts9
@@ -364,7 +368,6 @@ nb_run x_qd; x_qd nb_plf; x_uhf g_ce; x_gmjcsv g_pdice
 EDGE_NOTES = {
     'o_ttel tab1': 'the ≈99.3% break-even, copied by hand',
     'r_c_meta_q tab1': 'g = 9,548 (H₅₀ LUCJ), typed in by hand',
-    'd_dia ts6': 'values computed by hand from this file; no script',
     'g_cd g_fig4': 'import: BACKEND, analyze()', 'g_cd g_mn': 'import: BACKEND', 'g_cd g_rst_diag': 'import: BACKEND', 'g_cd m_circ': 'import: BACKEND',
     'r_d_energy g_dc': '_pyscf files only', 'r_c_counts_q4 g_fig4': 'H₂₆–H₅₀ STO-3G, via analyze()', 'r_c_counts_p8 g_fig4': 'H₂₆ and H₄₂ STO-3G (panel c)',
     'r_c_meta_p m_circ': '80000_*_STO-3G only', 'r_c_meta_q m_circ': '80000_*_STO-3G LUCJ only (g_lucj)',

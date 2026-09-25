@@ -183,7 +183,7 @@ When a figure, table or script changes, edit `lineage_notes.py` until `--check` 
 
 Things the scripts do not record:
 * Every table and macro file in `experiments/manuscript_tables/` is pasted into `MANUSCRIPT.tex` / `SI.tex` by hand, because the journal class forbids `\input`.
-* Table S6 (`tab:diatomic_control`) has no generating script. Its values are computed from `manuscript_data/diatomics.csv`.
+* Table S6 (`tab:diatomic_control`): `circuit_tables.py` writes only the body rows (`tab_diatomic_control_rows.tex`); the caption and header are hand-written.
 * Main-text Table 1 hard-codes `g = 9,548` (the H50 LUCJ `80000_..._meta.json`) and the 99.3% break-even (from `tab_teleport.tex`).
   Fig. 5 hard-codes 3,121 shots/s, the 74 s H34 QPU time and which chains show HF singles.
 * `manuscript_figures.py fig1` / `fig5` import `resource_scaling_tables`, which rewrites its tables and `macros.tex` as a side effect.
