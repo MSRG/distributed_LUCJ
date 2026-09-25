@@ -1,0 +1,29 @@
+#!/bin/bash
+#SBATCH --time=3-00:00:00
+#SBATCH --account=rrg-jacobsen-ab
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=64
+#SBATCH --mem-per-cpu=6GB
+#SBATCH --job-name="HCI5e-04/cc-pVTZ/H26"
+#SBATCH --error=job.e%J
+#SBATCH --output=job.o%J
+
+module load python/3.10
+module load StdEnv/2023
+module load openmpi
+module load symengine rust
+module load hdf5
+module load openblas
+
+virtualenv --no-download $SLURM_TMPDIR/env
+source $SLURM_TMPDIR/env/bin/activate
+pip install --no-index --upgrade pip
+pip install -e /home/gjones/projects/def-jacobsen/gjones/qiskit-addon-dice-solver/
+pip install -e /home/gjones/scratch/distributed_LUCJ/
+
+export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
+export OMP_NUM_THREADS=1
+
+echo "Running in directory: $(pwd)"
+python ../../../hci_cutoff_rerun.py 5e-04 2>&1 | tee hci_5e-04.log
+echo "HCI 5e-04 complete for cc-pVTZ/H26."

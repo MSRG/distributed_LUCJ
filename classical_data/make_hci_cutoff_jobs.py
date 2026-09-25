@@ -1,0 +1,75 @@
+"""Write SLURM scripts for the variational HCI reruns at three selection cutoffs (5e-4, 1e-5, 1e-6; 30 iterations).
+
+    python make_hci_cutoff_jobs.py            # writes <set>/<basis>/<name>/run_hci_<cutoff>.sh and submit_hci_cutoffs.sh
+    bash submit_hci_cutoffs.sh                # on Nibi, from classical_data/
+
+Cases: the manuscript hydrogen chains (H2, H10, H18, H26, H34, H42, H50; STO-3G, cc-pVDZ, cc-pVTZ) and the four
+polyacenes (STO-3G), each at select_cutoff 5e-4 (the addon default used for Energy.csv, rerun here with the same
+max_iter=30 as the tighter cutoffs), 1e-5 and 1e-6. Resources are a first guess by size: the default-cutoff runs
+already hold 1.5e8 (H50 STO-3G) to 7.4e8 (icosacene) determinants in the alpha x beta product space.
+"""
+import os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CUTOFFS = ['5e-04', '1e-05', '1e-06']            # 5e-4 is the addon default, rerun with max_iter=30 for consistency
+CHAINS = ['H2', 'H10', 'H18', 'H26', 'H34', 'H42', 'H50']
+ACENES = ['undecacene', 'dodecacene', 'icosacene', 'henicosacene']
+CASES = ([('hchains', b, m) for b in ('STO-3G', 'cc-pVDZ', 'cc-pVTZ') for m in CHAINS]
+         + [('nacenes', 'STO-3G', a) for a in ACENES])
+
+
+def resources(name):
+    """(ntasks, mem per cpu in GB, time limit) by system size."""
+    if name in ('H2', 'H10', 'H18'):
+        return 32, 5, '0-12:00:00'
+    if name in CHAINS:
+        return 64, 6, '3-00:00:00'
+    return 96, 7, '5-00:00:00'
+
+
+TEMPLATE = """#!/bin/bash
+#SBATCH --time={time}
+#SBATCH --account=rrg-jacobsen-ab
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node={ntasks}
+#SBATCH --mem-per-cpu={mem}GB
+#SBATCH --job-name="HCI{cutoff}/{basis}/{name}"
+#SBATCH --error=job.e%J
+#SBATCH --output=job.o%J
+
+module load python/3.10
+module load StdEnv/2023
+module load openmpi
+module load symengine rust
+module load hdf5
+module load openblas
+
+virtualenv --no-download $SLURM_TMPDIR/env
+source $SLURM_TMPDIR/env/bin/activate
+pip install --no-index --upgrade pip
+pip install -e /home/gjones/projects/def-jacobsen/gjones/qiskit-addon-dice-solver/
+pip install -e /home/gjones/scratch/distributed_LUCJ/
+
+export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
+export OMP_NUM_THREADS=1
+
+echo "Running in directory: $(pwd)"
+python {script} {cutoff} 2>&1 | tee hci_{cutoff}.log
+echo "HCI {cutoff} complete for {basis}/{name}."
+"""
+
+submit = ['#!/bin/bash', '# Submit every HCI cutoff rerun (run from classical_data/).', 'top=$(pwd)']
+for group, basis, name in CASES:
+    d = os.path.join(HERE, group, basis, name)
+    if not os.path.exists(os.path.join(d, 'input.py')):
+        print('skip (no input.py):', d)
+        continue
+    ntasks, mem, time = resources(name)
+    for c in CUTOFFS:
+        path = os.path.join(d, f'run_hci_{c}.sh')
+        open(path, 'w').write(TEMPLATE.format(time=time, ntasks=ntasks, mem=mem, cutoff=c, basis=basis, name=name,
+                                              script='../../../hci_cutoff_rerun.py'))
+        submit.append(f'cd "$top/{group}/{basis}/{name}" && sbatch run_hci_{c}.sh')
+submit.append('cd "$top"')
+open(os.path.join(HERE, 'submit_hci_cutoffs.sh'), 'w').write('\n'.join(submit) + '\n')
+print(f'{len(submit) - 4} job scripts; submit with: bash submit_hci_cutoffs.sh')
