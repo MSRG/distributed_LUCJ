@@ -115,7 +115,26 @@ def write_energies():
     open(f'{OUT}/tab_chain_energies.tex', 'w').write('\n'.join(L) + '\n')
 
 
+def write_diatomic_control(path='manuscript_data/diatomics.csv'):
+    """Body of SI Table tab:diatomic_control (percent of cases): solver ceiling equals exact FCI within 1 microEh; per
+    sampler, within 1.6 mEh of the ceiling / within 1 microEh of it / SQD subspace equals the full FCI space."""
+    d = pd.read_csv(path)
+    d = d[d.E_random.notna()]
+    d['mult'] = (d.ms2 + 1).map({1: 'singlet', 2: 'doublet', 3: 'triplet'})
+    L = []
+    for name, g in [(m, d[d.mult == m]) for m in ('singlet', 'doublet', 'triplet')] + [('all', d)]:
+        cells = [f'{len(g)}', f'{100 * np.mean(np.abs(g.E_ceiling - g.E_FCI) < 1e-6):.0f}']
+        for k in ('LUCJ', 'dLUCJ', 'random'):
+            dev = np.abs(g['E_' + k] - g.E_ceiling)
+            cells += [f'{100 * np.mean(dev < 1.6e-3):.0f}', f'{100 * np.mean(dev < 1e-6):.0f}',
+                      f'{100 * np.mean(g["sub_" + k] >= 0.999 * g.fci_dim):.0f}']
+        L.append(f'{name} & ' + ' & '.join(cells) + r' \\')
+    open(f'{OUT}/tab_diatomic_control_rows.tex', 'w').write('\n'.join(L) + '\n')
+    return L
+
+
 if __name__ == '__main__':
     print('diatomic rows:', write_diatomics(), '| chain rows:', write_chains())
     write_energies()
+    write_diatomic_control()
     print('wrote', sorted(f for f in os.listdir(OUT) if f.startswith('tab_')))
