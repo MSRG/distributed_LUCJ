@@ -6,7 +6,8 @@ For every diatomic (35 molecules x 4 basis sets x L = 1, 3) it collects
   * E_LUCJ  : LUCJ on ibm_quebec  (10^4 shots; no shot scaling, so valid),
   * E_dLUCJ : dLUCJ on ibm_aachen (10^4 nominal shots, correctly shot-scaled; the ibm_quebec dLUCJ runs are not used),
 both post-processed with the PySCF solver (10000 samples per batch, 10 iterations, 15 batches),
-  * E_FCI   : the exact spin-adapted ground state of the very FCIDUMP the circuits were built from (the active spaces
+  * E_FCI   : the exact target-spin ground state of the FCIDUMP written by the hardware run (the circuits are built on
+              the fly; the FCIDUMP records their active-space Hamiltonian for reproducibility; the active spaces
               have at most 4,900 determinants), which removes the orbital mismatch that put open-shell SQD energies "below CASCI",
   * E_random: a control in which the hardware bitstrings are replaced by uniformly random bitstrings (same number of unique
               strings) and pushed through the identical SQD call.

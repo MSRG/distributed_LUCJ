@@ -4,7 +4,7 @@
 
 Every diatomic run (LUCJ on ibm_quebec, dLUCJ on ibm_aachen, 10^4 shots) was post-processed with the PySCF, Dice and Fulqrum
 solvers at 10000 samples per batch, 10 iterations and 15 batches (files *_10000spb_10maxiter_15batches_{solver}.txt).
-E_FCI is the exact spin-adapted ground state of the FCIDUMP the circuits were built from (diatomic_control.py).
+E_FCI is the exact target-spin ground state of the FCIDUMP each hardware run writes (diatomic_control.py).
 """
 import os
 import re

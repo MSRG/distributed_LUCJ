@@ -226,7 +226,7 @@ NODES = [
     dict(id='r_da_meta', t='raw', label='Diatomic dLUCJ metadata (aachen)', path=E + '<mol>/<basis>/L{1,3}/10000_<mol>_<basis>_L*_real_ibm_aachen_dLUCJ_meta.json',
          match=r'10000_.*aachen_dLUCJ_meta\.json$'),
     dict(id='r_da_fcid', t='raw', label='Diatomic FCIDUMPs (aachen)', path=E + '<mol>/<basis>/L{1,3}/10000_<mol>_<basis>_L*_real_ibm_aachen_dLUCJ_FCIDUMP',
-         match=r'aachen_dLUCJ_FCIDUMP$', desc='The Hamiltonian the circuits were built from; diatomic_control.py computes the exact FCI from it.'),
+         match=r'aachen_dLUCJ_FCIDUMP$', desc='Active-space Hamiltonian written by the hardware run for reproducibility (the circuits are built on the fly); diatomic_control.py computes the exact FCI from it.'),
     dict(id='r_d_energy', t='raw', label='Diatomic SQD energies, 3 solvers',
          path=E + '<mol>/<basis>/L*/10000_<mol>_<basis>_L*_real_{ibm_quebec_LUCJ,ibm_aachen_dLUCJ}_energy_10000spb_10maxiter_15batches_{pyscf,dice,fulqrum}.txt',
          match=r'10000spb_10maxiter_15batches_(\*|pyscf|dice|fulqrum)\.txt$|batches_dice\.txt$',

@@ -7,7 +7,8 @@ Why: the original DMRG energies (dmrg_input.py -> dlucj.classical.run_DMRG) fail
   * C2v symmetry: block2 targets the wrong irrep, e.g. FLi lands 300+ mEh above RHF (see cc-pVTZ/FLi/dmrg_rerun.py).
   * Open shells: run_DMRG builds the active space from UHF orbitals, which a restricted DMRG solver cannot use
     consistently, so energies land up to 200 mEh below or 600 mEh above the exact state.
-This script reads the FCIDUMP the circuits were built from (the same Hamiltonian as the SQD energies and E_FCI in
+This script reads the FCIDUMP written by each hardware run (the circuits are built on the fly; the FCIDUMP records
+their active-space Hamiltonian, the same one behind the SQD energies and E_FCI in
 experiments/manuscript_data/diatomics.csv) and runs block2 DMRG with SU(2) symmetry at the target 2S and no point group.
 It also computes the exact lowest target-spin eigenvalue of the same FCIDUMP (at most 4,900 determinants) as a check,
 and the penalty-method (fix_spin_) FCI used for E_FCI in experiments/diatomic_control.py, for comparison.
