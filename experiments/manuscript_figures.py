@@ -195,9 +195,13 @@ def fig5():
     fig, ax = plt.subplots(1, 3, figsize=(U.W2, 60 * U.MM), gridspec_kw={'wspace': 0.42})
 
     a = ax[0]
-    Ns = sorted(ans)
-    for name, col, mk in (('qUCCSD', U.MAGENTA, 'v'), ('UpCCGSD', U.TEAL, '^'), ('UpCCD', U.GREEN, 's')):
-        a.plot(Ns, [ans[N][name]['cx'] for N in Ns], color=col, marker=mk, ms=3, lw=0.9, label=name)
+    Ns = [N for N in sorted(ans) if N >= 10]
+    for name, col, mk in (('UCCSD', U.MAGENTA, 'v'), ('UpCCGSD', U.TEAL, '^'), ('SPA+GS', U.PURPLE, 'o'), ('UpCCD', U.GREEN, 's')):
+        meas = [N for N in Ns if not ans[N][name]['extrapolated']]
+        a.plot(meas, [ans[N][name]['cx'] for N in meas], color=col, marker=mk, ms=3, lw=0.9, label=name)
+        ext = [meas[-1]] + [N for N in Ns if ans[N][name]['extrapolated']]
+        if len(ext) > 1:                                  # UCCSD beyond N = 18: extrapolated (resource_scaling_tables.py)
+            a.plot(ext, [ans[N][name]['cx'] for N in ext], color=col, lw=0.9, ls='--')
     a.plot(circ.N, circ.g_half, color=U.C_DLUCJ, marker='D', ms=3, lw=0, label='dLUCJ (per QPU)')
     m = circ.g_lucj.notna()
     a.plot(circ.N[m], circ.g_lucj[m], color=U.C_LUCJ, marker='o', ms=3, lw=0, label='LUCJ (monolithic)')
