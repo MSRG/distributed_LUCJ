@@ -164,6 +164,24 @@ python HardwareRunsLargeShots.py --plan h34 --shots 80000 --backends ibm_aachen 
 * Post-process new counts with `N_SHOTS=<shots> python postprocess_fulqrum_cluster.py` (it reads pittsburgh, aachen and quebec counts) and `./submit_reruns.sh`.
   Section 4 of `HCIAnalysis.ipynb` then compares shot counts and backends. Existing `ibm_aachen` counts in the repo are 10,000-shot diatomic runs and are not part of this analysis.
 
+## 7. Manuscript data lineage
+
+`experiments/MANUSCRIPT_PIPELINE.md` gives the order in which to regenerate the manuscript tables and figures. An interactive lineage map
+(private, [claude.ai artifact](https://claude.ai/artifact/JYNnsihCuk8crgz7sMK6g9); built from commit `fdee95c`) links every figure, table and
+in-text macro to the script function, CSV/Excel/JSON files and hardware-run files it comes from, in both directions.
+
+Things the scripts do not record:
+* Every table and macro file in `experiments/manuscript_tables/` is pasted into `MANUSCRIPT.tex` / `SI.tex` by hand, because the journal class forbids `\input`.
+* Table S6 (`tab:diatomic_control`) has no generating script. Its values are computed from `manuscript_data/diatomics.csv`.
+* Main-text Table 1 hard-codes `g = 9,548` (the H50 LUCJ `80000_..._meta.json`) and the 99.3% break-even (from `tab_teleport.tex`).
+  Fig. 5 hard-codes 3,121 shots/s, the 74 s H34 QPU time and which chains show HF singles.
+* `manuscript_figures.py fig1` / `fig5` import `resource_scaling_tables`, which rewrites its tables and `macros.tex` as a side effect.
+* `h2n_parameters.xlsx`, `nacenes_parameters.xlsx` and `updated_diatomics_parameters.xlsx` are hand-curated.
+
+Planned: a local version that rebuilds itself. A build script would scan the `.py` and `.ipynb` files for file reads, writes and imports,
+merge the notes above from a small notes file, and write `experiments/lineage/lineage.html`. A Claude Code hook and a git `post-commit` hook
+would rerun it, and the page would reload in the browser when served with `python -m http.server`.
+
 ## Verify
 
 ```bash
