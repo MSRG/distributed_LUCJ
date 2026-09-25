@@ -141,7 +141,7 @@ dd = diag[(diag.basis == 'STO-3G') & (diag.shots == 80000)].copy()
 dd = dd[dd.backend == dd.method.map(cd.BACKEND)]
 order = ['H26', 'H34', 'H42', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene']
 lines = [r'\begin{tabular}{llrrrrrr}', r'\toprule',
-         r'System & Method & Valid (\%) & Random (\%) & $\langle k\rangle$ & $\langle k\rangle_{\mathrm{rand}}$ & HF singles & HF doubles \\',
+         r'System & Method & Valid (\%) & Random (\%) & $\langle k\rangle$ & $\langle k\rangle_{\mathrm{rand}}$ & HF singles & HF same-spin doubles \\',
          r'\midrule']
 for name in order:
     for method in ('LUCJ', 'dLUCJ'):
