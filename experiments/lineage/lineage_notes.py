@@ -131,11 +131,9 @@ NODES = [
               'H₄₂ none in counts_diagnostics.csv.'),
     dict(id='g_rst_rt', t='script', label='resource_scaling_tables.py · runtime table', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ runtime table', run='python resource_scaling_tables.py'),
     dict(id='g_rst_diag', t='script', label='resource_scaling_tables.py · diagnostics table', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ diagnostics', run='python resource_scaling_tables.py'),
-    dict(id='g_rst_of', t='script', label='resource_scaling_tables.py · OpenFermion counts', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ ansatz gate counts',
-         run='rm manuscript_data/ansatz_counts.json; python resource_scaling_tables.py',
-         desc='Jordan–Wigner CX counts of qUCCSD, UpCCGSD and UpCCD at N = 10, 26, 50 (150 random samples per excitation type, seed 7). '
-              'Runs only if the cache file is missing.'),
-    dict(id='g_rst_tans', t='script', label='resource_scaling_tables.py · ansatz table', src=E + 'resource_scaling_tables.py', anchor=r"^lines = \[r'\\begin\{tabular\}\{llrrr\}'", run='python resource_scaling_tables.py'),
+    dict(id='g_rst_of', t='script', label='resource_scaling_tables.py · ansatz counts and table', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ ansatz gate counts',
+         run='python resource_scaling_tables.py',
+         desc='Reads the Tequila ansatz counts, extrapolates UCCSD beyond N = 18 and writes the ansatz table (tab_ansatz.tex).'),
     dict(id='g_rst_tel', t='script', label='resource_scaling_tables.py · teleport table', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ cutting vs teleportation', run='python resource_scaling_tables.py'),
     dict(id='g_rst_mac', t='script', label='resource_scaling_tables.py · macros', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ macros', run='python resource_scaling_tables.py'),
     dict(id='g_mn', t='script', label='manuscript_numbers.py', src=E + 'manuscript_numbers.py', run='python manuscript_numbers.py'),
@@ -201,8 +199,8 @@ NODES = [
          desc='LUCJ recovered fraction at 10⁴ vs 8×10⁴ shots for identical SQD settings.'),
     dict(id='d_cdiag', t='data', label='counts_diagnostics.csv', path=E + 'counts_diagnostics.csv', match=r'counts_diagnostics\.csv$',
          desc='Per counts file: valid_shots_pct, valid_random_pct, mean_excitation, singles/doubles found.'),
-    dict(id='d_ans', t='data', label='ansatz_counts.json', path=E + 'manuscript_data/ansatz_counts.json', match=r'ansatz_counts\.json$',
-         desc='Cached OpenFermion gate and parameter counts for qUCCSD, UpCCGSD, UpCCD at N = 10, 26, 50.'),
+    dict(id='d_ans', t='data', label='ansatz_counts_tequila.csv', path=E + 'manuscript_data/ansatz_counts_tequila.csv', match=r'ansatz_counts_tequila\.csv$',
+         desc='Tequila-compiled Jordan–Wigner gate, parameter and cut counts of UCCSD, UpCCGSD, SPA+GS and UpCCD (ansatz_gate_counts_tequila.py).'),
     dict(id='d_ref_h', t='data', label='hchains/energies.xlsx', path='classical_data/hchains/energies.xlsx', match=r'hchains/energies\.xlsx$',
          desc='Classical energies (HF, CASCI, SCI/HCI, DMRG) per chain and basis. manuscript_data.py takes the lowest of DMRG/CASCI/HCI as E_ref.'),
     dict(id='d_ref_a', t='data', label='nacenes/energies.xlsx', path='classical_data/nacenes/energies.xlsx', match=r'nacenes/energies\.xlsx$',
@@ -255,7 +253,7 @@ NODES = [
          desc='List of the SLURM post-processing jobs written by postprocess_fulqrum_cluster.py; submit_reruns.sh submits them.'),
     dict(id='r_cl_energy', t='raw', label='Classical Energy.csv', path='classical_data/{hchains,nacenes}/<basis>/<name>/Energy.csv', match=r'(^|/)Energy\.csv$',
          desc='HF, CASCI and HCI (SCI) energies per system.'),
-    dict(id='r_cl_dmrg', t='raw', label='DMRG dmrg_Energy.csv', path='classical_data/{hchains,nacenes}/<basis>/<name>/dmrg_Energy.csv', match=r'dmrg_Energy\.csv$'),
+    dict(id='r_cl_dmrg', t='raw', label='DMRG dmrg_Energy.csv', path='classical_data/{hchains,nacenes}/<basis>/<name>/dmrg_Energy.csv', match=r'dmrg(_fcidump)?_Energy(_rerun)?\.csv$'),
 
     # ---------------------------------------------------------------- hand-curated inputs
     dict(id='p_dia', t='param', label='updated_diatomics_parameters.xlsx', path=E + 'updated_diatomics_parameters.xlsx', match=r'updated_diatomics_parameters\.xlsx$',
@@ -327,7 +325,7 @@ r_c_meta_p m_circ; r_c_meta_q m_circ; g_cd m_circ
 m_circ m_eps; d_cdiag m_eps
 m_circ g_rst_rt; m_eps g_rst_rt; c_rate g_rst_rt; g_rst_rt o_trt; o_trt ts9
 d_cdiag g_rst_diag; g_cd g_rst_diag; g_rst_diag o_tdiag; o_tdiag ts8
-g_rst_of d_ans; d_ans g_rst_tans; m_circ g_rst_tans; g_rst_tans o_tans; o_tans ts10
+d_ans g_rst_of; m_circ g_rst_of; g_rst_of o_tans; o_tans ts10
 m_circ g_rst_tel; g_rst_tel o_ttel; o_ttel ts11
 m_circ g_rst_mac; m_eps g_rst_mac; d_ans g_rst_mac; c_rate g_rst_mac; g_rst_mac o_macros
 g_cbl c_rate; g_cbl c_74; r_c_meta_p g_cbl
@@ -378,8 +376,8 @@ EDGE_NOTES = {
 # Edges the scan cannot confirm from file names in the code; they are not reported as missing.
 INDIRECT = """
 r_c_fcid g_fig4; r_c_counts_q4 g_fig4
-m_circ m_eps; d_ans g_fig5; m_circ g_rst_tans; m_circ g_rst_tel; m_circ g_rst_mac; m_eps g_rst_mac; d_ans g_rst_mac; m_circ g_rst_rt; m_eps g_rst_rt
-g_rst_of d_ans; d_ans g_rst_tans; d_cdiag g_rst_diag
+m_circ m_eps; d_ans g_fig5; m_circ g_rst_of; m_circ g_rst_tel; m_circ g_rst_mac; m_eps g_rst_mac; d_ans g_rst_mac; m_circ g_rst_rt; m_eps g_rst_rt
+d_ans g_rst_of; d_cdiag g_rst_diag
 nb_hwd r_da_meta; nb_run r_dq_meta; nb_run r_c_meta_q; nb_hwc r_c_meta_p; nb_hwc r_c_meta_q; nb_hwa r_c_meta_p
 nb_hwd r_jobid; nb_run r_jobid; nb_hwc r_jobid; nb_hwa r_jobid; r_c_meta_p g_cbl; r_jobid g_cbl
 l_cls g_rh; g_rh r_cl_energy; l_cls g_ra; g_ra r_cl_energy
