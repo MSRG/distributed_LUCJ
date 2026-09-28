@@ -181,7 +181,8 @@ for name in ANSATZE:
         r = ans[N][name]
         g = f"${sci(r['cx'])}$" + ('$^{\\ast}$' if r['extrapolated'] else '')
         cuts = f"${fmt(r['cuts'])}$" if r['cuts'] else '--'
-        lines.append(f"{name} & {N} & ${fmt(r['params'])}$ & {g} & {cuts} & $10^{{-{expo(EPS_REF * r['cx'] / math.log(10))}}}$ \\\\")
+        params = f"{r['params']:,}".replace(',', '{,}')          # exact integers, not two significant figures
+        lines.append(f"{name} & {N} & ${params}$ & {g} & {cuts} & $10^{{-{expo(EPS_REF * r['cx'] / math.log(10))}}}$ \\\\")
     lines.append(r'\addlinespace')
 for N in (26, 50):
     g = circ.loc['H26' if N == 26 else 'H50']
@@ -207,7 +208,7 @@ macros = {
     'gthirtyfour': f"{int(circ.loc['H34', 'g_half']):,}", 'gfortytwo': f"{int(circ.loc['H42', 'g_half']):,}",
     'gfifty': f"{int(h50.g_half):,}", 'kappafifty': f'{h50.kappa2:.2f}',
     'ucctwentysixcx': fmt(ans[26]['UCCSD']['cx']), 'uccfiftycx': fmt(ans[50]['UCCSD']['cx']),
-    'upccgsdfiftycx': fmt(ans[50]['UpCCGSD']['cx']), 'upccdfiftycx': fmt(ans[50]['UpCCD']['cx']),
+    'upccgsdfiftycx': fmt(ans[50]['UpCCGSD']['cx']), 'spagsfiftycx': fmt(ans[50]['SPA+GS']['cx']), 'upccdfiftycx': fmt(ans[50]['UpCCD']['cx']),
 }
 with open(f'{OUT}/macros.tex', 'w') as f:
     for k, v in macros.items():
