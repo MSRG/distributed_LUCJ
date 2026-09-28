@@ -39,6 +39,19 @@ def _dmrg(group_dir):
     rows = []
     for i in glob(os.path.join(group_dir, "*/*/dmrg_Energy.csv")):
         df = pd.read_csv(i, index_col=None).rename(columns={"energy": "Energy"})
+        # Prefer the FCIDUMP rerun (classical_data/diatomics/dmrg_fcidump_rerun.py) when it matches exact FCI,
+        # the same acceptance rule as collect_dmrg_fcidump.py
+        rerun = os.path.join(os.path.dirname(i), "dmrg_fcidump_Energy.csv")
+        if os.path.exists(rerun):
+            r = pd.read_csv(rerun).iloc[0]
+            if abs(r["DMRG_fcidump"] - r["FCI"]) < 1e-6:
+                df["Energy"] = r["DMRG_fcidump"]
+        # FLi cc-pV[TQ]Z: C1 rerun of the wrong-irrep C2v DMRG (dmrg_rerun.py), accepted if it matches CASCI
+        rerun = os.path.join(os.path.dirname(i), "dmrg_Energy_rerun.csv")
+        if os.path.exists(rerun):
+            r = pd.read_csv(rerun).iloc[0]
+            if abs(r["DMRG_c1"] - r["CASCI_rerun"]) < 1e-6:
+                df["Energy"] = r["DMRG_c1"]
         basisset, molecule = os.path.relpath(os.path.dirname(i), group_dir).split(os.sep)
         df["Method"] = "DMRG"
         df["Basis Set"] = basisset
