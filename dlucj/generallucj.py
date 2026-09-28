@@ -875,10 +875,13 @@ class LUCJ:
             self.bitstring_matrix_full = counts['bitstring_matrix_full']
             self.probs_arr_full = counts['probs_arr_full']
             
+        # Fulqrum's own orbital-index convention has orbital 0 first: Subspace.get_orbital_occupancies()
+        # on the HF bitstring "0"*(N-k)+"1"*k returns orbitals 0..k-1 occupied, not the last k. The initial
+        # prior here must match that, or the very first recover_configurations() call is graded backwards.
         occ_a = np.zeros(self.num_orbitals,dtype=int)
-        occ_a[-self.num_elec_a:] = np.ones(self.num_elec_a,dtype=int)
+        occ_a[:self.num_elec_a] = np.ones(self.num_elec_a,dtype=int)
         occ_b = np.zeros(self.num_orbitals,dtype=int)
-        occ_b[-self.num_elec_b:] = np.ones(self.num_elec_b,dtype=int)     
+        occ_b[:self.num_elec_b] = np.ones(self.num_elec_b,dtype=int)
         current_occupancies = [occ_a,occ_b]
         
         # Some probabilities equal to zero somehow?
