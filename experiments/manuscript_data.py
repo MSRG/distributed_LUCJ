@@ -23,6 +23,8 @@ os.makedirs(OUT, exist_ok=True)
 CHAINS = ['H2', 'H10', 'H18', 'H26', 'H34', 'H42', 'H50']
 ACENES = ['undecacene', 'dodecacene', 'icosacene', 'henicosacene']
 BASES = ['STO-3G', 'cc-pVDZ', 'cc-pVTZ']
+# No 8x10^4-shot ibm_quebec LUCJ run exists for these, so their ibm_pittsburgh LUCJ runs are used (as in compile_energies.py)
+LUCJ_PITTSBURGH = {'H10', 'H18', 'undecacene'}
 
 ref = pd.concat([pd.read_excel('../classical_data/hchains/energies.xlsx'), pd.read_excel('../classical_data/nacenes/energies.xlsx')])
 REF = {}
@@ -48,7 +50,8 @@ def reference(name, basis):
 
 def collect():
     rows = []
-    specs = (('LUCJ', 'ibm_quebec', 10_000, ''), ('LUCJ', 'ibm_quebec', 80_000, '80000_'), ('dLUCJ', 'ibm_pittsburgh', 80_000, '80000_'))
+    specs = (('LUCJ', 'ibm_quebec', 10_000, ''), ('LUCJ', 'ibm_quebec', 80_000, '80000_'), ('dLUCJ', 'ibm_pittsburgh', 80_000, '80000_'),
+             ('LUCJ', 'ibm_pittsburgh', 80_000, '80000_'))
     for name in CHAINS + ACENES:
         for basis in BASES:
             rf = reference(name, basis)
@@ -56,6 +59,8 @@ def collect():
                 continue
             hf, eref, refname, hci, dmrg = rf
             for method, be, shots, prefix in specs:
+                if method == 'LUCJ' and be == 'ibm_pittsburgh' and name not in LUCJ_PITTSBURGH:
+                    continue
                 pat = f'{name}/{basis}/L1/{prefix}{name}_{basis}_L1_real_{be}_{method}_energy_*spb_*maxiter_*batches.txt'
                 for f in glob.glob(pat):
                     b = os.path.basename(f)

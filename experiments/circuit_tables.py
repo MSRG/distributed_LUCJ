@@ -93,8 +93,8 @@ def write_chains():
 def write_energies():
     ch = pd.read_csv('manuscript_data/chains.csv')
     best = ch.loc[ch.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
-    L = [r'{\footnotesize\setlength{\tabcolsep}{2.5pt}', r'\begin{longtable}{llrrrrr}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes} (best over the SQD settings of each run set). $E_{\mathrm{ref}}$ is the lowest of the DMRG, CASCI and HCI energies '
-         r'available; the recovered fraction is $(E_{\mathrm{HF}}-E)/(E_{\mathrm{HF}}-E_{\mathrm{ref}})$. Blank entries have not been post-processed.} \label{tab:chain_energies}\\',
+    L = [r'{\footnotesize\setlength{\tabcolsep}{2.5pt}', r'\begin{longtable}{llrrrrr}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes} (best over the SQD settings of each run set). $E_{\mathrm{ref}}$ is the lowest of the DMRG, CASCI, and HCI energies '
+         r'available; the recovered fraction is $(E_{\mathrm{HF}}-E)/(E_{\mathrm{HF}}-E_{\mathrm{ref}})$. LUCJ ran on \texttt{ibm\_quebec} except the $8\times10^{4}$ runs of H$_{10}$, H$_{18}$ and undecacene, which ran on \texttt{ibm\_pittsburgh}; dLUCJ ran on \texttt{ibm\_pittsburgh}. Blank entries have not been post-processed.} \label{tab:chain_energies}\\',
          r'\toprule', r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{ref}}$ (source) & LUCJ $10^{4}$ & LUCJ $8\times10^{4}$ & dLUCJ $8\times10^{4}$ \\', r'\midrule', r'\endfirsthead',
          r'\toprule', r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{ref}}$ (source) & LUCJ $10^{4}$ & LUCJ $8\times10^{4}$ & dLUCJ $8\times10^{4}$ \\', r'\midrule', r'\endhead',
          r'\bottomrule', r'\endfoot']
