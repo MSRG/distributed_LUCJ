@@ -30,7 +30,7 @@ NODES = [
               'b: cumulative |E − E_ceiling|. c: share of cases whose SQD subspace is the full FCI space.'),
     dict(id='fig3', t='item', k='Fig. 3', label='Correlation energy in H chains and polyacenes', grp='Main text', tex='fig:chains · MANUSCRIPT.tex', path='images/final/fig3_chains.pdf',
          desc='Recovered correlation energy (best over SQD settings) for H₂–H₅₀ in STO-3G, cc-pVDZ, cc-pVTZ (a–c) and the four polyacenes in STO-3G (d). '
-              'Series: LUCJ 10⁴, LUCJ 8×10⁴ (ibm_quebec), dLUCJ 8×10⁴ (ibm_pittsburgh).'),
+              'Series (all 8×10⁴ shots): LUCJ (ibm_quebec; ibm_pittsburgh for H₂, H₁₀, H₁₈, undecacene), dLUCJ (ibm_pittsburgh).'),
     dict(id='fig4', t='item', k='Fig. 4', label='What the raw samples contain', grp='Main text', tex='fig:counts · MANUSCRIPT.tex', path='images/final/fig4_counts.pdf',
          desc='STO-3G chains H₂₆–H₅₀. a: HF single excitations found. b: mean excitation level relative to random. '
               'c: excitation-level histogram of dLUCJ strings for H₂₆ and H₄₂ against the uniform-random distribution.'),
@@ -48,8 +48,6 @@ NODES = [
          desc=r'numbers.tex (\ndia…, \Hzsix…, \Hthreefour…, \nsing…, \nvalid…) and macros.tex (\numgcoef, \numepslo/hi, \numqpurate, …) are pasted into '
               'the preamble and used throughout Results and Discussion.',
          flags=[('hand', 'Pasted into the preamble by hand. Re-paste after rerunning manuscript_numbers.py or resource_scaling_tables.py.')]),
-    dict(id='ed1', t='item', k='ED Fig. 1', label='Matched SQD settings, 10⁴ vs 8×10⁴ shots', grp='Extended Data', tex='ed:shots · MANUSCRIPT.tex', path='images/final/ed1_matched_shots.pdf',
-         desc='LUCJ on ibm_quebec at identical SQD settings (10 iterations, 5 batches, 1000/2000/5000 samples per batch) for H₂₆ and H₃₄.'),
     dict(id='ed2', t='item', k='ED Fig. 2', label='Solver ceiling vs exact FCI', grp='Extended Data', tex='ed:ceiling · MANUSCRIPT.tex', path='images/final/ed2_solver_ceiling.pdf',
          desc='Gap between the full-space PySCF SQD solver and the exact spin-adapted FCI energy, by multiplicity (a) and against FCI dimension (b).'),
     dict(id='ts1', t='item', k='Table S1', label='Diatomic electronic-structure data', grp='Supplementary', tex='tab:diatomicdata · SI.tex', path='SI.tex',
@@ -62,13 +60,13 @@ NODES = [
     dict(id='ts4', t='item', k='Table S4', label='Circuit metadata, diatomics', grp='Supplementary', tex='tab:diatomic_circuits · SI.tex', path='SI.tex',
          desc='LUCJ (ibm_quebec) qubits, depth, 2Q depth and gates; dLUCJ (ibm_aachen) g_α, κ², QPD subexperiments and shots per subexperiment.'),
     dict(id='ts5', t='item', k='Table S5', label='Circuit metadata, chains and polyacenes', grp='Supplementary', tex='tab:chain_circuits · SI.tex', path='SI.tex',
-         desc='LUCJ (ibm_quebec, 8×10⁴ run where it exists, else 10⁴) and dLUCJ (ibm_pittsburgh, 8×10⁴) circuit statistics.'),
+         desc='LUCJ (8×10⁴ ibm_quebec run, else 8×10⁴ ibm_pittsburgh run) and dLUCJ (ibm_pittsburgh, 8×10⁴) circuit statistics.'),
     dict(id='ts6', t='item', k='Table S6', label='Diatomic benchmark by spin multiplicity', grp='Supplementary', tex='tab:diatomic_control · SI.tex', path='SI.tex',
          desc='Cases, ceiling = FCI, and within 1.6 mEh / within 1 µEh / full subspace for LUCJ, dLUCJ and random strings, by singlet/doublet/triplet.',
          flags=[('hand', 'circuit_tables.py writes only the table rows (tab_diatomic_control_rows.tex); the caption and header in SI.tex are '
                          'hand-written. The exact-FCI fix of 25 Sep 2026 (commit 8248e4c) changed the Ceiling column (all: 96 → 85), so re-paste the rows.')]),
     dict(id='ts7', t='item', k='Table S7', label='Energies of the chains and polyacenes', grp='Supplementary', tex='tab:chain_energies · SI.tex', path='SI.tex',
-         desc='E_HF, E_ref (source) and recovered fraction for LUCJ 10⁴, LUCJ 8×10⁴ and dLUCJ 8×10⁴.'),
+         desc='E_HF, E_ref (source) and recovered fraction for LUCJ and dLUCJ, both 8×10⁴ shots.'),
     dict(id='ts8', t='item', k='Table S8', label='Diagnostics of the raw counts', grp='Supplementary', tex='tab:diag · SI.tex', path='SI.tex',
          desc='Valid-shot fraction, random baseline, mean excitation level and HF singles/doubles found, STO-3G, 8×10⁴ shots.'),
     dict(id='ts9', t='item', k='Table S9', label='Runtime for 100 error-free samples', grp='Supplementary', tex='tab:runtime · SI.tex', path='SI.tex',
@@ -87,7 +85,6 @@ NODES = [
     dict(id='o_fig3', t='out', label='fig3_chains.pdf', path=E + 'manuscript_figures/fig3_chains.pdf', match=r'fig3_chains\.(pdf|png)$'),
     dict(id='o_fig4', t='out', label='fig4_counts.pdf', path=E + 'manuscript_figures/fig4_counts.pdf', match=r'fig4_counts\.(pdf|png)$'),
     dict(id='o_fig5', t='out', label='fig5_noise_wall.pdf', path=E + 'manuscript_figures/fig5_noise_wall.pdf', match=r'fig5_noise_wall\.(pdf|png)$'),
-    dict(id='o_ed1', t='out', label='ed1_matched_shots.pdf', path=E + 'manuscript_figures/ed1_matched_shots.pdf', match=r'ed1_matched_shots\.(pdf|png)$'),
     dict(id='o_ed2', t='out', label='ed2_solver_ceiling.pdf', path=E + 'manuscript_figures/ed2_solver_ceiling.pdf', match=r'ed2_solver_ceiling\.(pdf|png)$'),
     dict(id='o_sfig', t='out', label='si_diatomic_solvers.pdf', path=E + 'manuscript_figures/si_diatomic_solvers.pdf', match=r'si_diatomic_solvers\.(pdf|png)$'),
     dict(id='o_numbers', t='out', label='numbers.tex', path=E + 'manuscript_tables/numbers.tex', match=EXP + r'numbers\.tex$',
@@ -111,11 +108,10 @@ NODES = [
     dict(id='g_fig2', t='script', label='manuscript_figures.py · fig2()', src=E + 'manuscript_figures.py', fn='fig2', run='python manuscript_figures.py fig2'),
     dict(id='g_fig3', t='script', label='manuscript_figures.py · fig3()', src=E + 'manuscript_figures.py', fn='fig3', run='python manuscript_figures.py fig3'),
     dict(id='g_fig4', t='script', label='manuscript_figures.py · fig4()', src=E + 'manuscript_figures.py', fn=['fig4', 'hf_signal'], run='python manuscript_figures.py fig4',
-         desc='Reads counts_diagnostics.csv for the 8×10⁴ series, recomputes the 10⁴ LUCJ series with counts_diagnostics.analyze() on the un-prefixed '
-              'ibm_quebec counts, and builds panel c from the H₂₆ and H₄₂ pittsburgh dLUCJ counts (hf_signal()).'),
+         desc='Reads counts_diagnostics.csv for the 8×10⁴ LUCJ and dLUCJ series (a, b) and builds panel c from the H₂₆ and H₄₂ pittsburgh dLUCJ '
+              'counts (hf_signal()).'),
     dict(id='g_fig5', t='script', label='manuscript_figures.py · fig5()', src=E + 'manuscript_figures.py', fn='fig5', run='python manuscript_figures.py fig5',
          flags=[('side', 'Imports resource_scaling_tables (see fig1()); all tables from that module are rewritten when this figure is made.')]),
-    dict(id='g_ed1', t='script', label='manuscript_figures.py · ed1()', src=E + 'manuscript_figures.py', fn='ed1', run='python manuscript_figures.py ed1'),
     dict(id='g_ed2', t='script', label='manuscript_figures.py · ed2()', src=E + 'manuscript_figures.py', fn='ed2', run='python manuscript_figures.py ed2'),
     dict(id='g_sfig', t='script', label='manuscript_figures.py · si_solvers()', src=E + 'manuscript_figures.py', fn='si_solvers', run='python manuscript_figures.py si_solvers'),
     dict(id='g_ct_dia', t='script', label='circuit_tables.py · write_diatomics()', src=E + 'circuit_tables.py', fn=['write_diatomics', 'diatomic_rows'], run='python circuit_tables.py'),
@@ -138,8 +134,8 @@ NODES = [
     dict(id='g_rst_mac', t='script', label='resource_scaling_tables.py · macros', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ macros', run='python resource_scaling_tables.py'),
     dict(id='g_mn', t='script', label='manuscript_numbers.py', src=E + 'manuscript_numbers.py', run='python manuscript_numbers.py'),
     dict(id='g_md', t='script', label='manuscript_data.py', src=E + 'manuscript_data.py', run='python manuscript_data.py',
-         desc='Collects the SQD energy files of the valid runs (LUCJ ibm_quebec 10⁴ and 8×10⁴, dLUCJ ibm_pittsburgh 8×10⁴), attaches E_HF and E_ref '
-              '(lowest of DMRG, CASCI, HCI) and computes the recovered fraction. Also writes the matched-settings subset.'),
+         desc='Collects the SQD energy files of the valid runs (all 8×10⁴ shots: LUCJ ibm_quebec, or ibm_pittsburgh for H₂/H₁₀/H₁₈/undecacene; '
+              'dLUCJ ibm_pittsburgh), attaches E_HF and E_ref (lowest of DMRG, CASCI, HCI) and computes the recovered fraction.'),
     dict(id='g_dc', t='script', label='diatomic_control.py', src=E + 'diatomic_control.py', run='python diatomic_control.py 10',
          desc='Per diatomic case: exact spin-adapted FCI from the aachen FCIDUMP, the full-space solver ceiling, the hardware PySCF SQD energies, and an SQD '
               'run on uniformly random bitstrings (same number of unique strings as the LUCJ counts). Slow; 10 workers.'),
@@ -195,8 +191,6 @@ NODES = [
          desc='One row per case × method × solver with E − E_FCI in mEh.'),
     dict(id='d_chains', t='data', label='chains.csv', path=E + 'manuscript_data/chains.csv', match=EXP + r'chains\.csv$',
          desc='Every valid chain/acene SQD energy with its settings (spb, maxiter, batches), E_HF, E_ref, reference source and recovered fraction.'),
-    dict(id='d_ssm', t='data', label='shot_scaling_matched.csv', path=E + 'manuscript_data/shot_scaling_matched.csv', match=r'shot_scaling_matched\.csv$',
-         desc='LUCJ recovered fraction at 10⁴ vs 8×10⁴ shots for identical SQD settings.'),
     dict(id='d_cdiag', t='data', label='counts_diagnostics.csv', path=E + 'counts_diagnostics.csv', match=r'counts_diagnostics\.csv$',
          desc='Per counts file: valid_shots_pct, valid_random_pct, mean_excitation, singles/doubles found.'),
     dict(id='d_ans', t='data', label='ansatz_counts_tequila.csv', path=E + 'manuscript_data/ansatz_counts_tequila.csv', match=r'ansatz_counts_tequila\.csv$',
@@ -237,6 +231,8 @@ NODES = [
          match=r'80000_.*pittsburgh_dLUCJ_counts\.npz$'),
     dict(id='r_c_meta_q', t='raw', label='Chain LUCJ metadata (quebec)', path=E + '<name>/<basis>/L1/[80000_]<name>_<basis>_L1_real_ibm_quebec_LUCJ_meta.json',
          match=r'L1/(80000_)?\*_\*_L1_real_ibm_quebec_LUCJ_meta\.json$'),
+    dict(id='r_c_meta_pl', t='raw', label='Chain/acene LUCJ metadata (pittsburgh)', path=E + '<name>/<basis>/L1/80000_<name>_<basis>_L1_real_ibm_pittsburgh_LUCJ_meta.json',
+         match=r'pittsburgh_LUCJ_meta\.json$', desc='H₂, H₁₀, H₁₈ and undecacene, which have no 8×10⁴ ibm_quebec LUCJ run.'),
     dict(id='r_c_meta_p', t='raw', label='Chain/acene dLUCJ metadata (pittsburgh)', path=E + '<name>/<basis>/L1/80000_<name>_<basis>_L1_real_ibm_pittsburgh_dLUCJ_meta.json',
          match=r'pittsburgh_dLUCJ_meta\.json$',
          desc='two_qubit_count_alpha, overhead (κ²), cuts, coefficients (QPD subexperiments), shots_per_subcircuit.'),
@@ -309,16 +305,16 @@ NODES = [
 
 EDGES = """
 g_fig1 o_fig1; o_fig1 fig1; g_fig2 o_fig2; o_fig2 fig2; g_fig3 o_fig3; o_fig3 fig3; g_fig4 o_fig4; o_fig4 fig4; g_fig5 o_fig5; o_fig5 fig5
-g_ed1 o_ed1; o_ed1 ed1; g_ed2 o_ed2; o_ed2 ed2; g_sfig o_sfig; o_sfig sfig
-l_style g_fig1; l_style g_fig2; l_style g_fig3; l_style g_fig4; l_style g_fig5; l_style g_ed1; l_style g_ed2; l_style g_sfig
+g_ed2 o_ed2; o_ed2 ed2; g_sfig o_sfig; o_sfig sfig
+l_style g_fig1; l_style g_fig2; l_style g_fig3; l_style g_fig4; l_style g_fig5; l_style g_ed2; l_style g_sfig
 m_circ g_fig1
-d_dia g_fig2; d_dia g_ed2; d_chains g_fig3; d_ssm g_ed1; d_dsol g_sfig
-d_cdiag g_fig4; g_cd g_fig4; r_c_counts_q4 g_fig4; r_c_counts_p8 g_fig4; r_c_fcid g_fig4
+d_dia g_fig2; d_dia g_ed2; d_chains g_fig3; d_dsol g_sfig
+d_cdiag g_fig4; g_cd g_fig4; r_c_counts_p8 g_fig4
 m_circ g_fig5; m_eps g_fig5; d_ans g_fig5; c_rate g_fig5; c_74 g_fig5
 g_mn o_numbers; o_numbers text; o_macros text; o_macros tab1; o_ttel tab1; r_c_meta_q tab1
-d_dia g_mn; d_chains g_mn; d_ssm g_mn; d_cdiag g_mn; g_cd g_mn
+d_dia g_mn; d_chains g_mn; d_cdiag g_mn; g_cd g_mn
 r_da_meta g_ct_dia; r_dq_meta g_ct_dia; g_ct_dia o_tdc; o_tdc ts4
-r_c_meta_p g_ct_ch; r_c_meta_q g_ct_ch; g_ct_ch o_tcc; o_tcc ts5
+r_c_meta_p g_ct_ch; r_c_meta_q g_ct_ch; r_c_meta_pl g_ct_ch; g_ct_ch o_tcc; o_tcc ts5
 d_chains g_ct_en; g_ct_en o_tce; o_tce ts7
 d_dia g_ct_ctl; g_ct_ctl o_tctl; o_tctl ts6
 r_c_meta_p m_circ; r_c_meta_q m_circ; g_cd m_circ
@@ -330,7 +326,7 @@ m_circ g_rst_tel; g_rst_tel o_ttel; o_ttel ts11
 m_circ g_rst_mac; m_eps g_rst_mac; d_ans g_rst_mac; c_rate g_rst_mac; g_rst_mac o_macros
 g_cbl c_rate; g_cbl c_74; r_c_meta_p g_cbl
 p_dia nb_latex; p_h2n nb_latex; p_acene nb_latex; nb_latex ts1; nb_latex ts2; nb_latex ts3; x_cmeta nb_latex
-r_c_energy g_md; d_ref_h g_md; d_ref_a g_md; g_md d_chains; g_md d_ssm
+r_c_energy g_md; d_ref_h g_md; d_ref_a g_md; g_md d_chains
 r_da_fcid g_dc; r_da_counts g_dc; r_dq_counts g_dc; r_d_energy g_dc; g_dc d_dia
 d_dia g_ds; r_d_energy g_ds; g_ds d_dsol
 r_c_counts_p8 g_cd; r_c_counts_q8 g_cd; r_c_fcid g_cd; g_cd d_cdiag
@@ -366,16 +362,15 @@ nb_run x_qd; x_qd nb_plf; x_uhf g_ce; x_gmjcsv g_pdice
 EDGE_NOTES = {
     'o_ttel tab1': 'the ≈99.3% break-even, copied by hand',
     'r_c_meta_q tab1': 'g = 9,548 (H₅₀ LUCJ), typed in by hand',
-    'g_cd g_fig4': 'import: BACKEND, analyze()', 'g_cd g_mn': 'import: BACKEND', 'g_cd g_rst_diag': 'import: BACKEND', 'g_cd m_circ': 'import: BACKEND',
-    'r_d_energy g_dc': '_pyscf files only', 'r_c_counts_q4 g_fig4': 'H₂₆–H₅₀ STO-3G, via analyze()', 'r_c_counts_p8 g_fig4': 'H₂₆ and H₄₂ STO-3G (panel c)',
+    'g_cd g_fig4': 'import: BACKEND', 'g_cd g_mn': 'import: BACKEND', 'g_cd g_rst_diag': 'import: BACKEND', 'g_cd m_circ': 'import: BACKEND',
+    'r_d_energy g_dc': '_pyscf files only', 'r_c_counts_p8 g_fig4': 'H₂₆ and H₄₂ STO-3G (panel c)',
     'r_c_meta_p m_circ': '80000_*_STO-3G only', 'r_c_meta_q m_circ': '80000_*_STO-3G LUCJ only (g_lucj)',
     'nb_hci d_cdiag': 'can also rewrite this file', 'nb_hwc r_c_counts_q8': 'provenance not recorded',
-    'r_c_energy g_md': 'quebec LUCJ 10⁴ + 8×10⁴, pittsburgh dLUCJ 8×10⁴',
+    'r_c_energy g_md': '8×10⁴ only: quebec LUCJ (pittsburgh for H₂/H₁₀/H₁₈/undecacene), pittsburgh dLUCJ',
 }
 
 # Edges the scan cannot confirm from file names in the code; they are not reported as missing.
 INDIRECT = """
-r_c_fcid g_fig4; r_c_counts_q4 g_fig4
 m_circ m_eps; d_ans g_fig5; m_circ g_rst_of; m_circ g_rst_tel; m_circ g_rst_mac; m_eps g_rst_mac; d_ans g_rst_mac; m_circ g_rst_rt; m_eps g_rst_rt
 d_ans g_rst_of; d_cdiag g_rst_diag
 nb_hwd r_da_meta; nb_run r_dq_meta; nb_run r_c_meta_q; nb_hwc r_c_meta_p; nb_hwc r_c_meta_q; nb_hwa r_c_meta_p

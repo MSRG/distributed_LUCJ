@@ -1,7 +1,7 @@
 """Numbers quoted in the manuscript text, computed from the result tables (writes manuscript_tables/numbers.tex).
 
     python manuscript_numbers.py
-Run diatomic_control.py and manuscript_data.py first.
+Run diatomic_control.py and manuscript_data.py first. Chain and polyacene numbers use the 8x10^4-shot runs only.
 """
 import os
 
@@ -47,20 +47,12 @@ def rng(name, method, shots):
 
 WORD = {'H26': 'Hzsix', 'H34': 'Hthreefour', 'H42': 'Hfourtwo', 'H50': 'Hfifty'}
 for name in ('H26', 'H34', 'H42', 'H50'):
-    for shots, tag in ((10_000, 'a'), (80_000, 'b')):
-        lo, hi = rng(name, 'LUCJ', shots)
-        put(f'{WORD[name]}{tag}lo', f'{lo:.0f}' if hi > 5 else f'{lo:.1f}')
-        put(f'{WORD[name]}{tag}hi', f'{hi:.0f}' if hi > 5 else f'{hi:.1f}')
+    lo, hi = rng(name, 'LUCJ', 80_000)
+    put(f'{WORD[name]}blo', f'{lo:.0f}' if hi > 5 else f'{lo:.1f}')
+    put(f'{WORD[name]}bhi', f'{hi:.0f}' if hi > 5 else f'{hi:.1f}')
     lo, hi = rng(name, 'dLUCJ', 80_000)                      # dLUCJ on ibm_pittsburgh, 8x10^4 shots
     put(f'{WORD[name]}dlo', f'{lo:.0f}' if hi > 5 else f'{lo:.1f}')
     put(f'{WORD[name]}dhi', f'{hi:.0f}' if hi > 5 else f'{hi:.1f}')
-lo = min(rng(n_, 'LUCJ', 10_000)[0] for n_ in ('H18',))
-put('Hteenmin', f'{lo:.0f}')
-t = pd.read_csv('manuscript_data/shot_scaling_matched.csv')
-med = t.groupby('name')[['pct_1e4', 'pct_8e4']].median()
-for name in ('H26', 'H34', 'H42'):
-    put(f'{WORD[name]}ma', f'{max(med.loc[name, "pct_1e4"], 0):.0f}' if name == 'H26' else f'{max(med.loc[name, "pct_1e4"], 0):.1f}')
-    put(f'{WORD[name]}mb', f'{med.loc[name, "pct_8e4"]:.0f}' if name == 'H26' else f'{med.loc[name, "pct_8e4"]:.1f}')
 
 dg = pd.read_csv('counts_diagnostics.csv')
 dg = dg[(dg.basis == 'STO-3G')]

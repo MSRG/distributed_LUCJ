@@ -51,7 +51,7 @@ def chain_rows():
     for name in names:
         for basis in ('STO-3G', 'cc-pVDZ', 'cc-pVTZ'):
             d = load(f'{name}/{basis}/L1/80000_{name}_{basis}_L1_real_ibm_pittsburgh_dLUCJ_meta.json')
-            l = load(f'{name}/{basis}/L1/80000_{name}_{basis}_L1_real_ibm_quebec_LUCJ_meta.json') or load(f'{name}/{basis}/L1/{name}_{basis}_L1_real_ibm_quebec_LUCJ_meta.json')
+            l = load(f'{name}/{basis}/L1/80000_{name}_{basis}_L1_real_ibm_quebec_LUCJ_meta.json') or load(f'{name}/{basis}/L1/80000_{name}_{basis}_L1_real_ibm_pittsburgh_LUCJ_meta.json')
             if d is None:
                 continue
             rows.append((name, basis, l, d))
@@ -75,7 +75,7 @@ def write_diatomics():
 
 def write_chains():
     rows = chain_rows()
-    L = [r'{\scriptsize\setlength{\tabcolsep}{3pt}', r'\begin{longtable}{llrrrrrrr}', r'\caption{\textbf{Circuit metadata of the hydrogen-chain and polyacene runs} ($L=1$, $8\times10^{4}$ nominal evaluations). LUCJ (\texttt{ibm\_quebec}, from the $8\times10^{4}$-evaluation run where it exists, otherwise from the $10^{4}$-evaluation run) where a monolithic circuit exists; '
+    L = [r'{\scriptsize\setlength{\tabcolsep}{3pt}', r'\begin{longtable}{llrrrrrrr}', r'\caption{\textbf{Circuit metadata of the hydrogen-chain and polyacene runs} ($L=1$, $8\times10^{4}$ nominal evaluations). LUCJ (\texttt{ibm\_quebec}; \texttt{ibm\_pittsburgh} for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene) where a monolithic circuit exists; '
          r'dLUCJ (\texttt{ibm\_pittsburgh}): two-qubit gates per spin-sector circuit, sampling overhead $\kappa^{2}$, number of cuts $n$, QPD subexperiments $Q$ and shots per subexperiment.} \label{tab:chain_circuits}\\',
          r'\toprule', r'Name & Basis & LUCJ $N_{\mathrm{q}}$ & LUCJ 2Q gates & dLUCJ $g_{\alpha}$ & $\kappa^{2}$ & Cuts $n$ & $Q$ & Shots per subexp. \\', r'\midrule', r'\endfirsthead',
          r'\toprule', r'Name & Basis & LUCJ $N_{\mathrm{q}}$ & LUCJ 2Q gates & dLUCJ $g_{\alpha}$ & $\kappa^{2}$ & Cuts $n$ & $Q$ & Shots per subexp. \\', r'\midrule', r'\endhead',
@@ -93,10 +93,10 @@ def write_chains():
 def write_energies():
     ch = pd.read_csv('manuscript_data/chains.csv')
     best = ch.loc[ch.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
-    L = [r'{\footnotesize\setlength{\tabcolsep}{2.5pt}', r'\begin{longtable}{llrrrrr}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes} (best over the SQD settings of each run set). $E_{\mathrm{ref}}$ is the lowest of the DMRG, CASCI, and HCI energies '
-         r'available; the recovered fraction is $(E_{\mathrm{HF}}-E)/(E_{\mathrm{HF}}-E_{\mathrm{ref}})$. LUCJ ran on \texttt{ibm\_quebec} except the $8\times10^{4}$ runs of H$_{10}$, H$_{18}$ and undecacene, which ran on \texttt{ibm\_pittsburgh}; dLUCJ ran on \texttt{ibm\_pittsburgh}. Blank entries have not been post-processed.} \label{tab:chain_energies}\\',
-         r'\toprule', r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{ref}}$ (source) & LUCJ $10^{4}$ & LUCJ $8\times10^{4}$ & dLUCJ $8\times10^{4}$ \\', r'\midrule', r'\endfirsthead',
-         r'\toprule', r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{ref}}$ (source) & LUCJ $10^{4}$ & LUCJ $8\times10^{4}$ & dLUCJ $8\times10^{4}$ \\', r'\midrule', r'\endhead',
+    L = [r'{\footnotesize\setlength{\tabcolsep}{2.5pt}', r'\begin{longtable}{llrrrr}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes} (best over the SQD settings of each run set). $E_{\mathrm{ref}}$ is the lowest of the DMRG, CASCI, and HCI energies '
+         r'available; the recovered fraction is $(E_{\mathrm{HF}}-E)/(E_{\mathrm{HF}}-E_{\mathrm{ref}})$. All runs used $8\times10^{4}$ shots. LUCJ ran on \texttt{ibm\_quebec} except for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene, which ran on \texttt{ibm\_pittsburgh}; dLUCJ ran on \texttt{ibm\_pittsburgh}. Blank entries have not been post-processed.} \label{tab:chain_energies}\\',
+         r'\toprule', r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{ref}}$ (source) & LUCJ & dLUCJ \\', r'\midrule', r'\endfirsthead',
+         r'\toprule', r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{ref}}$ (source) & LUCJ & dLUCJ \\', r'\midrule', r'\endhead',
          r'\bottomrule', r'\endfoot']
     names = ['H2', 'H10', 'H18', 'H26', 'H34', 'H42', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene']
     for name in names:
@@ -109,7 +109,7 @@ def write_energies():
             def cell(method, shots):
                 x = s[(s.method == method) & (s.shots == shots)]
                 return '' if x.empty else f'{max(x.iloc[0].frac_corr_pct, 0):.1f}\\%'
-            L.append(f"{latex_name(name)} & {basis} & {r0.E_HF:.4f} & {r0.E_ref:.4f} ({r0.ref}) & {cell('LUCJ', 10000)} & {cell('LUCJ', 80000)} & {cell('dLUCJ', 80000)} \\\\")
+            L.append(f"{latex_name(name)} & {basis} & {r0.E_HF:.4f} & {r0.E_ref:.4f} ({r0.ref}) & {cell('LUCJ', 80000)} & {cell('dLUCJ', 80000)} \\\\")
     L.append(r'\end{longtable}')
     L.append('}')
     open(f'{OUT}/tab_chain_energies.tex', 'w').write('\n'.join(L) + '\n')

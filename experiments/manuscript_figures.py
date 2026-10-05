@@ -76,15 +76,14 @@ def fig2():
 def fig3():
     ch = pd.read_csv('manuscript_data/chains.csv')
     best = ch.loc[ch.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
-    series = [('LUCJ', 10_000, U.C_LUCJ_LOW, 's', 'LUCJ, 10$^4$ shots'), ('LUCJ', 80_000, U.C_LUCJ, 'o', 'LUCJ, 8×10$^4$ shots'),
-              ('dLUCJ', 80_000, U.C_DLUCJ, 'D', 'dLUCJ, 8×10$^4$ shots')]
+    series = [('LUCJ', 80_000, U.C_LUCJ, 'o', 'LUCJ, 8×10$^4$ shots'), ('dLUCJ', 80_000, U.C_DLUCJ, 'D', 'dLUCJ, 8×10$^4$ shots')]
     fig, ax = plt.subplots(1, 4, figsize=(U.W2, 58 * U.MM), gridspec_kw={'width_ratios': [1, 1, 1, 0.95], 'wspace': 0.3})
     x = np.array([NORB[c] for c in CHAINS])
     for i, basis in enumerate(BASES):
         a = ax[i]
         for meth, shots, col, mk, lab in series:
             s_ = best[(best.method == meth) & (best.shots == shots) & (best.basis == basis)].set_index('name').reindex(CHAINS)
-            a.plot(x, s_.frac_corr_pct.clip(lower=0), color=col, marker=mk, ms=3.2, lw=0.9, mfc=col if shots == 80_000 else 'white', mew=0.8)
+            a.plot(x, s_.frac_corr_pct.clip(lower=0), color=col, marker=mk, ms=3.2, lw=0.9, mew=0.8)
         a.axhline(100, color=U.GREY, lw=0.5, ls=':')
         a.set_xticks([2, 10, 18, 26, 34, 42, 50]); a.set_xlim(0, 53)
         a.set_ylim(-3, 108); a.set_xlabel('Orbitals (H chain)')
@@ -98,15 +97,14 @@ def fig3():
     names = list(ACENES)
     for j_, (meth, shots, col, mk, lab) in enumerate(series):
         s_ = best[(best.method == meth) & (best.shots == shots) & (best.basis == 'STO-3G') & best.name.isin(names)].set_index('name').reindex(names)
-        a.plot(np.arange(4) + (j_ - 1) * 0.16, s_.frac_corr_pct.clip(lower=0), ls='none', marker=mk, ms=3.6,
-               mfc=col if shots == 80_000 else 'white', mec=col, mew=0.9)
+        a.plot(np.arange(4) + (j_ - 0.5) * 0.16, s_.frac_corr_pct.clip(lower=0), ls='none', marker=mk, ms=3.6, mfc=col, mec=col, mew=0.9)
     a.set_xticks(range(4)); a.set_xticklabels([str(ACENES[n]) for n in names]); a.set_xlabel('Orbitals (polyacene)')
     a.set_xlim(-0.5, 3.5); a.set_ylim(-3, 108); a.set_yticklabels([]); a.axhline(100, color=U.GREY, lw=0.5, ls=':')
     a.text(0.5, 0.18, 'no correlation\nenergy recovered', transform=a.transAxes, ha='center', fontsize=5.5, color=U.GREY)
     a.set_title('STO-3G', fontsize=6.5, pad=2)
     U.panel(a, 'd', dx=-0.08)
-    h = [plt.Line2D([0], [0], color=c, marker=m, mfc=c if sh == 80_000 else 'white', mec=c, mew=0.8, ms=3.5, lw=0.9) for _, sh, c, m, _ in series]
-    fig.legend(h, [s_[4] for s_ in series], loc='upper center', ncol=3, bbox_to_anchor=(0.5, 1.1), fontsize=6)
+    h = [plt.Line2D([0], [0], color=c, marker=m, mec=c, mew=0.8, ms=3.5, lw=0.9) for _, sh, c, m, _ in series]
+    fig.legend(h, [s_[4] for s_ in series], loc='upper center', ncol=2, bbox_to_anchor=(0.5, 1.1), fontsize=6)
     U.save(fig, 'fig3_chains')
     print('fig3 done')
 
@@ -135,32 +133,22 @@ def fig4():
         dg['shots'] = 80000
     dg = dg[(dg.basis == 'STO-3G')]
     dg = dg[dg.backend == dg.method.map(cd.BACKEND)]
-    rows = []
-    for name in ['H26', 'H34', 'H42', 'H50']:                             # earlier (10^4-shot) LUCJ runs
-        f = f'{name}/STO-3G/L1/{name}_STO-3G_L1_real_ibm_quebec_LUCJ_counts.npz'
-        if os.path.exists(f):
-            o = cd.analyze(f)
-            rows.append(dict(name=name, method='LUCJ', shots=10_000, singles_found=o['singles_found'], n_singles=o['n_singles'],
-                             mean_excitation=o['mean_excitation'], mean_excitation_random=o['mean_excitation_random']))
-    old = pd.DataFrame(rows)
     fig, ax = plt.subplots(1, 3, figsize=(U.W2, 58 * U.MM), gridspec_kw={'width_ratios': [1, 1, 1.1], 'wspace': 0.4})
     names = ['H26', 'H34', 'H42', 'H50']
     x = np.arange(len(names))
     a = ax[0]
-    for meth, shots, col, mk, lab, src in (('LUCJ', 10_000, U.C_LUCJ_LOW, 's', 'LUCJ, 10$^4$', old), ('LUCJ', 80_000, U.C_LUCJ, 'o', 'LUCJ, 8×10$^4$', dg),
-                                           ('dLUCJ', 80_000, U.C_DLUCJ, 'D', 'dLUCJ, 8×10$^4$', dg)):
-        s = src[(src.method == meth) & (src.shots == shots)].set_index('name').reindex(names)
-        a.plot(x, 100 * s.singles_found / s.n_singles, color=col, marker=mk, mfc=col if shots == 80_000 else 'white', mew=0.8, ms=3.3, label=lab)
+    for meth, col, mk, lab in (('LUCJ', U.C_LUCJ, 'o', 'LUCJ, 8×10$^4$'), ('dLUCJ', U.C_DLUCJ, 'D', 'dLUCJ, 8×10$^4$')):
+        s = dg[(dg.method == meth) & (dg.shots == 80_000)].set_index('name').reindex(names)
+        a.plot(x, 100 * s.singles_found / s.n_singles, color=col, marker=mk, mew=0.8, ms=3.3, label=lab)
     a.set_xticks(x); a.set_xticklabels([str(NORB[n]) for n in names]); a.set_xlabel('Orbitals (H chain, STO-3G)')
     a.set_ylabel('HF single excitations found (%)'); a.set_ylim(-2, 60)
     a.legend(loc='upper right', fontsize=5.5)
     U.panel(a, 'a', dx=-0.22)
 
     b = ax[1]
-    for meth, shots, col, mk, lab, src in (('LUCJ', 10_000, U.C_LUCJ_LOW, 's', None, old), ('LUCJ', 80_000, U.C_LUCJ, 'o', None, dg), ('dLUCJ', 80_000, U.C_DLUCJ, 'D', None, dg)):
-        s = src[(src.method == meth) & (src.shots == shots)].set_index('name').reindex(names)
-        b.plot(x, 100 * (s.mean_excitation_random - s.mean_excitation) / s.mean_excitation_random, color=col, marker=mk,
-               mfc=col if shots == 80_000 else 'white', mew=0.8, ms=3.3)
+    for meth, col, mk in (('LUCJ', U.C_LUCJ, 'o'), ('dLUCJ', U.C_DLUCJ, 'D')):
+        s = dg[(dg.method == meth) & (dg.shots == 80_000)].set_index('name').reindex(names)
+        b.plot(x, 100 * (s.mean_excitation_random - s.mean_excitation) / s.mean_excitation_random, color=col, marker=mk, mew=0.8, ms=3.3)
     b.axhline(0, color=U.GREY, lw=0.5, ls=':')
     b.set_xticks(x); b.set_xticklabels([str(NORB[n]) for n in names]); b.set_xlabel('Orbitals (H chain, STO-3G)')
     b.set_ylabel('Excitation level below random (%)')
@@ -343,26 +331,6 @@ def fig1():
 
 
 # ------------------------------------------------------------------------------------------------ Extended Data
-def ed1():
-    t = pd.read_csv('manuscript_data/shot_scaling_matched.csv')
-    fig, ax = plt.subplots(1, 2, figsize=(U.W2, 55 * U.MM), gridspec_kw={'wspace': 0.25})
-    for a, name, letter in zip(ax, ['H26', 'H34'], 'ab'):
-        s_ = t[t.name == name].copy()
-        s_['key'] = s_.basis + '\n' + s_.spb.astype(str)
-        s_ = s_.sort_values(['basis', 'spb'], key=lambda c: c.map({'STO-3G': 0, 'cc-pVDZ': 1, 'cc-pVTZ': 2}) if c.name == 'basis' else c)
-        x = np.arange(len(s_))
-        a.bar(x - 0.2, s_.pct_1e4.clip(lower=0), 0.38, color=U.C_LUCJ_LOW, lw=0, label='10$^4$ shots')
-        a.bar(x + 0.2, s_.pct_8e4.clip(lower=0), 0.38, color=U.C_LUCJ, lw=0, label='8×10$^4$ shots')
-        a.set_xticks(x); a.set_xticklabels([f"{b.replace('cc-pV', '').replace('STO-3G', 'STO')}\n{int(c)}" for b, c in zip(s_.basis, s_.spb)], fontsize=5.3)
-        a.set_ylim(0, 100 if name == 'H26' else 10); a.set_title(name.replace('H', 'H$_{') + '}$', fontsize=6.5, pad=2)
-        a.set_xlabel('Basis set, samples per batch')
-        if letter == 'a':
-            a.set_ylabel('Correlation energy recovered (%)'); a.legend(loc='upper left', fontsize=5.5)
-        U.panel(a, letter, dx=-0.13)
-    U.save(fig, 'ed1_matched_shots')
-    print('ed1 done')
-
-
 def ed2():
     d = pd.read_csv('manuscript_data/diatomics.csv')
     d = d[d.E_random.notna()].copy()
@@ -417,6 +385,6 @@ def si_solvers():
 
 
 if __name__ == '__main__':
-    todo = sys.argv[1:] or ['fig1', 'fig2', 'fig3', 'fig4', 'fig5', 'ed1', 'ed2', 'si_solvers']
+    todo = sys.argv[1:] or ['fig1', 'fig2', 'fig3', 'fig4', 'fig5', 'ed2', 'si_solvers']
     for t in todo:
         globals()[t]()
