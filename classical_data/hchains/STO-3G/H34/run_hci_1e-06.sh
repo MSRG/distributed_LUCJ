@@ -15,14 +15,17 @@ module load symengine rust
 module load hdf5
 module load openblas
 
+# primme (a dlucj dependency, built from source) links against -llapack -lblas at build time, which needs
+# LIBRARY_PATH (not just LD_LIBRARY_PATH, which is runtime-only), and must be set before the pip installs below.
+export LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LIBRARY_PATH
+export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
+export OMP_NUM_THREADS=1
+
 virtualenv --no-download $SLURM_TMPDIR/env
 source $SLURM_TMPDIR/env/bin/activate
 pip install --no-index --upgrade pip
 pip install -e /home/gjones/projects/def-jacobsen/gjones/qiskit-addon-dice-solver/
 pip install -e /home/gjones/scratch/distributed_LUCJ/
-
-export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
-export OMP_NUM_THREADS=1
 
 echo "Running in directory: $(pwd)"
 python ../../../hci_cutoff_rerun.py 1e-06 2>&1 | tee hci_1e-06.log
