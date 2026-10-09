@@ -9,11 +9,13 @@
 
 Counts land in <name>/<basis>/L1/<shots>_<name>_<basis>_L1_real_<backend>_<method>_counts.npz, so existing 80,000-shot files are
 untouched. dLUCJ runs on the --backends (default ibm_pittsburgh); with several backends the jobs are packed onto them by
-remaining quantum time (largest job first). LUCJ (ibm_quebec) only runs where an 80k LUCJ counts file exists.
+remaining quantum time (largest job first). LUCJ (ibm_pittsburgh) only runs where an 80k LUCJ counts file exists.
 
-Credentials (environment): IBM_QUANTUM_TOKEN, plus one instance CRN per backend: IBM_QUANTUM_INSTANCE (ibm_pittsburgh, ibm_quebec)
-and IBM_QUANTUM_INSTANCE_EU (ibm_aachen). With a token set, the dry run reads each instance's remaining quantum seconds and visible
-backends; otherwise pass --budget BACKEND=SECONDS. --submit refuses jobs that do not fit the budget (--force-budget ignores budgets).
+Credentials (environment): IBM_QUANTUM_TOKEN, plus one instance CRN per backend: IBM_QUANTUM_INSTANCE (ibm_pittsburgh; set via
+`ibmq na` on the NA account) and IBM_QUANTUM_INSTANCE_EU (ibm_aachen, EU account, always set separately). With a token set, the dry
+run reads each instance's remaining quantum seconds and visible backends; otherwise pass --budget BACKEND=SECONDS. --submit
+refuses jobs that do not fit the budget (--force-budget ignores budgets). ibm_quebec was retired from the account and is no
+longer used anywhere in this script.
 
 Cost model: a dLUCJ job runs an alpha and a beta half, each with shots x the circuit-cutting sampling overhead (from the existing 80k
 metadata). Time uses the rate measured on the 80k ibm_pittsburgh dLUCJ runs (median 3,121 shots/s; IBM_SHOTS_PER_SEC overrides;
@@ -33,11 +35,16 @@ import pandas as pd
 PLANS = {
     # HCIAnalysis section 3: H34 needs ~1e5 to 1e7 shots (10 to 100x the current 80k).
     'h34': dict(systems=['H34'], shots=[800_000, 8_000_000]),
+    # IBM Quantum Credits proposal to Sieglinde (2026-10): monolithic LUCJ reference reruns on ibm_pittsburgh at 1e6
+    # evaluations, matching the distributed runs so LUCJ-vs-dLUCJ is compared on identical hardware instead of the
+    # retired ibm_quebec data. Larger/harder systems only (H2-H26 already near-exact at the old shot count); no
+    # henicosacene (monolithic not feasible at 172 qubits). Run with --methods LUCJ.
+    'sieglinde-lucj': dict(systems=['H34', 'H42', 'H50', 'undecacene', 'dodecacene', 'icosacene'], shots=[1_000_000]),
     # Systems the analysis expects to stay at RHF even with more shots (H42 needs ~1e7 to 1e10; H50 and acenes far more).
     'max': dict(systems=['H42', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene'], shots=[10_000_000]),
 }
-BACKEND = {'dLUCJ': 'ibm_pittsburgh', 'LUCJ': 'ibm_quebec'}          # default backend per method
-INSTANCE_ENV = {'ibm_pittsburgh': 'IBM_QUANTUM_INSTANCE', 'ibm_quebec': 'IBM_QUANTUM_INSTANCE', 'ibm_aachen': 'IBM_QUANTUM_INSTANCE_EU'}
+BACKEND = {'dLUCJ': 'ibm_pittsburgh', 'LUCJ': 'ibm_pittsburgh'}       # default backend per method (ibm_quebec retired)
+INSTANCE_ENV = {'ibm_pittsburgh': 'IBM_QUANTUM_INSTANCE', 'ibm_aachen': 'IBM_QUANTUM_INSTANCE_EU'}
 SHOTS_PER_SEC = float(os.environ.get('IBM_SHOTS_PER_SEC', 3100))     # measured: median 3,121 on the 80k pittsburgh dLUCJ runs
 MAX_SHOTS_PER_CIRCUIT = 100_000                                      # ibm_pittsburgh backend max_shots
 CEILING_SHOTS_PER_SEC = 4000                                         # 1 / default rep delay of 250 us
@@ -130,7 +137,7 @@ def stem_of(j, backend):
 
 
 def build_jobs(shots_list, log):
-    """Candidate jobs. dLUCJ jobs get their backend later (assign); LUCJ stays on ibm_quebec."""
+    """Candidate jobs. dLUCJ jobs get their backend later (assign); LUCJ stays on ibm_pittsburgh."""
     jobs = []
     for n_shots, (_, row) in product(shots_list, params.iterrows()):
         structure, basis = str(row['structure']), str(row['basis'])
@@ -141,8 +148,15 @@ def build_jobs(shots_list, log):
                      out_dir=out_dir, hw=hardware_shots(name, basis, method, layers, n_shots), backend=None)
             if method == 'LUCJ':
                 be = BACKEND['LUCJ']
-                if not os.path.exists(os.path.join(out_dir, f"80000_{name}_{basis}_L{layers}_real_{be}_LUCJ_counts.npz")):
-                    log(f"SKIP (no existing 80k LUCJ run): {name} {basis}")
+                # Accept an 80k LUCJ baseline on *any* backend as validation that the circuit/pipeline works: the
+                # circuit compiles essentially identically across backends (Sieglinde correspondence, 2026-10), so
+                # a prior ibm_quebec run is enough to skip straight to the new shot count on ibm_pittsburgh.
+                has_baseline = any(
+                    os.path.exists(os.path.join(out_dir, f"80000_{name}_{basis}_L{layers}_real_{b}_LUCJ_counts.npz"))
+                    for b in (be, 'ibm_quebec')
+                )
+                if not has_baseline:
+                    log(f"SKIP (no existing 80k LUCJ run on any backend): {name} {basis}")
                     continue
                 if visible(be) is not None and be not in visible(be):
                     log(f"SKIP ({be} not accessible from this account): {stem_of(j, be)}")
