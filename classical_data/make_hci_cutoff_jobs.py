@@ -37,6 +37,8 @@ TEMPLATE = """#!/bin/bash
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
 
+set -euo pipefail
+
 module load python/3.10
 module load StdEnv/2023
 module load openmpi
@@ -44,9 +46,15 @@ module load symengine rust
 module load hdf5
 module load openblas
 
-# primme (a dlucj dependency, built from source) links against -llapack -lblas at build time, which needs
-# LIBRARY_PATH (not just LD_LIBRARY_PATH, which is runtime-only), and must be set before the pip installs below.
-export LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LIBRARY_PATH
+# primme (a dlucj dependency, built from source) links against -llapack -lblas at build time. On this toolchain
+# (gcccore) OpenBLAS only ships libopenblas.so, not liblapack.so/libblas.so under those names -- the netlib-compat
+# symlinks only exist under the llvm/intel flexiblas builds, which we don't want to switch to. So symlink them
+# ourselves and put that directory first in LIBRARY_PATH (compile-time; LD_LIBRARY_PATH is runtime-only), before
+# the pip installs below.
+mkdir -p "$SLURM_TMPDIR/blaslibs"
+ln -sf "$EBROOTOPENBLAS/lib/libopenblas.so" "$SLURM_TMPDIR/blaslibs/liblapack.so"
+ln -sf "$EBROOTOPENBLAS/lib/libopenblas.so" "$SLURM_TMPDIR/blaslibs/libblas.so"
+export LIBRARY_PATH=$SLURM_TMPDIR/blaslibs:$EBROOTOPENBLAS/lib:$LIBRARY_PATH
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
 export OMP_NUM_THREADS=1
 
