@@ -265,7 +265,9 @@ BACKEND = {'dLUCJ': 'ibm_pittsburgh', 'LUCJ': 'ibm_quebec'}
 # ibm_aachen dLUCJ counts (second backend for the larger-shot runs) are post-processed too; they are only compared in HCIAnalysis section 4.
 BACKENDS = [('dLUCJ', 'ibm_pittsburgh'), ('dLUCJ', 'ibm_aachen'), ('LUCJ', 'ibm_quebec')]
 # Exception: these systems have no 80k ibm_quebec LUCJ run, so their ibm_pittsburgh LUCJ counts are used instead.
-LUCJ_PITTSBURGH = {'H10', 'H18', 'undecacene'}
+# H34/H42/H50/dodecacene/icosacene added 2026-10-13: their 1,000,000-shot LUCJ reruns (replacing retired
+# ibm_quebec baselines, see the Sieglinde IBM Quantum Credits batch) are on ibm_pittsburgh only.
+LUCJ_PITTSBURGH = {'H10', 'H18', 'undecacene', 'H34', 'H42', 'H50', 'dodecacene', 'icosacene'}
 device = 'real'
 
 # Restrict to specific systems, e.g.  ONLY=H18,undecacene python postprocess_fulqrum_cluster.py
