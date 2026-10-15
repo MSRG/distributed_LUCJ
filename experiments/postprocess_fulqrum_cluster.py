@@ -162,7 +162,7 @@ slurm_template_nibi = """\
 #SBATCH --job-name="{job_id}"
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task={n_jobs}
-#SBATCH --mem-per-cpu=15GB
+#SBATCH --mem-per-cpu={mem_per_cpu}
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
 
@@ -241,7 +241,9 @@ hostname = 'nibi'
 # samples_per_batch = [1000,2000,5000,20000]
 samples_per_batch = 20000
 max_iterations = 10
-num_batches = [10,15,20]
+# Batch-count sweep, e.g. NUM_BATCHES=25,30 python postprocess_fulqrum_cluster.py to extend past the
+# default sweep without regenerating/duplicating the already-submitted K=10,15,20 jobs.
+num_batches = [int(k) for k in os.environ["NUM_BATCHES"].split(",")] if os.environ.get("NUM_BATCHES") else [10,15,20]
 
 
 # In[ ]:
@@ -276,6 +278,20 @@ only = {s for s in os.environ.get("ONLY", "").split(",") if s}
 
 def stem(name, basis, layers, backend, method):
     return f"{shot_ext}{name}_{basis}_L{layers}_{device}_{backend}_{method}"
+
+
+# seff showed CPU/memory use scales with active-space size, not with the flat 64 cores / 15GB-per-core
+# every job used to request regardless of system: H34-class (68 qubits) used ~42-45% of 64 cores and
+# 177-247GB; henicosacene-class (172 qubits) used only ~3-4% of 64 cores (fulqum_sqd's batch loop is
+# serial Python with no n_jobs/MPI hook -- the only parallelism is BLAS threading inside each batch's
+# diagonalization, which scales much worse once the per-batch CI matrix gets this large) but 422-507GB.
+# Tiered by qubit count (threshold picked to separate the two measured regimes) so neither class pays
+# for idle cores (small systems) or runs out of memory headroom for a deeper batch sweep (large systems).
+def resource_tier(active_space):
+    n_qubits = 2 * len(active_space)
+    if n_qubits > 120:
+        return {"cpus": 8, "mem_per_cpu": "85GB"}
+    return {"cpus": 32, "mem_per_cpu": "18GB"}
 
 
 manifest = []
@@ -329,11 +345,13 @@ for _, row in rerundf.iterrows():
                     n_shots=n_shots,
                 ))
 
+            tier = resource_tier(active_space)
             with open(f"{general_name}_run.sh", "w") as f:
                 f.write(slurm_template_nibi.format(
                     job_id=general_name,
                     input_name=f"{general_name}_post_process",
-                    n_jobs=64
+                    n_jobs=tier["cpus"],
+                    mem_per_cpu=tier["mem_per_cpu"],
                 ))
 
             os.chmod(f"{general_name}_run.sh", 0o755)
