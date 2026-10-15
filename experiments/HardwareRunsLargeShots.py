@@ -192,7 +192,20 @@ def assign(jobs, log):
     final = []
     for j in run:
         j['stem'] = stem_of(j, j['backend'])
-        if glob.glob(os.path.join(j['out_dir'], f"{j['stem']}_counts.npz")) or glob.glob(f"{j['stem']}_counts.npz"):
+        existing = (glob.glob(os.path.join(j['out_dir'], f"{j['stem']}_counts.npz"))
+                    or glob.glob(f"{j['stem']}_counts.npz"))
+        # A dLUCJ job's existence must not be checked only against the backend it was just greedily assigned
+        # to -- a run already completed on the *other* backend would otherwise look unsubmitted and get
+        # silently resubmitted there (near-miss caught 2026-10-13 with dodecacene/undecacene on ibm_aachen).
+        if not existing and j['method'] == 'dLUCJ':
+            for b in ('ibm_pittsburgh', 'ibm_aachen'):
+                if b == j['backend']:
+                    continue
+                alt_stem = stem_of(j, b)
+                if glob.glob(os.path.join(j['out_dir'], f"{alt_stem}_counts.npz")) or glob.glob(f"{alt_stem}_counts.npz"):
+                    existing, j['stem'] = True, alt_stem
+                    break
+        if existing:
             log(f"SKIP (counts exist): {j['stem']}")
         else:
             final.append(j)
