@@ -239,7 +239,11 @@ hostname = 'nibi'
 
 
 # samples_per_batch = [1000,2000,5000,20000]
-samples_per_batch = 20000
+# Subspace size per batch; the actual CI subspace dimension is samples_per_batch**2 (every alpha
+# half-string pairs with every beta half-string, see fulqum_sqd.py's `half_strs`), so memory scales
+# QUADRATICALLY with this -- e.g. SAMPLES_PER_BATCH=100000 python postprocess_fulqrum_cluster.py for
+# a calibration run, before committing to a large production value.
+samples_per_batch = int(os.environ.get("SAMPLES_PER_BATCH", 20000))
 max_iterations = 10
 # Batch-count sweep, e.g. NUM_BATCHES=25,30 python postprocess_fulqrum_cluster.py to extend past the
 # default sweep without regenerating/duplicating the already-submitted K=10,15,20 jobs.
