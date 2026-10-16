@@ -35,7 +35,7 @@ NODES = [
          desc='STO-3G chains H₂₆–H₅₀. a: HF single excitations found. b: mean excitation level relative to random. '
               'c: excitation-level histogram of dLUCJ strings for H₂₆ and H₄₂ against the uniform-random distribution.'),
     dict(id='fig5', t='item', k='Fig. 5', label='The noise wall', grp='Main text', tex='fig:wall · MANUSCRIPT.tex', path='images/final/fig5_noise_wall.pdf',
-         desc='a: two-qubit gates vs orbitals for qUCCSD, UpCCGSD, UpCCD (OpenFermion) and measured LUCJ/dLUCJ. b: error-free probability exp(−εg) '
+         desc='a: two-qubit gates vs orbitals for UCCSD, UpCCGSD, UpCCD (Tequila, see g_fig5/g_rst_of) and measured LUCJ/dLUCJ. b: error-free probability exp(−εg) '
               'with the ε bracket. c: QPU time for 100 clean samples per half.',
          flags=[('hardcoded', 'Panel b marks H₂₆/H₃₄ as "HF singles found" and H₄₂/H₅₀ as "none found" from a hard-coded dict in fig5(), '
                               'not from counts_diagnostics.csv.')]),
