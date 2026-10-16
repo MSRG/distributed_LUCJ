@@ -2,8 +2,13 @@
 
     python manuscript_data.py        # writes manuscript_data/chains.csv
 
-Valid runs, all at 8x10^4 shots (prefix 80000_): LUCJ on ibm_quebec (no shot scaling), dLUCJ on ibm_pittsburgh. The 10^4-shot runs
-(files without a shot prefix) and the ibm_quebec dLUCJ runs (shot scaling applied incorrectly) are not used.
+Two shot-count campaigns, both valid, kept side by side (the 'shots' column distinguishes them):
+  8x10^4 shots (prefix 80000_): LUCJ on ibm_quebec (no shot scaling), dLUCJ on ibm_pittsburgh. The original baseline.
+  1x10^6 shots (prefix 1000000_): LUCJ on ibm_pittsburgh for every system, dLUCJ on ibm_pittsburgh or ibm_aachen depending
+  on which counts file exists. Added 2026-10 to push batch-count (K) and subspace-size (samples_per_batch) further toward
+  chemical accuracy than the 80k baseline could reach; motivation for the shot-count increase belongs in the manuscript text,
+  not here.
+The 10^4-shot runs (files without a shot prefix) and the 80k ibm_quebec dLUCJ runs (shot scaling applied incorrectly) are not used.
 
 Reference energy: the lowest of the classical energies available (DMRG, CASCI where it exists, HCI). All of them are variational
 upper bounds, so the lowest is the best reference; HCI is variational-only and not converged for these systems.
@@ -50,7 +55,8 @@ def reference(name, basis):
 
 def collect():
     rows = []
-    specs = (('LUCJ', 'ibm_quebec', 80_000, '80000_'), ('dLUCJ', 'ibm_pittsburgh', 80_000, '80000_'), ('LUCJ', 'ibm_pittsburgh', 80_000, '80000_'))
+    specs = (('LUCJ', 'ibm_quebec', 80_000, '80000_'), ('dLUCJ', 'ibm_pittsburgh', 80_000, '80000_'), ('LUCJ', 'ibm_pittsburgh', 80_000, '80000_'),
+             ('LUCJ', 'ibm_pittsburgh', 1_000_000, '1000000_'), ('dLUCJ', 'ibm_pittsburgh', 1_000_000, '1000000_'), ('dLUCJ', 'ibm_aachen', 1_000_000, '1000000_'))
     for name in CHAINS + ACENES:
         for basis in BASES:
             rf = reference(name, basis)
@@ -58,7 +64,9 @@ def collect():
                 continue
             hf, eref, refname, hci, dmrg = rf
             for method, be, shots, prefix in specs:
-                if method == 'LUCJ' and (be == 'ibm_pittsburgh') != (name in LUCJ_PITTSBURGH):
+                # The ibm_quebec/ibm_pittsburgh LUCJ split only applies to the 80k baseline; every
+                # 1M-shot LUCJ rerun is on ibm_pittsburgh regardless of system (see postprocess_fulqrum_cluster.py).
+                if method == 'LUCJ' and shots == 80_000 and (be == 'ibm_pittsburgh') != (name in LUCJ_PITTSBURGH):
                     continue
                 pat = f'{name}/{basis}/L1/{prefix}{name}_{basis}_L1_real_{be}_{method}_energy_*spb_*maxiter_*batches.txt'
                 for f in glob.glob(pat):

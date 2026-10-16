@@ -134,8 +134,17 @@ NODES = [
     dict(id='g_rst_mac', t='script', label='resource_scaling_tables.py · macros', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ macros', run='python resource_scaling_tables.py'),
     dict(id='g_mn', t='script', label='manuscript_numbers.py', src=E + 'manuscript_numbers.py', run='python manuscript_numbers.py'),
     dict(id='g_md', t='script', label='manuscript_data.py', src=E + 'manuscript_data.py', run='python manuscript_data.py',
-         desc='Collects the SQD energy files of the valid runs (all 8×10⁴ shots: LUCJ ibm_quebec, or ibm_pittsburgh for H₂/H₁₀/H₁₈/undecacene; '
-              'dLUCJ ibm_pittsburgh), attaches E_HF and E_ref (lowest of DMRG, CASCI, HCI) and computes the recovered fraction.'),
+         desc='Collects the SQD energy files of the valid runs, attaches E_HF and E_ref (lowest of DMRG, CASCI, HCI) and computes the recovered '
+              'fraction, for two shot-count campaigns side by side (chains.csv keeps both, tagged by the shots column): the original 8×10⁴-shot '
+              'baseline (LUCJ ibm_quebec, or ibm_pittsburgh for H₂/H₁₀/H₁₈/undecacene; dLUCJ ibm_pittsburgh), and a 1×10⁶-shot campaign added '
+              '2026-10 (LUCJ ibm_pittsburgh for every system; dLUCJ ibm_pittsburgh or ibm_aachen) run to push batch-count/subspace-size further '
+              'toward chemical accuracy than 80k shots could reach.',
+         flags=[('hand', 'Editorial decision 2026-10-16: the manuscript keeps the 8×10⁴ results as the reported baseline (Fig. 3, Tables S5/S7/S8 all '
+                         'still read only the 80000_ files) and motivates the 1×10⁶-shot campaign in the text as a follow-up, rather than replacing '
+                         'the baseline outright. The 1M rows are already in chains.csv (collect() + specs tuple); the figure/table that presents them '
+                         'and the Results/Discussion text motivating the shot increase have not been written yet -- circuit_tables.py and '
+                         'counts_diagnostics.py also still read only 80000_ files and would need the same kind of extension if their tables grow a '
+                         '1M column too.')]),
     dict(id='g_dc', t='script', label='diatomic_control.py', src=E + 'diatomic_control.py', run='python diatomic_control.py 10',
          desc='Per diatomic case: exact spin-adapted FCI from the aachen FCIDUMP, the full-space solver ceiling, the hardware PySCF SQD energies, and an SQD '
               'run on uniformly random bitstrings (same number of unique strings as the LUCJ counts). Slow; 10 workers.'),
@@ -239,9 +248,12 @@ NODES = [
     dict(id='r_c_fcid', t='raw', label='Chain/acene FCIDUMPs', path=E + '<name>/<basis>/L1/*_FCIDUMP', match=r'^(\*/)+\*FCIDUMP$',
          desc='counts_diagnostics.analyze() reads NORB/NELEC from the FCIDUMP next to each counts file.'),
     dict(id='r_c_energy', t='raw', label='Chain/acene SQD energies',
-         path=E + '<name>/<basis>/L1/[80000_]<name>_<basis>_L1_real_<backend>_<method>_energy_<spb>spb_<maxiter>maxiter_<batches>batches.txt',
+         path=E + '<name>/<basis>/L1/[<shots>_]<name>_<basis>_L1_real_<backend>_<method>_energy_<spb>spb_<maxiter>maxiter_<batches>batches.txt',
          match=r'energy_\*spb_\*maxiter_\*batches\.txt$|energy_\d+spb_\d+maxiter_\d+batches\.txt$|\*energy\*\.txt$',
-         desc='Line 5 subspace dimension, line 6 energy. manuscript_data.py keeps quebec LUCJ (with and without 80000_) and pittsburgh dLUCJ (80000_).',
+         desc='Line 5 subspace dimension, line 6 energy. manuscript_data.py (updated 2026-10-16) keeps BOTH campaigns, tagged by the `shots` column: '
+              '80000_ (quebec LUCJ, pittsburgh dLUCJ) and 1000000_ (pittsburgh LUCJ for every system; pittsburgh or aachen dLUCJ, whichever counts '
+              'file exists). Fig. 3 (fig3() in manuscript_figures.py) still filters to shots==80_000 only -- the 1M series is collected into '
+              'chains.csv but has no figure/table of its own yet; see g_md flag.',
          flags=[('inferred', 'Several post-processing routes wrote these files; which one wrote a given file is not recorded in the file.')]),
     dict(id='r_jobid', t='raw', label='IBM job ids', path=E + '<name>/<basis>/L*/[<shots>_]<name>_<basis>_L*_real_<backend>_<method>_jobid.txt',
          desc='One IBM Quantum job id per hardware run; check_backend_limits.py looks the jobs up to measure QPU time.'),
