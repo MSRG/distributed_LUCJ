@@ -3,7 +3,7 @@
 #SBATCH --account=rrg-jacobsen-ab
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=64
-#SBATCH --mem-per-cpu=6GB
+#SBATCH --mem-per-cpu=24GB
 #SBATCH --job-name="HCI1e-06/cc-pVDZ/H26"
 #SBATCH --error=job.e%J
 #SBATCH --output=job.o%J
