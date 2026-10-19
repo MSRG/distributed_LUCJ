@@ -19,12 +19,21 @@ CASES = ([('hchains', b, m) for b in ('STO-3G', 'cc-pVDZ', 'cc-pVTZ') for m in C
 
 
 def resources(name):
-    """(ntasks, mem per cpu in GB, time limit) by system size."""
+    """(ntasks, mem per cpu in GB, time limit) by system size.
+
+    2026-10-19: the 1e-05/1e-06 cutoff reruns OOM-killed 26 of 32 jobs, every one at ~100% of its
+    requested memory (seff: e.g. 23911152 H26/STO-3G/1e-06 killed at 383.98/384GB; 23911184
+    dodecacene/1e-06 killed at 671.97/672GB) -- a resource-sizing problem, not a code bug: this
+    function sizes memory by system-size tier only, with no dependence on cutoff, even though a
+    tighter cutoff keeps far more determinants. Bumped ~4x per tier as a first pass (no completed
+    1e-06 run exists yet to size this exactly); still bounded well under the ~6TB cpularge_bynode_b*
+    single-node ceiling.
+    """
     if name in ('H2', 'H10', 'H18'):
         return 32, 5, '0-12:00:00'
     if name in CHAINS:
-        return 64, 6, '3-00:00:00'
-    return 96, 7, '5-00:00:00'
+        return 64, 24, '3-00:00:00'
+    return 96, 32, '5-00:00:00'
 
 
 TEMPLATE = """#!/bin/bash
