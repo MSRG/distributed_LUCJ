@@ -26,11 +26,11 @@ CLASSICAL = os.path.join(HERE, "..", "classical_data")
 H2N_CHAINS = [2, 10, 18, 26, 34, 42, 50]
 ACENES = ["undecacene", "dodecacene", "icosacene", "henicosacene"]
 
-# Hardware runs used for H chains and acenes: 80k shots, LUCJ on ibm_quebec, dLUCJ on ibm_pittsburgh/ibm_aachen
-SHOTS = "80000"
-BACKENDS = {"LUCJ": {"ibm_quebec"}, "dLUCJ": {"ibm_pittsburgh", "ibm_aachen"}}
-# Exception: no 80k ibm_quebec LUCJ run exists for these, so their ibm_pittsburgh LUCJ runs are used
-LUCJ_PITTSBURGH = {"H10", "H18", "undecacene"}
+# Hardware runs used for H chains and acenes: LUCJ on ibm_quebec (80k campaign) or ibm_pittsburgh
+# (1M campaign, where LUCJ moved there entirely); dLUCJ on ibm_pittsburgh/ibm_aachen either way.
+# Override with SHOTS=1000000 python compile_energies.py to compile the 1M-shot campaign instead.
+SHOTS = os.environ.get("SHOTS", "80000")
+BACKENDS = {"LUCJ": {"ibm_quebec", "ibm_pittsburgh"}, "dLUCJ": {"ibm_pittsburgh", "ibm_aachen"}}
 
 
 # ---------------------------------------------------------------- classical references
@@ -108,10 +108,7 @@ def _batch_params(path):
 def _allowed_run(path):
     stem = os.path.basename(path)
     method = "dLUCJ" if "_dLUCJ_" in stem else "LUCJ"
-    allowed = set(BACKENDS[method])
-    if method == "LUCJ" and stem.split("_")[1] in LUCJ_PITTSBURGH:
-        allowed.add("ibm_pittsburgh")
-    return stem.startswith(f"{SHOTS}_") and _backend(path) in allowed
+    return stem.startswith(f"{SHOTS}_") and _backend(path) in BACKENDS[method]
 
 
 def quantum_hchains(ref):
