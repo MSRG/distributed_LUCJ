@@ -107,7 +107,11 @@ def diagonalize_fermionic_hamiltonian(
             subsample(bitstrings, probs, min(len(bitstrings), len(bitstrings)), rng.integers(0,np.iinfo(np.int32).max))
             for _ in range(num_batches)
         ]
-    
+
+        best_energy = None
+        best_occupancies = None
+        best_carryover = None
+        best_subspace_dimension = None
         for batch_idx, batch in enumerate(subsamples):
             print(">>BATCH", batch_idx)
 
@@ -310,9 +314,21 @@ def diagonalize_fermionic_hamiltonian(
             )
     
             carryover_full_strs = [item[0] for item in carryover_full_strs_and_weights]
-    
+
             print(f"  num carryover full strs: {len(carryover_full_strs)}")
-    
+
+            if best_energy is None or total_energy < best_energy:
+                best_energy = total_energy
+                best_occupancies = current_occupancies
+                best_carryover = carryover_full_strs
+                best_subspace_dimension = subspace_dimension
+
+        total_energy = best_energy
+        current_occupancies = best_occupancies
+        carryover_full_strs = best_carryover
+        subspace_dimension = best_subspace_dimension
+        print(f"  Best of {num_batches} batches this iteration: {total_energy}")
+
         iter_end = time.perf_counter()
         print(f"Iter {ni} took: {iter_end - iter_start:.4f} seconds\n")
 
