@@ -143,6 +143,22 @@ initlucj = LUCJ(structure,
                 n_jobs=n_jobs,
                 verbose=True)
 
+if os.environ.get("RANDOM_CONTROL") == "1":
+    from qiskit_addon_sqd.counts import generate_counts_bipartite_hamming, counts_to_arrays
+    random_counts = counts.replace("_counts.npz", "_RANDOM_counts.npz")
+    if not os.path.exists(random_counts):
+        n_qubits = 2 * len(active_space)
+        cd = generate_counts_bipartite_hamming(
+            n_shots, n_qubits,
+            hamming_right=initlucj.num_elec_a, hamming_left=initlucj.num_elec_b,
+            rand_seed=int(os.environ.get("RANDOM_CONTROL_SEED", 0)),
+        )
+        bm, pa = counts_to_arrays(cd)
+        np.savez(random_counts, bitstring_matrix_full=bm, probs_arr_full=pa)
+    counts = random_counts
+    save_energy = save_energy.replace("_energy_", "_RANDOM_energy_")
+    save_SCI = save_SCI.replace("_SCI_", "_RANDOM_SCI_")
+
 print(name, basis, distributed, layers)
 if os.path.exists(counts) is True:
     finalE, subspace_dimension = initlucj(runjobs=False,postprocess=True,bitarraypath=counts,usefulqrum=True)
@@ -323,8 +339,12 @@ for _, row in rerundf.iterrows():
             continue
 
         for numbatches in num_batches:
+            random_control = os.environ.get("RANDOM_CONTROL") == "1"
             general_name = f"{stem(name, basis, layers, backend, method)}_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches"
             energy_file = os.path.join(name_basis_layer_path, f"{stem(name, basis, layers, backend, method)}_energy_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches.txt")
+            if random_control:
+                general_name = f"RANDOM_{general_name}"
+                energy_file = energy_file.replace("_energy_", "_RANDOM_energy_")
 
             if os.path.exists(energy_file):
                 print(f"SKIP (energy exists): {energy_file}")
