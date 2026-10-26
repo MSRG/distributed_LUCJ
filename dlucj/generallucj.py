@@ -892,11 +892,11 @@ class LUCJ:
         probs_arr_full = probs_arr_full / probs_arr_full.sum()
         bitstring_matrix_full = [''.join(row.astype(int).astype(str)) for row in bitstring_matrix_full]
         
-        total_energy, subspace_dimension = diagonalize_fermionic_hamiltonian(
+        sqd_result = diagonalize_fermionic_hamiltonian(
             self.nuclear_repulsion_energy,
             self.hcore,
             self.eri,
-            bitstring_matrix_full, 
+            bitstring_matrix_full,
             probs_arr_full,
             current_occupancies=current_occupancies,
             samples_per_batch=self.samples_per_batch,
@@ -905,9 +905,16 @@ class LUCJ:
             num_batches=self.num_batches,
             max_iterations=self.max_iterations,
             carryover_threshold=self.carryover_threshold
-        )        
+        )
 
-        self.total_energy, self.subspace_dimension = total_energy, subspace_dimension
+        # self.total_energy/self.subspace_dimension keep their existing meaning (the final
+        # iteration's result) so every existing caller of __call__ is unaffected. The fuller
+        # min/mean/std/max-subspace stats are exposed as new attributes for callers that want them.
+        self.sqd_result = sqd_result
+        self.total_energy, self.subspace_dimension = sqd_result.final_energy, sqd_result.final_subspace_dimension
+        self.min_energy, self.min_subspace_dimension = sqd_result.min_energy, sqd_result.min_subspace_dimension
+        self.mean_energy, self.std_energy = sqd_result.mean_energy, sqd_result.std_energy
+        self.max_subspace_dimension = sqd_result.max_subspace_dimension
             
     def Postprocess(self):
         """

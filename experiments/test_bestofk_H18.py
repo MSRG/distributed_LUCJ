@@ -1,7 +1,8 @@
-"""One-off correctness test for the best-of-K fix (commit e6d88a0d) in dlucj/fulqum_sqd.py.
-Reruns H18 STO-3G LUCJ (real 80k-shot counts) at num_batches=10 and num_batches=1, compares
-against the pre-fix on-disk K=10 result (-9.1846549 Ha, last-batch-wins). Not a production run;
-writes to test_bestofk_H18_results.txt, does not touch any real energy file.
+"""Correctness test for the best-of-K fix (e6d88a0d) and the min/final/mean/std cross-iteration
+tracking added on top of it in dlucj/fulqum_sqd.py. Reruns H18 STO-3G LUCJ (real 80k-shot counts)
+at num_batches=10 and num_batches=1, compares against the pre-fix on-disk K=10 result
+(-9.1846549 Ha, last-batch-wins, pre-dating both fixes). Not a production run; writes to
+test_bestofk_H18_results.txt, does not touch any real energy file.
 """
 from dlucj.generallucj import LUCJ
 import os
@@ -38,12 +39,20 @@ for num_batches in (1, 10):
         n_jobs=os.environ.get("SLURM_NTASKS"),
         verbose=True,
     )
-    finalE, subspace_dimension = lucj(runjobs=False, postprocess=True, bitarraypath=counts, usefulqrum=True)
-    results[num_batches] = finalE
-    print(f"num_batches={num_batches}: {finalE}")
+    lucj(runjobs=False, postprocess=True, bitarraypath=counts, usefulqrum=True)
+    results[num_batches] = dict(
+        final=lucj.total_energy, min=lucj.min_energy, mean=lucj.mean_energy, std=lucj.std_energy,
+        max_subspace_dimension=lucj.max_subspace_dimension,
+    )
+    print(f"num_batches={num_batches}: {results[num_batches]}")
 
 with open("test_bestofk_H18_results.txt", "w") as f:
-    f.write(f"K=1 (trivial, must equal old pre-fix single-batch behavior): {results[1]}\n")
-    f.write(f"K=10 new (best-of-10): {results[10]}\n")
-    f.write("K=10 old (pre-fix, last-batch-wins, from disk): [-9.1846549]\n")
-    f.write(f"best-of-10 <= last-batch-wins ? {results[10] <= -9.1846549}\n")
+    f.write("K=1 (trivial, final/min/mean must all agree -- only one iteration's one batch):\n")
+    f.write(f"  {results[1]}\n")
+    f.write("K=10 new (final = last iteration's best-of-10; min = best of all iterations/batches; "
+            "mean/std across iterations):\n")
+    f.write(f"  {results[10]}\n")
+    f.write("K=10 old (pre-fix, last-batch-wins AND last-iteration-only, from disk): -9.1846549 Ha\n")
+    f.write(f"K=1 final == min == mean ? {results[1]['final'] == results[1]['min'] == results[1]['mean']}\n")
+    f.write(f"K=10 min <= K=10 final ? {results[10]['min'] <= results[10]['final']}\n")
+    f.write(f"K=10 min <= old last-batch-wins value ? {results[10]['min'] <= -9.1846549}\n")

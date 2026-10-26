@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 from collections import OrderedDict
+from dataclasses import dataclass
 from fulqrum.convert.integrals import integrals_to_fq_fermionic_op
 from fulqrum.core.sqd import ( postselect_by_hamming_right_and_left, subsample, recover_configurations, get_carryover_full_strs)
 from fulqrum.core import Subspace
@@ -15,6 +16,28 @@ from scipy.sparse.linalg import LinearOperator
 import time
 import warnings
 warnings.filterwarnings("ignore")
+
+@dataclass
+class SQDEnergyResult:
+    """Cross-iteration summary of the SQD batch loop's per-iteration best-of-K results.
+
+    final/min/mean/std are over the num_batches-best energy of each of the max_iterations outer
+    iterations (i.e. each entry already had the within-iteration best-of-K selection applied).
+    final_subspace_dimension and min_subspace_dimension are the dimension belonging to that same
+    final/min-energy iteration (what CI space size produced that reported energy); max_subspace_dimension
+    is the true largest subspace dimension explored anywhere in the run, independent of energy --
+    useful for reporting the actual compute/memory ceiling of the run, since subspace dimension
+    generally grows as carryover accumulates across iterations and isn't necessarily largest at
+    the min- or final-energy iteration.
+    """
+    final_energy: float
+    min_energy: float
+    mean_energy: float
+    std_energy: float
+    final_subspace_dimension: int
+    min_subspace_dimension: int
+    max_subspace_dimension: int
+
 
 def unique_alpha_beta_combined(bitstrings):
     """A utility function for getting unique alpha and beta halves from full bitstrings.
@@ -81,6 +104,8 @@ def diagonalize_fermionic_hamiltonian(
     S = None  # Subspace
         # options
     rng = np.random.default_rng()
+    iteration_energies = []
+    iteration_subspace_dims = []
     for ni in range(max_iterations):
         iter_start = time.perf_counter()
         print(f"ITERATION {ni}")
@@ -328,8 +353,32 @@ def diagonalize_fermionic_hamiltonian(
         carryover_full_strs = best_carryover
         subspace_dimension = best_subspace_dimension
         print(f"  Best of {num_batches} batches this iteration: {total_energy}")
+        iteration_energies.append(total_energy)
+        iteration_subspace_dims.append(subspace_dimension)
 
         iter_end = time.perf_counter()
         print(f"Iter {ni} took: {iter_end - iter_start:.4f} seconds\n")
 
-    return total_energy, subspace_dimension
+    # final: last iteration's best-of-batches (unchanged behavior from before this history
+    # tracking was added). min: best seen across every iteration, matching the cross-iteration
+    # `best_result` tracking in qiskit_addon_sqd's own reference diagonalize_fermionic_hamiltonian
+    # -- our per-iteration best-of-batches selection alone (the e6d88a0d fix) only matches half of
+    # that reference behavior; this closes the other half.
+    final_energy = iteration_energies[-1]
+    final_subspace_dimension = iteration_subspace_dims[-1]
+    min_idx = int(np.argmin(iteration_energies))
+    min_energy = iteration_energies[min_idx]
+    min_subspace_dimension = iteration_subspace_dims[min_idx]
+    max_subspace_dimension = max(iteration_subspace_dims)
+    mean_energy = float(np.mean(iteration_energies))
+    std_energy = float(np.std(iteration_energies))
+    print(f"Final energy (last iteration): {final_energy}")
+    print(f"Min energy (best of all {max_iterations} iterations): {min_energy}")
+    print(f"Mean energy across iterations: {mean_energy} +/- {std_energy}")
+    print(f"Largest subspace dimension explored: {max_subspace_dimension}")
+
+    return SQDEnergyResult(
+        final_energy=final_energy, min_energy=min_energy, mean_energy=mean_energy, std_energy=std_energy,
+        final_subspace_dimension=final_subspace_dimension, min_subspace_dimension=min_subspace_dimension,
+        max_subspace_dimension=max_subspace_dimension,
+    )
