@@ -396,28 +396,37 @@ class LUCJ:
             print("Invalid options")
             
         
-        # Get CCSD t2 amplitudes for initializing the ansatz
-        if self.verbose:
-            print("Getting t2 amplitudes (CCSD)")
-        if self.open_shell:
-            try:
-                ccsd = pyscf.cc.UCCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).run()
-            except np.linalg.LinAlgError:
-                print("DIIS failed, retrying with DIIS disabled.")
-                ccsd = pyscf.cc.UCCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).set(diis=False).run()                    
-        else:
-            try:
-                ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(scf.mo_coeff.shape[1]) if i not in active_space]).run()
-                # ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).run()
-            except np.linalg.LinAlgError:
-                print("DIIS failed, retrying with DIIS disabled.")
-                ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(scf.mo_coeff.shape[1]) if i not in active_space]).set(diis=False).run()
-                # ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).set(diis=False).run()
+        # Get CCSD t2 amplitudes for initializing the ansatz. Only Circuit() (called from
+        # RunDevice()) consumes t1/t2, and RunDevice() only runs when self.runjobs is True and
+        # bitarraypath is None -- a postprocess-only call (runjobs=False, bitarraypath=counts)
+        # never touches them, so skip the CCSD solve entirely in that case. For large active
+        # spaces this was the dominant cost of a postprocess-only run (hours, vs. the SQD
+        # diagonalization itself).
+        if self.runjobs and self.bitarraypath is None:
+            if self.verbose:
+                print("Getting t2 amplitudes (CCSD)")
+            if self.open_shell:
+                try:
+                    ccsd = pyscf.cc.UCCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).run()
+                except np.linalg.LinAlgError:
+                    print("DIIS failed, retrying with DIIS disabled.")
+                    ccsd = pyscf.cc.UCCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).set(diis=False).run()
+            else:
+                try:
+                    ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(scf.mo_coeff.shape[1]) if i not in active_space]).run()
+                    # ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).run()
+                except np.linalg.LinAlgError:
+                    print("DIIS failed, retrying with DIIS disabled.")
+                    ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(scf.mo_coeff.shape[1]) if i not in active_space]).set(diis=False).run()
+                    # ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).set(diis=False).run()
 
-                
-        # P.S. for reproducibility you can easily regenerate the amplitudes using the FCIDUMP data...
-        self.t1 = ccsd.t1
-        self.t2 = ccsd.t2
+
+            # P.S. for reproducibility you can easily regenerate the amplitudes using the FCIDUMP data...
+            self.t1 = ccsd.t1
+            self.t2 = ccsd.t2
+        else:
+            self.t1 = None
+            self.t2 = None
 
     def Circuit(self):        
         """

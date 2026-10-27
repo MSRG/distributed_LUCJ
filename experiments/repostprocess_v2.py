@@ -197,52 +197,18 @@ rm -rf $SLURM_TMPDIR
 echo "File run complete."
 """
 
-manifest = []
-skipped_no_params = []
-skipped_no_counts = []
-skipped_small_spb = 0
-skipped_noncanonical_diatomic = 0
-n_already_v2 = 0
-
-stale_files = sorted(glob("*/*/*/*_energy_*batches.txt") + glob("*/*/*/*_RANDOM_energy_*batches.txt"))
-
-for path in stale_files:
-    fname = os.path.basename(path)
-    m = STALE_RE.match(fname)
-    if not m:
-        continue
-    g = m.groupdict()
-    name = g["name"]
-    if only and name not in only:
-        continue
-    basis = g["basis"]
-    layers = int(g["layers"])
-    backend = g["backend"]
-    method = g["method"]
-    is_random = g["random"] is not None
-    spb = int(g["spb"])
-    maxiter = int(g["maxiter"])
-    batches = int(g["batches"])
-    if spb in skip_spb:
-        skipped_small_spb += 1
-        continue
-    is_diatomic = name not in HCHAINS and name not in ACENES
-    if is_diatomic and (maxiter, batches) != DIATOMIC_CANONICAL:
-        skipped_noncanonical_diatomic += 1
-        continue
-    n_shots = int(g["nshots"]) if g["nshots"] else None
+def emit_job(name, basis, layers, backend, method, is_random, spb, maxiter, batches, n_shots, old_energy_file):
+    """Write the _post_process.py/_run.sh pair for one (name,basis,...,maxiter,batches) job and
+    append it to the manifest. Returns 'ok', 'already_v2', 'no_counts', or 'no_params'."""
     shot_ext = f"{n_shots}_" if n_shots is not None else ""
-
     stem = f"{shot_ext}{name}_{basis}_L{layers}_real_{backend}_{method}"
-    old_energy_file = path
     new_energy_file = old_energy_file.replace(
         "_RANDOM_energy_" if is_random else "_energy_",
         ("_RANDOM_" if is_random else "_") + f"{V2_TAG}_energy_",
     ).replace(".txt", ".json")
 
     if os.path.exists(new_energy_file):
-        n_already_v2 += 1
-        continue
+        return "already_v2", None
 
     counts_path = os.path.join(name, basis, f"L{layers}", f"{stem}_counts.npz")
     if is_random:
@@ -256,13 +222,11 @@ for path in stale_files:
         if os.path.exists(unprefixed):
             counts_path = unprefixed
     if not os.path.exists(counts_path):
-        skipped_no_counts.append(counts_path)
-        continue
+        return "no_counts", counts_path
 
     key = (name, basis)
     if key not in all_params.index:
-        skipped_no_params.append(key)
-        continue
+        return "no_params", key
     row = all_params.loc[key]
     if isinstance(row, pd.DataFrame):
         row = row.iloc[0]
@@ -295,15 +259,118 @@ for path in stale_files:
         ))
     os.chmod(f"{general_name}_run.sh", 0o755)
     manifest.append(f"{general_name}_run.sh")
+    return "ok", None
+
+
+manifest = []
+skipped_no_params = []
+skipped_no_counts = []
+skipped_small_spb = 0
+skipped_noncanonical_diatomic = 0
+skipped_debug_system = 0
+skipped_invalid_backend = 0
+skipped_unmatched_k = 0
+n_already_v2 = 0
+
+stale_files = sorted(glob("*/*/*/*_energy_*batches.txt") + glob("*/*/*/*_RANDOM_energy_*batches.txt"))
+
+for path in stale_files:
+    fname = os.path.basename(path)
+    m = STALE_RE.match(fname)
+    if not m:
+        continue
+    g = m.groupdict()
+    name = g["name"]
+    if only and name not in only:
+        continue
+    basis = g["basis"]
+    layers = int(g["layers"])
+    backend = g["backend"]
+    method = g["method"]
+    is_random = g["random"] is not None
+    spb = int(g["spb"])
+    maxiter = int(g["maxiter"])
+    batches = int(g["batches"])
+    if name == "H14":
+        # Not part of the manuscript chain set (H2/H10/H18/H26/H34/H42/H50, spaced +8) -- debug-only.
+        skipped_debug_system += 1
+        continue
+    # No ibm_quebec runs are valid for H-chains -- the correct data source is always
+    # ibm_pittsburgh (dLUCJ's second backend is ibm_aachen) -- except LUCJ @ 80k shots for
+    # H26/H34/H42/H50, which were never run on ibm_pittsburgh at all (no job ID exists for
+    # that combo); use their ibm_quebec runs there since it's the only LUCJ data that exists.
+    quebec_lucj_exception = {"H26", "H34", "H42", "H50"}
+    if name in HCHAINS and backend == "ibm_quebec" and not (
+        method == "LUCJ" and name in quebec_lucj_exception
+    ):
+        skipped_invalid_backend += 1
+        continue
+    if name in {"H34", "H42", "H50", "dodecacene"} and method == "LUCJ" and backend == "ibm_quebec" and (maxiter, batches) == (10, 5):
+        # dLUCJ's matching 80k-shot sweep for these systems starts at K=10 (no K=5 point) --
+        # drop LUCJ's extra K=5 point so the two methods' sweeps line up exactly.
+        skipped_unmatched_k += 1
+        continue
+    if spb in skip_spb:
+        skipped_small_spb += 1
+        continue
+    is_diatomic = name not in HCHAINS and name not in ACENES
+    if is_diatomic and (maxiter, batches) != DIATOMIC_CANONICAL:
+        skipped_noncanonical_diatomic += 1
+        continue
+    n_shots = int(g["nshots"]) if g["nshots"] else None
+
+    status, info = emit_job(name, basis, layers, backend, method, is_random,
+                             spb, maxiter, batches, n_shots, old_energy_file=path)
+    if status == "already_v2":
+        n_already_v2 += 1
+        continue
+    elif status == "no_counts":
+        skipped_no_counts.append(info)
+        continue
+    elif status == "no_params":
+        skipped_no_params.append(info)
+        continue
 
     if max_jobs is not None and len(manifest) >= max_jobs:
         break
+
+# H34 @ 1,000,000 shots: dLUCJ (ibm_aachen) sweeps K=10,15,20,25,30 but LUCJ (ibm_pittsburgh) only
+# has stale files up through K=20 -- its counts.npz already supports deeper K, so synthesize the
+# missing K=25,30 jobs directly (no stale .txt to parse them from) to match dLUCJ's sweep depth.
+for basis in ("STO-3G", "cc-pVDZ", "cc-pVTZ"):
+    existing = os.path.join(
+        "H34", basis, "L1",
+        "1000000_H34_" + basis + "_L1_real_ibm_pittsburgh_LUCJ_energy_20000spb_10maxiter_20batches.txt",
+    )
+    if not os.path.exists(existing):
+        continue
+    for batches in (25, 30):
+        # No stale file ever existed at this K depth for LUCJ -- synthesize the filename it
+        # would have had (same stem/spb/maxiter, this batches value) so new_energy_file comes out
+        # distinct from the real K=20 file; emit_job's os.path.exists(old_energy_file) check
+        # correctly finds nothing there and skips the old_final_energy comparison.
+        synthetic_old = os.path.join(
+            "H34", basis, "L1",
+            f"1000000_H34_{basis}_L1_real_ibm_pittsburgh_LUCJ_energy_20000spb_10maxiter_{batches}batches.txt",
+        )
+        status, info = emit_job("H34", basis, 1, "ibm_pittsburgh", "LUCJ", False,
+                                 spb=20000, maxiter=10, batches=batches, n_shots=1000000,
+                                 old_energy_file=synthetic_old)
+        if status == "already_v2":
+            n_already_v2 += 1
+        elif status == "no_counts":
+            skipped_no_counts.append(info)
+        elif status == "no_params":
+            skipped_no_params.append(info)
 
 with open("v2_rerun_manifest.txt", "w") as f:
     f.write("\n".join(manifest) + "\n")
 
 print(f"{len(stale_files)} stale energy files found on disk")
 print(f"{n_already_v2} already have a v2 result (skipped, idempotent)")
+print(f"{skipped_debug_system} skipped: H14 (debug-only system, not in the manuscript chain set)")
+print(f"{skipped_invalid_backend} skipped: H-chain on ibm_quebec (no quebec runs are valid for H-chains, either method)")
+print(f"{skipped_unmatched_k} skipped: H34/H42/H50 LUCJ K=5 @ 80k shots (dLUCJ sweep starts at K=10, drop to match)")
 print(f"{skipped_small_spb} skipped: samples_per_batch in {sorted(skip_spb)} (known-bad calibration spb)")
 print(f"{skipped_noncanonical_diatomic} skipped: diatomic config != (maxiter,batches)={DIATOMIC_CANONICAL} (non-canonical, one-off)")
 print(f"{len(skipped_no_counts)} skipped: counts.npz missing")
