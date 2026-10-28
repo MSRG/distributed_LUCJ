@@ -148,6 +148,11 @@ if os.environ.get("RANDOM_CONTROL") == "1":
     random_counts = counts.replace("_counts.npz", "_RANDOM_counts.npz")
     if not os.path.exists(random_counts):
         n_qubits = 2 * len(active_space)
+        # num_elec_a/num_elec_b are only set inside Initialize(), which __init__ does not call --
+        # run it explicitly first (with bitarraypath already set so the CCSD-skip gate applies,
+        # same cost as the real postprocess call that follows).
+        initlucj.bitarraypath = counts
+        initlucj.Initialize()
         cd = generate_counts_bipartite_hamming(
             n_shots, n_qubits,
             hamming_right=initlucj.num_elec_a, hamming_left=initlucj.num_elec_b,

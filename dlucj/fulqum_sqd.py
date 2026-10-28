@@ -37,6 +37,35 @@ class SQDEnergyResult:
     final_subspace_dimension: int
     min_subspace_dimension: int
     max_subspace_dimension: int
+    final_ci_state: "FulqrumCIState | None" = None
+
+
+@dataclass
+class FulqrumCIState:
+    """Sparse CI expansion of the final iteration's winning batch (for reproducibility).
+
+    Unlike qiskit's SCIState, this is NOT a dense alpha x beta grid: RAMPS trims the subspace down
+    to a general subset of (alpha, beta) pairs, not every combination of the kept alpha/beta
+    half-strings, so amplitudes[k] is the amplitude of the pair (alpha_strs[k], beta_strs[k]) --
+    one entry per kept determinant pair, never an M x N product. Building a dense SCIState here
+    would wrongly imply zero amplitude for pairs Fulqrum never evaluated.
+    """
+    alpha_strs: np.ndarray
+    beta_strs: np.ndarray
+    amplitudes: np.ndarray
+    norb: int
+    nelec: tuple
+
+    def save(self, filename):
+        """Save to an .npz file (same call signature as qiskit's SCIState.save, sparse layout)."""
+        np.savez(filename, alpha_strs=self.alpha_strs, beta_strs=self.beta_strs,
+                 amplitudes=self.amplitudes, norb=self.norb, nelec=self.nelec)
+
+    @classmethod
+    def load(cls, filename):
+        with np.load(filename) as data:
+            return cls(data["alpha_strs"], data["beta_strs"], data["amplitudes"],
+                        norb=int(data["norb"]), nelec=tuple(data["nelec"]))
 
 
 def unique_alpha_beta_combined(bitstrings):
@@ -106,6 +135,7 @@ def diagonalize_fermionic_hamiltonian(
     rng = np.random.default_rng()
     iteration_energies = []
     iteration_subspace_dims = []
+    final_ci_state = None  # populated from the last iteration's winning batch only
     for ni in range(max_iterations):
         iter_start = time.perf_counter()
         print(f"ITERATION {ni}")
@@ -137,6 +167,8 @@ def diagonalize_fermionic_hamiltonian(
         best_occupancies = None
         best_carryover = None
         best_subspace_dimension = None
+        best_S_out = None
+        best_amplitudes = None
         for batch_idx, batch in enumerate(subsamples):
             print(">>BATCH", batch_idx)
 
@@ -347,6 +379,8 @@ def diagonalize_fermionic_hamiltonian(
                 best_occupancies = current_occupancies
                 best_carryover = carryover_full_strs
                 best_subspace_dimension = subspace_dimension
+                best_S_out = S_out
+                best_amplitudes = eigvecs
 
         total_energy = best_energy
         current_occupancies = best_occupancies
@@ -355,6 +389,22 @@ def diagonalize_fermionic_hamiltonian(
         print(f"  Best of {num_batches} batches this iteration: {total_energy}")
         iteration_energies.append(total_energy)
         iteration_subspace_dims.append(subspace_dimension)
+
+        if ni == max_iterations - 1:
+            # Only the final iteration's winning batch is kept (matches final_energy/
+            # final_subspace_dimension below) -- avoids holding every iteration's subspace in memory.
+            n_kept = best_S_out.size()
+            alpha_strs = np.empty(n_kept, dtype=np.int64)
+            beta_strs = np.empty(n_kept, dtype=np.int64)
+            for kk in range(n_kept):
+                bs = best_S_out.get_n_th_bitstring(kk)
+                alpha_strs[kk] = int(bs[norb:], 2)
+                beta_strs[kk] = int(bs[:norb], 2)
+            final_ci_state = FulqrumCIState(
+                alpha_strs=alpha_strs, beta_strs=beta_strs,
+                amplitudes=np.asarray(best_amplitudes).reshape(-1),
+                norb=norb, nelec=(num_elec_a, num_elec_b),
+            )
 
         iter_end = time.perf_counter()
         print(f"Iter {ni} took: {iter_end - iter_start:.4f} seconds\n")
@@ -380,5 +430,5 @@ def diagonalize_fermionic_hamiltonian(
     return SQDEnergyResult(
         final_energy=final_energy, min_energy=min_energy, mean_energy=mean_energy, std_energy=std_energy,
         final_subspace_dimension=final_subspace_dimension, min_subspace_dimension=min_subspace_dimension,
-        max_subspace_dimension=max_subspace_dimension,
+        max_subspace_dimension=max_subspace_dimension, final_ci_state=final_ci_state,
     )

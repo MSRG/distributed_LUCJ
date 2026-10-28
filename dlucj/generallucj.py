@@ -38,6 +38,27 @@ from qiskit_addon_cutting.automated_cut_finding import find_cuts,OptimizationPar
 from .ibm_layout_finder import get_zigzag_physical_layout, get_linear_physical_layout
 
 
+def combine_subsystem_counts(alpha_bits, beta_bits):
+    """Correctly recombine one subexperiment's alpha/beta subsystem BitArrays into joint counts.
+
+    alpha_bits and beta_bits come from two INDEPENDENT circuit executions (the cut severs the
+    circuit, so there is no shot-by-shot correlation between them) with the same number of shots.
+    The only valid way to pair them into joint "beta+alpha" bitstrings is by shot index -- i.e.
+    per-shot concatenation, which is exactly what qiskit's BitArray.concatenate_bits does (its own
+    docstring: "equivalent to per-shot bitstring concatenation").
+
+    This replaces the previous `{bk+ak: (av+bv)//2 for (ak,av),(bk,bv) in
+    zip(a_count.items(), b_count.items())}` pattern, which called .get_counts() first (collapsing
+    away per-shot order, leaving only a dict keyed by distinct bitstring in insertion order) and
+    then zipped the two dicts positionally -- pairing dict entries that have no correspondence to
+    each other, and silently truncating to min(len(a_count), len(b_count)), dropping any bitstrings
+    beyond that length. Averaging two independent marginal counts as if they were one joint count
+    has no statistical basis either way; per-shot concatenation is what the sampling-based
+    reconstruction actually calls for.
+    """
+    combined = BitArray.concatenate_bits([alpha_bits, beta_bits])
+    return combined.get_counts()
+
 
 class LUCJ:
     def __init__(self, 
@@ -828,10 +849,7 @@ class LUCJ:
 
             counts = []
             for a,b in zip(a_res,b_res):
-                a_count = a.data['observable_measurements'].get_counts()
-                b_count = b.data['observable_measurements'].get_counts()
-            
-                ab_count = {bk+ak:(av+bv)//2 for (ak,av),(bk,bv) in zip(a_count.items(),b_count.items())}
+                ab_count = combine_subsystem_counts(a.data['observable_measurements'], b.data['observable_measurements'])
                 counts.append(ab_count)
 
             counts_compiled = {}
@@ -924,6 +942,11 @@ class LUCJ:
         self.min_energy, self.min_subspace_dimension = sqd_result.min_energy, sqd_result.min_subspace_dimension
         self.mean_energy, self.std_energy = sqd_result.mean_energy, sqd_result.std_energy
         self.max_subspace_dimension = sqd_result.max_subspace_dimension
+        # Sparse CI state for the final iteration's winning batch (see FulqrumCIState -- NOT a
+        # dense alpha x beta grid like qiskit's SCIState, since RAMPS keeps a general subset of
+        # (alpha, beta) pairs). Exposed as .sci_state so callers can save it the same way as the
+        # PySCF/Dice SCIResult.sci_state, i.e. self.sci_state.save(path).
+        self.sci_state = sqd_result.final_ci_state
             
     def Postprocess(self):
         """
