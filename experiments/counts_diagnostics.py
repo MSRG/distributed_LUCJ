@@ -69,7 +69,7 @@ def analyze(f):
     out['singles_found'] = int((exu == 1).sum())
     out['doubles_found'] = int((exu == 2).sum())
     out['singles_cov_pct'] = 100 * out['singles_found'] / out['n_singles']
-    out['doubles_cov_pct'] = 100 * out['doubles_found'] / out['n_doubles']
+    out['doubles_cov_pct'] = 100 * out['doubles_found'] / out['n_doubles'] if out['n_doubles'] else np.nan   # H2 has no doubles
     return out
 
 

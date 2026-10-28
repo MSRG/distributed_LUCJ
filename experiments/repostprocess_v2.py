@@ -23,7 +23,16 @@ Usage (same env-var conventions as postprocess_fulqrum_cluster.py):
     ONLY=H18,undecacene python repostprocess_v2.py   # restrict to specific system names
     MAX_JOBS=20 python repostprocess_v2.py       # cap how many job scripts get written (testing)
 
-This script only WRITES per-job .py/.sh files and a manifest (v2_rerun_manifest.txt); it does not
+Resizing and account split (2026-10-28): each job is sized from the measured usage of the
+completed production jobs (v2_measured_usage.csv, from sacct on Nibi): memory = 1.3x the measured
+peak, wall time = 1.5x the measured max (capped at the 7-day limit), cpus from the measured busy
+cores (only 4 where the job is effectively serial). Jobs are written to v2_jobs/<cluster>_<account>/
+and listed in priority order (manuscript H chains -> polyacenes -> diatomics) in
+v2_jobs/v2_manifest.csv and one v2_jobs/<cluster>_<account>/manifest.txt per account.
+Every job imports combine_subsystem_counts from dlucj.generallucj, so it fails at start if it is
+run against the pre-f6df3020 dlucj code (old alpha/beta recombination).
+
+This script only WRITES per-job .py/.sh files and manifests; it does not
 call sbatch. Submit from the manifest only after explicit approval (see nibi-job-submission-approval
 memory -- never sbatch without explicit preapproval, even small test jobs).
 """
@@ -52,6 +61,9 @@ max_jobs = int(os.environ["MAX_JOBS"]) if os.environ.get("MAX_JOBS") else None
 # 1000/2000/5000 were early calibration-sweep samples_per_batch values on the H-chains/acenes,
 # known not to recover chemical accuracy (subspace too small) -- not worth re-post-processing.
 # Production is samples_per_batch=20000 for chains/acenes, =10000 for diatomics; both kept by default.
+OUTDIR = os.environ.get("OUTDIR", "v2_jobs")
+# RANDOM-control energies come from the already-fixed (best-of-K) code on Nibi; set INCLUDE_RANDOM=1 to redo them.
+include_random = os.environ.get("INCLUDE_RANDOM") == "1"
 skip_spb = {int(x) for x in os.environ.get("SKIP_SPB", "1000,2000,5000").split(",") if x}
 
 HCHAINS = {f"H{n}" for n in range(2, 51, 2)}
@@ -74,16 +86,60 @@ STALE_RE = re.compile(
 )
 
 
-def resource_tier(active_space):
-    n_qubits = 2 * len(active_space)
-    if n_qubits > 120:
-        return {"cpus": 8, "mem_per_cpu": "85GB"}
-    return {"cpus": 32, "mem_per_cpu": "18GB"}
+# --- per-job resources, from measured usage (sacct on Nibi, completed + timed-out production jobs) ---
+NODE_CORES, NODE_MEM_GB = 192, 750           # Nibi and Fir CPU nodes; core-equivalents use this ratio
+MAX_HOURS = 7 * 24
+usage = pd.read_csv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "v2_measured_usage.csv"))
+SMALL = {"cpus": 4, "mem_gb": 16, "hours": 3, "est_hours": 1}   # H2, H10, diatomics (<= 10 active orbitals)
+
+
+def resources(name, n_shots, batches):
+    """cpus, memory (GB), wall time (h) and expected run time (h) for one job.
+
+    Memory and run time come from the measured jobs of the same system and shot count at this K,
+    or extrapolated linearly in K from the largest measured K below it (run time grows ~linearly in K).
+    Memory is the max over K' <= K. Timed-out jobs count with their elapsed time (a lower bound)."""
+    u = usage[usage.name == name]
+    if u.empty:
+        return dict(SMALL)
+    same = u[u.shots == n_shots]
+    u = same if not same.empty else u
+    lower = u[u.K <= batches]
+    if lower.empty:
+        lower = u[u.K == u.K.min()]
+    est_hours = float(max(r.hours_max * max(batches, r.K) / r.K for r in lower.itertuples()))
+    mem_peak = float(lower.mem_gb_max.max())
+    busy = float(u.busy_cores_max.max())
+    cpus = 4 if busy <= 3 else 8 if busy <= 6 else int(8 * -(-1.25 * busy // 8))
+    return {"cpus": cpus, "mem_gb": int(-(-1.3 * mem_peak // 1)),
+            "hours": int(min(MAX_HOURS, max(6, -(-1.5 * est_hours // 1)))), "est_hours": est_hours}
+
+
+# --- where each system runs: (cluster, Slurm account) ---
+def target(name, n_shots):
+    if name == "H26" or (name == "H34" and n_shots == 80000):
+        return "nibi", "rrg-jacobsen-ab"
+    if name in {"H34", "H42", "H50"} | ACENES:
+        return "fir", "def-jacobsen"
+    return "nibi", "def-jacobsen"          # H2, H10, H18, diatomics
+
+
+MANUSCRIPT_CHAINS = ["H2", "H10", "H18", "H26", "H34", "H42", "H50"]
+ACENE_ORDER = ["undecacene", "dodecacene", "icosacene", "henicosacene"]
+
+
+def priority(name):
+    """0-6: manuscript H chains, 10-13: polyacenes, 20: diatomics."""
+    if name in MANUSCRIPT_CHAINS:
+        return MANUSCRIPT_CHAINS.index(name)
+    if name in ACENE_ORDER:
+        return 10 + ACENE_ORDER.index(name)
+    return 20
 
 
 input_template_v2 = """\
 import os, json
-from dlucj.generallucj import LUCJ
+from dlucj.generallucj import LUCJ, combine_subsystem_counts  # noqa: F401 -- fails on pre-f6df3020 dlucj
 
 structure = {structure!r}
 basis = {basis!r}
@@ -158,14 +214,17 @@ with open(new_energy_file, 'w') as f:
 print(result)
 """
 
-slurm_template_nibi = """\
+ENV = {"nibi": "/home/gjones/scratch/tmp_env/bin/activate",
+       "fir": "$HOME/scratch/env_distributed_LUCJ/bin/activate"}
+
+slurm_template = """\
 #!/bin/bash
-#SBATCH --time=5-0:00:00
-#SBATCH --account=rrg-jacobsen-ab
+#SBATCH --time={time}
+#SBATCH --account={account}
 #SBATCH --job-name="{job_id}"
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task={n_jobs}
-#SBATCH --mem-per-cpu={mem_per_cpu}
+#SBATCH --mem={mem_gb}G
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
 
@@ -180,7 +239,7 @@ module load hdf5
 module load openblas
 
 echo "TEMP DIR: $SLURM_TMPDIR"
-source /home/gjones/scratch/tmp_env/bin/activate
+source {env}
 
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
 export OMP_NUM_THREADS={n_jobs}
@@ -189,10 +248,12 @@ export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export NUMEXPR_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export NUMEXPR_MAX_THREADS=$SLURM_CPUS_PER_TASK
 
-pip install -e /home/gjones/scratch/distributed_LUCJ/ --no-deps --quiet
+# dlucj from this checkout (no per-job pip install: it would rewrite the shared env under running jobs)
+export PYTHONPATH=$HOME/scratch/distributed_LUCJ:$PYTHONPATH
+cd $HOME/scratch/distributed_LUCJ/experiments
 
 echo "Running in directory: $(pwd)"
-python {input_name}.py
+python {job_dir}/{input_name}.py
 rm -rf $SLURM_TMPDIR
 echo "File run complete."
 """
@@ -242,7 +303,10 @@ def emit_job(name, basis, layers, backend, method, is_random, spb, maxiter, batc
     if is_random:
         general_name = f"{V2_TAG}_RANDOM_{stem}_{spb}spb_{maxiter}maxiter_{batches}batches"
 
-    with open(f"{general_name}_post_process.py", "w") as f:
+    cluster, account = target(name, n_shots)
+    job_dir = os.path.join(OUTDIR, f"{cluster}_{account}")
+    os.makedirs(job_dir, exist_ok=True)
+    with open(os.path.join(job_dir, f"{general_name}_post_process.py"), "w") as f:
         f.write(input_template_v2.format(
             structure=structure, basis=basis, active_space=active_space, sym=sym,
             spin_sq=spin_sq, charge=charge, n_froz=n_froz, distributed=distributed,
@@ -251,14 +315,24 @@ def emit_job(name, basis, layers, backend, method, is_random, spb, maxiter, batc
             counts_path=counts_path, old_energy_file=old_energy_file, new_energy_file=new_energy_file,
         ))
 
-    tier = resource_tier(active_space)
-    with open(f"{general_name}_run.sh", "w") as f:
-        f.write(slurm_template_nibi.format(
-            job_id=general_name, input_name=f"{general_name}_post_process",
-            n_jobs=tier["cpus"], mem_per_cpu=tier["mem_per_cpu"],
+    res = resources(name, n_shots, batches)
+    with open(os.path.join(job_dir, f"{general_name}_run.sh"), "w") as f:
+        f.write(slurm_template.format(
+            job_id=general_name, input_name=f"{general_name}_post_process", job_dir=job_dir,
+            n_jobs=res["cpus"], mem_gb=res["mem_gb"], account=account, env=ENV[cluster],
+            time=f"{res['hours'] // 24}-{res['hours'] % 24:02d}:00:00",
         ))
-    os.chmod(f"{general_name}_run.sh", 0o755)
-    manifest.append(f"{general_name}_run.sh")
+    os.chmod(os.path.join(job_dir, f"{general_name}_run.sh"), 0o755)
+    core_eq = max(res["cpus"], res["mem_gb"] * NODE_CORES / NODE_MEM_GB)
+    manifest.append(dict(
+        priority=priority(name), cluster=cluster, account=account, name=name, basis=basis,
+        n_shots=n_shots, method=method, backend=backend, layers=layers, spb=spb, maxiter=maxiter,
+        K=batches, cpus=res["cpus"], mem_gb=res["mem_gb"], time_h=res["hours"],
+        est_h=round(res["est_hours"], 1), core_eq=round(core_eq, 1),
+        est_node_days=round(core_eq * res["est_hours"] / 24 / NODE_CORES, 3),
+        req_node_days=round(core_eq * res["hours"] / 24 / NODE_CORES, 3),
+        counts=counts_path, script=os.path.join(job_dir, f"{general_name}_run.sh"),
+    ))
     return "ok", None
 
 
@@ -288,6 +362,8 @@ for path in stale_files:
     backend = g["backend"]
     method = g["method"]
     is_random = g["random"] is not None
+    if is_random and not include_random:
+        continue
     spb = int(g["spb"])
     maxiter = int(g["maxiter"])
     batches = int(g["batches"])
@@ -363,8 +439,14 @@ for basis in ("STO-3G", "cc-pVDZ", "cc-pVTZ"):
         elif status == "no_params":
             skipped_no_params.append(info)
 
-with open("v2_rerun_manifest.txt", "w") as f:
-    f.write("\n".join(manifest) + "\n")
+os.makedirs(OUTDIR, exist_ok=True)
+man = pd.DataFrame(manifest)
+if not man.empty:
+    man = man.sort_values(["priority", "name", "n_shots", "K", "basis", "method"], kind="stable")
+    man.to_csv(os.path.join(OUTDIR, "v2_manifest.csv"), index=False)
+    for (cluster, account), m in man.groupby(["cluster", "account"], sort=False):
+        with open(os.path.join(OUTDIR, f"{cluster}_{account}", "manifest.txt"), "w") as f:
+            f.write("\n".join(os.path.basename(p) for p in m.script) + "\n")
 
 print(f"{len(stale_files)} stale energy files found on disk")
 print(f"{n_already_v2} already have a v2 result (skipped, idempotent)")
@@ -379,4 +461,8 @@ if skipped_no_counts:
 print(f"{len(skipped_no_params)} skipped: no chemistry params found for (name, basis)")
 if skipped_no_params:
     print("  missing params for:", sorted(set(skipped_no_params)))
-print(f"\n{len(manifest)} v2 jobs written to v2_rerun_manifest.txt (NOT submitted)")
+print(f"\n{len(manifest)} v2 jobs written under {OUTDIR}/ (NOT submitted)")
+if not man.empty:
+    pd.set_option("display.width", 200)
+    print(man.groupby(["cluster", "account"]).agg(jobs=("K", "size"), est_node_days=("est_node_days", "sum"),
+                                                  req_node_days=("req_node_days", "sum")).round(1).to_string())
