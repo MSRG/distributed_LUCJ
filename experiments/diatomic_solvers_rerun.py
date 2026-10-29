@@ -50,7 +50,11 @@ distributed = {distributed}
 layers = {layers}
 name = {name!r}
 
-n_dice_jobs = int(os.environ.get("SLURM_NTASKS", {n_dice_jobs}))
+# Inside an `srun -n 1` step SLURM_NTASKS is 1, so the job script passes the allocation's task count
+n_dice_jobs = int(os.environ.get("DLUCJ_N_DICE_JOBS", os.environ.get("SLURM_NTASKS", {n_dice_jobs})))
+if n_dice_jobs < 2:
+    # generallucj silently falls back to PySCF for n_jobs == 1, which would mislabel the "dice" result
+    raise RuntimeError(f"n_dice_jobs={{n_dice_jobs}}: Dice needs >= 2 ranks")
 
 name_basis_layer_path = os.path.join(name, basis, f"L{{layers}}")
 
@@ -157,6 +161,7 @@ export NUMEXPR_NUM_THREADS=1
 # Fir's Slurm defaults to PMIx: a bare `python` dies in MPI_Init when qiskit_aer is imported, and
 # mpirun fails inside jobs, so python and Dice both run as srun steps (test jobs 1053205, 1054538).
 export DLUCJ_DICE_LAUNCHER="srun --mpi=pmix --overlap"
+export DLUCJ_N_DICE_JOBS=$SLURM_NTASKS
 
 echo "Running {input_name}.py"
 srun --mpi=pmix -n 1 --overlap python {input_name}.py
