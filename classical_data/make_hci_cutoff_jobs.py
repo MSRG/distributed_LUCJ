@@ -48,7 +48,7 @@ TEMPLATE = """#!/bin/bash
 
 set -euo pipefail
 
-module load python/3.10
+module load python/3.11
 module load StdEnv/2023
 module load openmpi
 module load symengine rust
@@ -67,11 +67,10 @@ export LIBRARY_PATH=$SLURM_TMPDIR/blaslibs:$EBROOTOPENBLAS/lib:$LIBRARY_PATH
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
 export OMP_NUM_THREADS=1
 
-virtualenv --no-download $SLURM_TMPDIR/env
-source $SLURM_TMPDIR/env/bin/activate
-pip install --no-index --upgrade pip
-pip install -e /home/gjones/projects/def-jacobsen/gjones/qiskit-addon-dice-solver/
-pip install -e /home/gjones/scratch/distributed_LUCJ/
+# shared env + the v2 dlucj checkout; the per-job pip install -e failed (ModuleNotFoundError: dlucj, 2026-10)
+source /home/gjones/scratch/tmp_env/bin/activate
+export PYTHONPATH=/scratch/gjones/distributed_LUCJ_v2:$PYTHONPATH
+python -c "import dlucj; print(dlucj.__file__)" | grep -q "^/scratch/gjones/distributed_LUCJ_v2/"   # dlucj must come from the v2 checkout
 
 echo "Running in directory: $(pwd)"
 python {script} {cutoff} 2>&1 | tee hci_{cutoff}.log
