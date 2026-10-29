@@ -193,7 +193,7 @@ if os.path.exists(old_energy_file):
     with open(old_energy_file) as f:
         lines = [l.strip() for l in f.readlines()]
     if len(lines) >= 6:
-        old_final_energy = float(lines[5])
+        old_final_energy = float(lines[5].strip("[]"))
 
 result = dict(
     name={name!r}, basis=basis, backend={backend!r}, method={method!r}, layers=layers,
