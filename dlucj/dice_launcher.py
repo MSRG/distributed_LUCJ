@@ -9,6 +9,10 @@ Set ``DLUCJ_DICE_LAUNCHER`` to choose the launcher, e.g. on Fir:
     export DLUCJ_DICE_LAUNCHER="srun --mpi=pmix --overlap"
 
 Unset, Dice is started with ``mpirun`` exactly as before (Nibi), and the add-on is not touched.
+
+On Fir, Dice intermittently segfaults right after OpenMPI's shared-memory BTL fails to open its
+backing file (35 diatomic jobs, 2026-10-28), while earlier Dice calls in the same job succeed. A
+failed call is therefore retried up to ``DLUCJ_DICE_ATTEMPTS`` times (default 3).
 """
 import os
 import shlex
@@ -17,6 +21,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 LAUNCHER_ENV = "DLUCJ_DICE_LAUNCHER"
+ATTEMPTS_ENV = "DLUCJ_DICE_ATTEMPTS"
 
 
 def dice_command(dice_path: str, mpirun_options: Sequence[str] | str | None) -> list[str]:
@@ -48,13 +53,19 @@ def install() -> None:
     def _call_dice(dice_dir: Path, mpirun_options: Sequence[str] | str | None) -> None:
         dice_call = dice_command(dice_path, mpirun_options)
         dice_log_path = os.path.join(dice_dir, "dice_solver_logfile.log")
+        attempts = max(1, int(os.environ.get(ATTEMPTS_ENV, "3")))
         with open(dice_log_path, "w") as logfile:
-            process = subprocess.run(dice_call, cwd=dice_dir, stdout=logfile, stderr=logfile)
-        # Dice can return non-zero on success, so check for its RDM output as the add-on does
-        if not os.path.exists(Path(dice_dir) / "spin1RDM.0.0.txt"):
-            raise dice_solver.DiceExecutionError(
-                command=dice_call, returncode=process.returncode, log_path=dice_log_path
-            )
+            for attempt in range(1, attempts + 1):
+                logfile.write(f"=== Dice attempt {attempt}/{attempts}\n")
+                logfile.flush()
+                process = subprocess.run(dice_call, cwd=dice_dir, stdout=logfile, stderr=logfile)
+                # Dice can return non-zero on success, so check for its RDM output as the add-on does
+                if os.path.exists(Path(dice_dir) / "spin1RDM.0.0.txt"):
+                    return
+                print(f"Dice attempt {attempt}/{attempts} failed (return code {process.returncode})")
+        raise dice_solver.DiceExecutionError(
+            command=dice_call, returncode=process.returncode, log_path=dice_log_path
+        )
 
     _call_dice._dlucj_launcher = True
     dice_solver._call_dice = _call_dice

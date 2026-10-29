@@ -165,6 +165,7 @@ export DLUCJ_N_DICE_JOBS=$SLURM_NTASKS
 # single-node job: keep Dice ranks on shared memory (UCX over IB failed in MPI_Bcast with
 # "Transport retry count exceeded", jobs 1057563/1057859)
 export UCX_TLS=self,sm
+export OMPI_MCA_btl_vader_backing_directory=/dev/shm
 
 echo "Running {input_name}.py"
 srun --mpi=pmix -n 1 --overlap python {input_name}.py
