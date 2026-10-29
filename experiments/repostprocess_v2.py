@@ -216,6 +216,13 @@ print(result)
 
 ENV = {"nibi": "/home/gjones/scratch/tmp_env/bin/activate",
        "fir": "$HOME/scratch/env_distributed_LUCJ/bin/activate"}
+# Fir's Slurm defaults to PMIx: a bare `python` dies in MPI_Init when qiskit_aer is imported, and
+# mpirun fails inside jobs, so run python (and Dice) as srun steps (test jobs 1053205, 1054538).
+# srun does not inherit --cpus-per-task from the batch job, hence the explicit -c.
+LAUNCH = {"nibi": "python",
+          "fir": "srun --mpi=pmix -n 1 -c $SLURM_CPUS_PER_TASK --overlap python"}
+DICE_LAUNCHER = {"nibi": "",
+                 "fir": 'export DLUCJ_DICE_LAUNCHER="srun --mpi=pmix --overlap"\n'}
 
 slurm_template = """\
 #!/bin/bash
@@ -250,10 +257,10 @@ export NUMEXPR_MAX_THREADS=$SLURM_CPUS_PER_TASK
 
 # dlucj from this checkout (no per-job pip install: it would rewrite the shared env under running jobs)
 export PYTHONPATH=$HOME/scratch/distributed_LUCJ:$PYTHONPATH
-cd $HOME/scratch/distributed_LUCJ/experiments
+{dice_launcher}cd $HOME/scratch/distributed_LUCJ/experiments
 
 echo "Running in directory: $(pwd)"
-python {job_dir}/{input_name}.py
+{launch} {job_dir}/{input_name}.py
 rm -rf $SLURM_TMPDIR
 echo "File run complete."
 """
@@ -320,6 +327,7 @@ def emit_job(name, basis, layers, backend, method, is_random, spb, maxiter, batc
         f.write(slurm_template.format(
             job_id=general_name, input_name=f"{general_name}_post_process", job_dir=job_dir,
             n_jobs=res["cpus"], mem_gb=res["mem_gb"], account=account, env=ENV[cluster],
+            launch=LAUNCH[cluster], dice_launcher=DICE_LAUNCHER[cluster],
             time=f"{res['hours'] // 24}-{res['hours'] % 24:02d}:00:00",
         ))
     os.chmod(os.path.join(job_dir, f"{general_name}_run.sh"), 0o755)

@@ -19,6 +19,8 @@ except ModuleNotFoundError as e:
 
 try:
     from qiskit_addon_dice_solver import solve_hci
+    from dlucj.dice_launcher import install as install_dice_launcher
+    install_dice_launcher()
 except ModuleNotFoundError as e:
     print(f'{e} not found using PySCF')
     from qiskit_addon_sqd.fermion import solve_sci
@@ -342,12 +344,8 @@ def _call_dice(dice_dir: Path,
     
     dice_path = os.path.join(exec_dir, "bin", "Dice")
     dice_log_path = os.path.join(dice_dir, "dice_solver_logfile.log")
-    if mpirun_options:
-        if isinstance(mpirun_options, str):
-            mpirun_options = mpirun_options.split()
-        dice_call = ["mpirun"] + list(mpirun_options) + [dice_path]
-    else:
-        dice_call = ["mpirun", dice_path]
+    from dlucj.dice_launcher import dice_command
+    dice_call = dice_command(dice_path, mpirun_options)
 
     with open(dice_log_path, "w") as logfile:
         process = subprocess.run(

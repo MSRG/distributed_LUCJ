@@ -142,17 +142,24 @@ slurm_template_fir = """\
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
 
+set -e
+
 module load python/3.11 StdEnv/2023 openmpi symengine rust hdf5 openblas
 source ~/scratch/env_distributed_LUCJ/bin/activate
 
+# one cpu per task (no --cpus-per-task), so SLURM_CPUS_PER_TASK is unset
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
-export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
-export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
-export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
-export NUMEXPR_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export OMP_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS=1
+export MKL_NUM_THREADS=1
+export NUMEXPR_NUM_THREADS=1
+
+# Fir's Slurm defaults to PMIx: a bare `python` dies in MPI_Init when qiskit_aer is imported, and
+# mpirun fails inside jobs, so python and Dice both run as srun steps (test jobs 1053205, 1054538).
+export DLUCJ_DICE_LAUNCHER="srun --mpi=pmix --overlap"
 
 echo "Running {input_name}.py"
-python {input_name}.py
+srun --mpi=pmix -n 1 --overlap python {input_name}.py
 echo "Done."
 """
 
