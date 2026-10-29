@@ -308,7 +308,9 @@ def diagonalize_fermionic_hamiltonian(
             # ------------------------------------------
             # Residual Norm-based convergence condition
             # ------------------------------------------
-            residual_norm = 1e-3
+            # sqrt(tol) = 1e-5 by default, matching PySCF's Davidson (residual tolerance sqrt(conv_tol)
+            # with conv_tol 1e-10) and Dice (davidsonTol 1e-5); was a hard-coded 1e-3
+            residual_norm = np.sqrt(tol)
             print(f"Residual norm: {residual_norm}")
 
             # Convergence test for eigensolver
@@ -344,7 +346,8 @@ def diagonalize_fermionic_hamiltonian(
             #     v0=v0,
             # )
             end = time.perf_counter()
-            total_energy = eigvals + nuclear_repulsion_energy
+            # float, not the 1-element eigvals array: callers json.dump it and write it as text
+            total_energy = float(eigvals[0]) + nuclear_repulsion_energy
             print(f"  Eigensolving took: {end - start:.4f} seconds")
             print(f"  Electronic Energy: {eigvals}")
             print(f"  Total Energy: {total_energy}")
