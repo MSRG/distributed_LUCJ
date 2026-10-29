@@ -358,6 +358,7 @@ def ed2():
 def si_solvers():
     """Diatomic SQD energies from the PySCF, Dice and Fulqrum solvers against exact target-spin FCI (diatomic_solvers.py)."""
     d = pd.read_csv('manuscript_data/diatomic_solvers.csv')
+    d = d[d.settings == '10000spb_10maxiter_15batches']     # the three solvers on identical counts and settings
     solvers = [('pyscf', 'PySCF'), ('dice', 'Dice'), ('fulqrum', 'Fulqrum')]
     methods = [('LUCJ', U.C_LUCJ, -0.17), ('dLUCJ', U.C_DLUCJ, 0.17)]
     fig, ax = plt.subplots(1, 3, figsize=(U.W2, 58 * U.MM), sharey=True, gridspec_kw={'wspace': 0.08})
