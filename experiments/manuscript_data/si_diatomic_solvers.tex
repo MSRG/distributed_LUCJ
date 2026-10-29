@@ -1,12 +1,12 @@
 \begin{longtable}{llcclrrrr}
-\caption{Diatomic SQD energies from the PySCF, Dice and Fulqrum solvers on identical hardware counts (10\,000 samples per batch, 10 iterations, 15 batches), as deviations from the exact target-spin FCI energy in m$E_h$. $2S$ is the number of unpaired electrons. The deviation closest to zero in each row is in bold (ties within 1\,$\mu E_h$ all bold); $^\dagger$ marks energies below $E_\mathrm{FCI}$, which have left the target spin sector. Fulqrum is run closed-shell only, so its open-shell ($2S > 0$) energies are in the wrong particle sector.}\label{tab:si_diatomic_solvers}\\
+\caption{Diatomic SQD energies from the PySCF, Dice and Fulqrum solvers on identical hardware counts (10\,000 samples per batch, 10 iterations, 15 batches), as deviations from the exact target-spin FCI energy in m$E_h$. $2S$ is the number of unpaired electrons. The lowest deviation at or above $E_\mathrm{FCI}$ in each row is in bold (ties within 1\,$\mu E_h$ all bold); $^\dagger$ marks energies below $E_\mathrm{FCI}$, which have left the target spin sector and are never selected. Below-$E_\mathrm{FCI}$ energies occur in 44 of 1680 solver results, all from Dice on open-shell runs (BB, BC, BeC, BeN, CLi; down to -64.0\,m$E_h$). Fulqrum is run closed-shell only, so its open-shell ($2S > 0$) energies are in the wrong particle sector.}\label{tab:si_diatomic_solvers}\\
 \hline Molecule & Basis & $L$ & $2S$ & Ansatz & $E_\mathrm{FCI}$ ($E_h$) & PySCF & Dice & Fulqrum \\ \hline \endfirsthead
 \hline Molecule & Basis & $L$ & $2S$ & Ansatz & $E_\mathrm{FCI}$ ($E_h$) & PySCF & Dice & Fulqrum \\ \hline \endhead
 \hline \endfoot
-BB & STO-3G & 1 & 2 & LUCJ & -48.512550 & 29.264 & \textbf{-5.017$^\dagger$} & 815.241 \\
-BB & STO-3G & 1 & 2 & dLUCJ & -48.512550 & 29.264 & \textbf{-5.017$^\dagger$} & 815.241 \\
-BB & STO-3G & 3 & 2 & LUCJ & -48.512550 & 29.264 & \textbf{-5.017$^\dagger$} & 815.241 \\
-BB & STO-3G & 3 & 2 & dLUCJ & -48.512550 & 29.264 & \textbf{-5.017$^\dagger$} & 815.241 \\
+BB & STO-3G & 1 & 2 & LUCJ & -48.512550 & \textbf{29.264} & -5.017$^\dagger$ & 815.241 \\
+BB & STO-3G & 1 & 2 & dLUCJ & -48.512550 & \textbf{29.264} & -5.017$^\dagger$ & 815.241 \\
+BB & STO-3G & 3 & 2 & LUCJ & -48.512550 & \textbf{29.264} & -5.017$^\dagger$ & 815.241 \\
+BB & STO-3G & 3 & 2 & dLUCJ & -48.512550 & \textbf{29.264} & -5.017$^\dagger$ & 815.241 \\
 BB & cc-pVDZ & 1 & 2 & LUCJ & -49.170782 & 26.467 & \textbf{0.000} & 990.306 \\
 BB & cc-pVDZ & 1 & 2 & dLUCJ & -49.170782 & 26.467 & \textbf{0.000} & 990.306 \\
 BB & cc-pVDZ & 3 & 2 & LUCJ & -49.170782 & 26.467 & \textbf{0.000} & 990.306 \\
@@ -47,10 +47,10 @@ BC & cc-pVTZ & 1 & 1 & LUCJ & -62.323689 & \textbf{0.003} & -17.315$^\dagger$ & 
 BC & cc-pVTZ & 1 & 1 & dLUCJ & -62.323689 & \textbf{0.000} & -17.315$^\dagger$ & 403.736 \\
 BC & cc-pVTZ & 3 & 1 & LUCJ & -62.323689 & \textbf{0.000} & -17.315$^\dagger$ & 403.736 \\
 BC & cc-pVTZ & 3 & 1 & dLUCJ & -62.323689 & \textbf{0.000} & -17.315$^\dagger$ & 403.736 \\
-BC & cc-pVQZ & 1 & 1 & LUCJ & -62.315353 & 25.767 & \textbf{-18.061$^\dagger$} & 401.882 \\
-BC & cc-pVQZ & 1 & 1 & dLUCJ & -62.315353 & 25.766 & \textbf{-18.061$^\dagger$} & 401.893 \\
-BC & cc-pVQZ & 3 & 1 & LUCJ & -62.315353 & 25.766 & \textbf{-18.061$^\dagger$} & 401.882 \\
-BC & cc-pVQZ & 3 & 1 & dLUCJ & -62.315353 & 25.766 & \textbf{-18.061$^\dagger$} & 401.882 \\
+BC & cc-pVQZ & 1 & 1 & LUCJ & -62.315353 & \textbf{25.767} & -18.061$^\dagger$ & 401.882 \\
+BC & cc-pVQZ & 1 & 1 & dLUCJ & -62.315353 & \textbf{25.766} & -18.061$^\dagger$ & 401.893 \\
+BC & cc-pVQZ & 3 & 1 & LUCJ & -62.315353 & \textbf{25.766} & -18.061$^\dagger$ & 401.882 \\
+BC & cc-pVQZ & 3 & 1 & dLUCJ & -62.315353 & \textbf{25.766} & -18.061$^\dagger$ & 401.882 \\
 BF & STO-3G & 1 & 0 & LUCJ & -122.441148 & \textbf{0.000} & \textbf{0.000} & \textbf{0.000} \\
 BF & STO-3G & 1 & 0 & dLUCJ & -122.441148 & \textbf{0.000} & \textbf{0.000} & \textbf{0.000} \\
 BF & STO-3G & 3 & 0 & LUCJ & -122.441148 & \textbf{0.000} & \textbf{0.000} & \textbf{0.000} \\

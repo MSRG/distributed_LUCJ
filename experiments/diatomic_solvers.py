@@ -12,8 +12,8 @@ reported energies, 20000 samples per batch, 5 iterations and 15 batches, with Fu
 (*_v2_pyscf_energy_*.json); 'reported' is the pre-fix energy those runs replace. dlucj's Fulqrum path is closed-shell only
 (one pooled half-string list for both spins), so its open-shell (ms2 > 0) energies sit in the wrong particle sector.
 
-best: per run (molecule, basis, layers, method, settings), the solver closest to E_FCI. Closest, not lowest: Dice can
-drop below E_FCI by leaving the target spin sector.
+best: per run (molecule, basis, layers, method, settings), the solver closest to E_FCI from above. Energies below E_FCI
+(Dice, some open-shell runs) have left the target spin sector and are never picked; they are reported and flagged.
 """
 import json
 import os
@@ -60,8 +60,9 @@ def collect():
     df = pd.DataFrame(rows)
     df['dev_mEh'] = (df.E - df.E_FCI) * 1e3
     run = ['molecule', 'basis', 'layers', 'method', 'settings']
-    solved = df[df.solver != 'reported']
-    best = solved.loc[solved.dev_mEh.abs().groupby([solved[c] for c in run]).idxmin()]
+    # variational: only energies at or above E_FCI (1 uEh tolerance) are eligible; lower ones left the spin sector
+    solved = df[(df.solver != 'reported') & (df.dev_mEh > -1e-3)]
+    best = solved.loc[solved.dev_mEh.groupby([solved[c] for c in run]).idxmin()]
     df['best'] = df.index.isin(best.index)
     return df
 
@@ -77,17 +78,21 @@ def si_table(df):
     t = t.sort_values(['molecule', 'basis', 'layers', 'method'], key=lambda c: c.map(bases) if c.name == 'basis' else c)
     t.to_csv('manuscript_data/si_diatomic_solvers.csv', index=False)
     names = {'pyscf': 'PySCF', 'dice': 'Dice', 'fulqrum': 'Fulqrum'}
+    below = d[d.dev_mEh < -1e-3]
+    below_txt = (f'Below-$E_\\mathrm{{FCI}}$ energies occur in {len(below)} of {len(d)} solver results, all from '
+                 + ', '.join(sorted({names[x] for x in below.solver})) + ' on open-shell runs ('
+                 + ', '.join(sorted(below.molecule.unique())) + f'; down to {below.dev_mEh.min():.1f}\\,m$E_h$). ') if len(below) else ''
     lines = [r'\begin{longtable}{llcclrrrr}',
              r'\caption{Diatomic SQD energies from the PySCF, Dice and Fulqrum solvers on identical hardware counts '
              r'(10\,000 samples per batch, 10 iterations, 15 batches), as deviations from the exact target-spin FCI '
-             r'energy in m$E_h$. $2S$ is the number of unpaired electrons. The deviation closest to zero in each row is in bold (ties within 1\,$\mu E_h$ all bold); '
-             r'$^\dagger$ marks energies below $E_\mathrm{FCI}$, which have left the target spin sector. '
+             r'energy in m$E_h$. $2S$ is the number of unpaired electrons. The lowest deviation at or above $E_\mathrm{FCI}$ in each row is in bold (ties within 1\,$\mu E_h$ all bold); '
+             r'$^\dagger$ marks energies below $E_\mathrm{FCI}$, which have left the target spin sector and are never selected. ' + below_txt +
              r'Fulqrum is run closed-shell only, so its open-shell ($2S > 0$) energies are in the wrong particle sector.}\label{tab:si_diatomic_solvers}\\',
              r'\hline Molecule & Basis & $L$ & $2S$ & Ansatz & $E_\mathrm{FCI}$ ($E_h$) & PySCF & Dice & Fulqrum \\ \hline \endfirsthead',
              r'\hline Molecule & Basis & $L$ & $2S$ & Ansatz & $E_\mathrm{FCI}$ ($E_h$) & PySCF & Dice & Fulqrum \\ \hline \endhead',
              r'\hline \endfoot']
     for r in t.itertuples():
-        top = min(abs(getattr(r, s)) for s in SOLVERS if pd.notna(getattr(r, s)))
+        top = min(getattr(r, s) for s in SOLVERS if pd.notna(getattr(r, s)) and getattr(r, s) > -1e-3)
         cells = []
         for s in SOLVERS:
             v = getattr(r, s)
@@ -95,7 +100,7 @@ def si_table(df):
                 cells.append('--')
                 continue
             c = f'{v:.3f}' + (r'$^\dagger$' if v < -1e-3 else '')     # below E_FCI: outside the target spin sector
-            cells.append(rf'\textbf{{{c}}}' if abs(v) - top < 1e-3 else c)   # ties within 1 uEh all bold
+            cells.append(rf'\textbf{{{c}}}' if -1e-3 < v < top + 1e-3 else c)   # ties within 1 uEh all bold
         lines.append(f'{r.molecule} & {r.basis} & {r.layers} & {r.ms2} & {r.method} & {r.E_FCI:.6f} & ' + ' & '.join(cells) + r' \\')
     lines.append(r'\end{longtable}')
     open('manuscript_data/si_diatomic_solvers.tex', 'w').write('\n'.join(lines) + '\n')
