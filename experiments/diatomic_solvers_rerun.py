@@ -162,6 +162,9 @@ export NUMEXPR_NUM_THREADS=1
 # mpirun fails inside jobs, so python and Dice both run as srun steps (test jobs 1053205, 1054538).
 export DLUCJ_DICE_LAUNCHER="srun --mpi=pmix --overlap"
 export DLUCJ_N_DICE_JOBS=$SLURM_NTASKS
+# single-node job: keep Dice ranks on shared memory (UCX over IB failed in MPI_Bcast with
+# "Transport retry count exceeded", jobs 1057563/1057859)
+export UCX_TLS=self,sm
 
 echo "Running {input_name}.py"
 srun --mpi=pmix -n 1 --overlap python {input_name}.py
