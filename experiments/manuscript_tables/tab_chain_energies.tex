@@ -1,44 +1,53 @@
-{\scriptsize\setlength{\tabcolsep}{2.5pt}
-\begin{longtable}{llrrllll}
-\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Each entry is $E-E_{\mathrm{ref}}$ in m$E_{h}$ for the lowest batch energy over all batch counts $K$ of the run set, followed in parentheses by the mean $\pm$ standard deviation over the $K$ batches of that run. $E_{\mathrm{ref}}$ is the lowest of the DMRG, CASCI, and HCI energies available; -- marks systems without a monolithic LUCJ circuit. At $8\times10^{4}$ shots LUCJ ran on \texttt{ibm\_quebec} except for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene (\texttt{ibm\_pittsburgh}), and dLUCJ on \texttt{ibm\_pittsburgh}. At $10^{6}$ shots LUCJ ran on \texttt{ibm\_pittsburgh}; dLUCJ on \texttt{ibm\_aachen} for H$_{34}$, H$_{42}$, H$_{50}$ and icosacene and on \texttt{ibm\_pittsburgh} otherwise. Blank entries are still being post-processed.} \label{tab:chain_energies}\\
+{\scriptsize\setlength{\tabcolsep}{2pt}\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{llrrlll}
+\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Each entry is $E-E_{\mathrm{ref}}$ in m$E_{h}$ for the lowest batch energy over all batch counts $K$ of the run set, followed in parentheses by the mean $\pm$ standard deviation over the $K$ batches of that run. $E_{\mathrm{ref}}$ is the lowest of the DMRG (D), CASCI (C), and HCI (H) energies available, with the source as superscript; -- marks systems without a monolithic LUCJ circuit. With $8\times10^{4}$ shots, LUCJ ran on \texttt{ibm\_quebec} except for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene (\texttt{ibm\_pittsburgh}), and dLUCJ on \texttt{ibm\_pittsburgh}. With $10^{6}$ shots, LUCJ ran on \texttt{ibm\_pittsburgh}, and dLUCJ on \texttt{ibm\_aachen} for H$_{34}$, H$_{42}$, H$_{50}$ and icosacene and on \texttt{ibm\_pittsburgh} otherwise. Blank entries are still being post-processed.} \label{tab:chain_energies}\\
 \toprule
-System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{ref}}$ (source) & LUCJ & dLUCJ & LUCJ & dLUCJ \\
-\cmidrule(lr){5-6}\cmidrule(lr){7-8}
- & & & & \multicolumn{2}{c}{$8\times10^{4}$ shots} & \multicolumn{2}{c}{$10^{6}$ shots} \\
+System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{ref}}$ & Shots & LUCJ & dLUCJ \\
 \midrule
 \endfirsthead
 \toprule
-System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{ref}}$ (source) & LUCJ & dLUCJ & LUCJ & dLUCJ \\
-\cmidrule(lr){5-6}\cmidrule(lr){7-8}
- & & & & \multicolumn{2}{c}{$8\times10^{4}$ shots} & \multicolumn{2}{c}{$10^{6}$ shots} \\
+System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{ref}}$ & Shots & LUCJ & dLUCJ \\
 \midrule
 \endhead
 \bottomrule
 \endfoot
-H$_{2}$ & STO-3G & -1.1168 & -1.1373 (CASCI) & 0.0 & 0.0 &  &  \\
-H$_{2}$ & cc-pVDZ & -1.1287 & -1.1314 (CASCI) & 0.0 & 0.0 &  &  \\
-H$_{2}$ & cc-pVTZ & -1.1330 & -1.1344 (CASCI) & 0.0 & 0.0 &  &  \\
-H$_{10}$ & STO-3G & -5.0476 & -5.1541 (CASCI) & 0.0 & 0.0 &  &  \\
-H$_{10}$ & cc-pVDZ & -5.1872 & -5.2201 (CASCI) & 0.0 & 0.0 &  &  \\
-H$_{10}$ & cc-pVTZ & -5.2233 & -5.2478 (CASCI) & 0.0 & 0.0 &  &  \\
-H$_{18}$ & STO-3G & -8.9882 & -9.1848 (DMRG) & 0.2 (0.2\,$\pm$\,0.0) & 0.2 (0.3\,$\pm$\,0.0) &  &  \\
-H$_{18}$ & cc-pVDZ & -9.2438 & -9.3316 (DMRG) & 0.1 (0.1\,$\pm$\,0.0) & 0.1 (0.1\,$\pm$\,0.0) &  &  \\
-H$_{18}$ & cc-pVTZ & -9.3112 & -9.3647 (DMRG) & 0.0 (0.0\,$\pm$\,0.0) & 0.0 (0.0\,$\pm$\,0.0) &  &  \\
-H$_{26}$ & STO-3G & -12.9306 & -13.2159 (DMRG) &  &  &  &  \\
-H$_{26}$ & cc-pVDZ & -13.2996 & -13.4279 (DMRG) &  &  &  &  \\
-H$_{26}$ & cc-pVTZ & -13.3983 & -13.4826 (DMRG) &  &  &  &  \\
-H$_{34}$ & STO-3G & -16.8734 & -17.2416 (DMRG) & 226.7 (227.9\,$\pm$\,1.5) &  &  & 212.8 (213.5\,$\pm$\,1.2) \\
-H$_{34}$ & cc-pVDZ & -17.3550 & -17.5231 (DMRG) & 88.1 (88.5\,$\pm$\,0.3) &  &  &  \\
-H$_{34}$ & cc-pVTZ & -17.4849 & -17.6023 (DMRG) & 66.3 (66.5\,$\pm$\,0.3) &  &  &  \\
-H$_{42}$ & STO-3G & -20.8163 & -21.2604 (DMRG) & 433.3 (433.3\,$\pm$\,0.0) & 440.7 (440.8\,$\pm$\,0.1) & 394.5 (399.4\,$\pm$\,3.7) & 443.3 (443.3\,$\pm$\,0.0) \\
-H$_{42}$ & cc-pVDZ & -21.4102 & -21.6166 (DMRG) & 203.8 (203.8\,$\pm$\,0.0) & 200.3 (200.3\,$\pm$\,0.0) & 189.1 (190.5\,$\pm$\,1.6) & 202.7 (202.7\,$\pm$\,0.0) \\
-H$_{42}$ & cc-pVTZ & -21.5712 & -21.7202 (DMRG) & 147.9 (148.0\,$\pm$\,0.0) & 142.8 (142.8\,$\pm$\,0.1) & 140.6 (140.9\,$\pm$\,0.2) & 144.0 (144.0\,$\pm$\,0.0) \\
-H$_{50}$ & STO-3G & -24.7593 & -25.2729 (DMRG) & 513.6 (513.6\,$\pm$\,0.0) & 513.6 (513.6\,$\pm$\,0.0) & 512.9 (512.9\,$\pm$\,0.0) & 513.7 (513.7\,$\pm$\,0.0) \\
-H$_{50}$ & cc-pVDZ & -25.4652 & -25.7286 (DMRG) & 263.5 (263.5\,$\pm$\,0.0) & 262.6 (262.6\,$\pm$\,0.0) & 263.4 (263.4\,$\pm$\,0.0) & 263.5 (263.5\,$\pm$\,0.0) \\
-H$_{50}$ & cc-pVTZ & -25.6574 & -25.8366 (DMRG) & 179.3 (179.3\,$\pm$\,0.0) & 178.7 (178.7\,$\pm$\,0.0) & 178.9 (178.9\,$\pm$\,0.0) & 179.2 (179.2\,$\pm$\,0.0) \\
-undecacene & STO-3G & -1735.6400 & -1736.1058 (DMRG) & 465.2 (465.2\,$\pm$\,0.0) & 458.5 (458.7\,$\pm$\,0.1) & 463.6 (463.8\,$\pm$\,0.1) & 464.0 (464.0\,$\pm$\,0.0) \\
-dodecacene & STO-3G & -1886.4144 & -1886.8972 (DMRG) & 482.8 (482.8\,$\pm$\,0.0) & 480.1 (480.1\,$\pm$\,0.0) & 467.5 (467.5\,$\pm$\,0.0) & 482.7 (482.7\,$\pm$\,0.0) \\
-icosacene & STO-3G & -3092.5412 & -3093.1377 (HCI) & -- & 596.5 (596.5\,$\pm$\,0.0) & -- & 596.5 (596.5\,$\pm$\,0.0) \\
-henicosacene & STO-3G & -3243.3133 & -3243.9770 (DMRG) & -- & 663.6 (663.6\,$\pm$\,0.0) & -- &  \\
+H$_{2}$ & STO-3G & $-1.1168$ & $-1.1373^{\mathrm{C}}$ & $8\times10^{4}$ & 0.0 & 0.0 \\
+H$_{2}$ & cc-pVDZ & $-1.1287$ & $-1.1314^{\mathrm{C}}$ & $8\times10^{4}$ & 0.0 & 0.0 \\
+H$_{2}$ & cc-pVTZ & $-1.1330$ & $-1.1344^{\mathrm{C}}$ & $8\times10^{4}$ & 0.0 & 0.0 \\
+H$_{10}$ & STO-3G & $-5.0476$ & $-5.1541^{\mathrm{C}}$ & $8\times10^{4}$ & 0.0 & 0.0 \\
+H$_{10}$ & cc-pVDZ & $-5.1872$ & $-5.2201^{\mathrm{C}}$ & $8\times10^{4}$ & 0.0 & 0.0 \\
+H$_{10}$ & cc-pVTZ & $-5.2233$ & $-5.2478^{\mathrm{C}}$ & $8\times10^{4}$ & 0.0 & 0.0 \\
+H$_{18}$ & STO-3G & $-8.9882$ & $-9.1848^{\mathrm{D}}$ & $8\times10^{4}$ & 0.2 (0.2$\pm$0.0) & 0.2 (0.3$\pm$0.0) \\
+H$_{18}$ & cc-pVDZ & $-9.2438$ & $-9.3316^{\mathrm{D}}$ & $8\times10^{4}$ & 0.1 (0.1$\pm$0.0) & 0.1 (0.1$\pm$0.0) \\
+H$_{18}$ & cc-pVTZ & $-9.3112$ & $-9.3647^{\mathrm{D}}$ & $8\times10^{4}$ & 0.0 (0.0$\pm$0.0) & 0.0 (0.0$\pm$0.0) \\
+H$_{26}$ & STO-3G & $-12.9306$ & $-13.2159^{\mathrm{D}}$ & $8\times10^{4}$ &  &  \\
+H$_{26}$ & cc-pVDZ & $-13.2996$ & $-13.4279^{\mathrm{D}}$ & $8\times10^{4}$ &  &  \\
+H$_{26}$ & cc-pVTZ & $-13.3983$ & $-13.4826^{\mathrm{D}}$ & $8\times10^{4}$ &  &  \\
+H$_{34}$ & STO-3G & $-16.8734$ & $-17.2416^{\mathrm{D}}$ & $8\times10^{4}$ & 226.7 (227.9$\pm$1.5) &  \\
+ & & & & $10^{6}$ &  & 212.8 (213.5$\pm$1.2) \\
+H$_{34}$ & cc-pVDZ & $-17.3550$ & $-17.5231^{\mathrm{D}}$ & $8\times10^{4}$ & 88.1 (88.5$\pm$0.3) &  \\
+ & & & & $10^{6}$ &  &  \\
+H$_{34}$ & cc-pVTZ & $-17.4849$ & $-17.6023^{\mathrm{D}}$ & $8\times10^{4}$ & 66.3 (66.5$\pm$0.3) &  \\
+ & & & & $10^{6}$ &  &  \\
+H$_{42}$ & STO-3G & $-20.8163$ & $-21.2604^{\mathrm{D}}$ & $8\times10^{4}$ & 433.3 (433.3$\pm$0.0) & 440.7 (440.8$\pm$0.1) \\
+ & & & & $10^{6}$ & 394.5 (399.4$\pm$3.7) & 443.3 (443.3$\pm$0.0) \\
+H$_{42}$ & cc-pVDZ & $-21.4102$ & $-21.6166^{\mathrm{D}}$ & $8\times10^{4}$ & 203.8 (203.8$\pm$0.0) & 200.3 (200.3$\pm$0.0) \\
+ & & & & $10^{6}$ & 189.1 (190.5$\pm$1.6) & 202.7 (202.7$\pm$0.0) \\
+H$_{42}$ & cc-pVTZ & $-21.5712$ & $-21.7202^{\mathrm{D}}$ & $8\times10^{4}$ & 147.9 (148.0$\pm$0.0) & 142.8 (142.8$\pm$0.1) \\
+ & & & & $10^{6}$ & 140.6 (140.9$\pm$0.2) & 144.0 (144.0$\pm$0.0) \\
+H$_{50}$ & STO-3G & $-24.7593$ & $-25.2729^{\mathrm{D}}$ & $8\times10^{4}$ & 513.6 (513.6$\pm$0.0) & 513.6 (513.6$\pm$0.0) \\
+ & & & & $10^{6}$ & 512.9 (512.9$\pm$0.0) & 513.7 (513.7$\pm$0.0) \\
+H$_{50}$ & cc-pVDZ & $-25.4652$ & $-25.7286^{\mathrm{D}}$ & $8\times10^{4}$ & 263.5 (263.5$\pm$0.0) & 262.6 (262.6$\pm$0.0) \\
+ & & & & $10^{6}$ & 263.4 (263.4$\pm$0.0) & 263.5 (263.5$\pm$0.0) \\
+H$_{50}$ & cc-pVTZ & $-25.6574$ & $-25.8366^{\mathrm{D}}$ & $8\times10^{4}$ & 179.3 (179.3$\pm$0.0) & 178.7 (178.7$\pm$0.0) \\
+ & & & & $10^{6}$ & 178.9 (178.9$\pm$0.0) & 179.2 (179.2$\pm$0.0) \\
+undecacene & STO-3G & $-1735.6400$ & $-1736.1058^{\mathrm{D}}$ & $8\times10^{4}$ & 465.2 (465.2$\pm$0.0) & 458.5 (458.7$\pm$0.1) \\
+ & & & & $10^{6}$ & 463.6 (463.8$\pm$0.1) & 464.0 (464.0$\pm$0.0) \\
+dodecacene & STO-3G & $-1886.4144$ & $-1886.8972^{\mathrm{D}}$ & $8\times10^{4}$ & 482.8 (482.8$\pm$0.0) & 480.1 (480.1$\pm$0.0) \\
+ & & & & $10^{6}$ & 467.5 (467.5$\pm$0.0) & 482.7 (482.7$\pm$0.0) \\
+icosacene & STO-3G & $-3092.5412$ & $-3093.1377^{\mathrm{H}}$ & $8\times10^{4}$ & -- & 596.5 (596.5$\pm$0.0) \\
+ & & & & $10^{6}$ & -- & 596.5 (596.5$\pm$0.0) \\
+henicosacene & STO-3G & $-3243.3133$ & $-3243.9770^{\mathrm{D}}$ & $8\times10^{4}$ & -- & 663.6 (663.6$\pm$0.0) \\
+ & & & & $10^{6}$ & -- &  \\
 \end{longtable}
 }

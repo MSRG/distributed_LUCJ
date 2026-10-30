@@ -128,7 +128,7 @@ for name, r in circ.iterrows():
 rt = pd.DataFrame(rt).set_index('name')
 
 lines = [r'\begin{tabular}{lrrrrrr}', r'\toprule',
-         r'System & $N$ & $g_{\alpha}$ & $\kappa^{2}$ & $P_{\mathrm{clean}}$ & Device shots & QPU time \\', r'\midrule']
+         r'System & $N_{\mathrm{MO}}$ & $g_{\alpha}$ & $\kappa^{2}$ & $P_{\mathrm{clean}}$ & Device shots & QPU time \\', r'\midrule']
 for name, r in rt.iterrows():
     if name in ('icosacene', 'henicosacene') and False:
         continue
@@ -143,7 +143,7 @@ dd = diag[(diag.basis == 'STO-3G') & (diag.shots == 80000)].copy()
 dd = pd.concat([dd[dd.backend == dd.method.map(cd.BACKEND)], diag[(diag.basis == 'STO-3G') & (diag.shots == 1_000_000)]])
 order = ['H26', 'H34', 'H42', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene']
 lines = [r'\begin{tabular}{lllrrrrrr}', r'\toprule',
-         r'System & Shots & Method & Valid (\%) & Random (\%) & $\langle k\rangle$ & $\langle k\rangle_{\mathrm{rand}}$ & HF singles & HF same-spin doubles \\',
+         r'System & Shots & Method & Valid (\%) & Random (\%) & $\langle \ell\rangle$ & $\langle \ell\rangle_{\mathrm{rand}}$ & HF singles & HF same-spin doubles \\',
          r'\midrule']
 for shots in (80000, 1_000_000):
     if shots != 80000:
@@ -180,7 +180,7 @@ for N in sorted(ans):
     if 'UCCSD' not in ans[N]:
         k = (N // 2) ** 2
         ans[N]['UCCSD'] = dict(params=k + k ** 2, cx=(k + k ** 2) * (ucc_a + ucc_b * N), cuts=None, extrapolated=True)
-lines = [r'\begin{tabular}{llrrrr}', r'\toprule', r'Ansatz & $N$ & Parameters & Two-qubit gates & Cuts & $P_{\mathrm{clean}}$ at $\varepsilon=0.3\%$ \\', r'\midrule']
+lines = [r'\begin{tabular}{llrrrr}', r'\toprule', r'Ansatz & $N_{\mathrm{MO}}$ & Parameters & Two-qubit gates & Cuts & $P_{\mathrm{clean}}$ at $\varepsilon=0.3\%$ \\', r'\midrule']
 for name in ANSATZE:
     for N in (10, 26, 50):
         r = ans[N][name]

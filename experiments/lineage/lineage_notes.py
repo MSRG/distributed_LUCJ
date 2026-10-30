@@ -133,6 +133,9 @@ NODES = [
     dict(id='g_rst_tel', t='script', label='resource_scaling_tables.py · teleport table', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ cutting vs teleportation', run='python resource_scaling_tables.py'),
     dict(id='g_rst_mac', t='script', label='resource_scaling_tables.py · macros', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ macros', run='python resource_scaling_tables.py'),
     dict(id='g_mn', t='script', label='manuscript_numbers.py', src=E + 'manuscript_numbers.py', run='python manuscript_numbers.py'),
+    dict(id='g_v2ls', t='script', label='v2_log_stats.py', src=E + 'v2_log_stats.py', run='python v2_log_stats.py',
+         desc='Parses the v2 Fulqrum job logs: per run, the minimum, mean and standard deviation of the K final-iteration batch energies and the '
+              'number of determinants RAMPS selected for diagonalization; checks the minimum against the v2 JSON.'),
     dict(id='g_md', t='script', label='manuscript_data.py', src=E + 'manuscript_data.py', run='python manuscript_data.py',
          desc='Collects the SQD energy files of the valid runs, attaches E_HF and E_ref (lowest of DMRG, CASCI, HCI) and computes the recovered '
               'fraction, for two shot-count campaigns side by side (chains.csv keeps both, tagged by the shots column): the original 8×10⁴-shot '
@@ -140,12 +143,9 @@ NODES = [
               '2026-10 (LUCJ ibm_pittsburgh for every system; dLUCJ ibm_pittsburgh or ibm_aachen) run to push batch-count/subspace-size further '
               'toward chemical accuracy than 80k shots could reach. Also writes chains_v2.csv, the same table from the batch-overwrite-fixed '
               'reprocessing (*_v2_energy_*.json from repostprocess_v2.py); chains.csv stays the figure input until the v2 campaign is complete.',
-         flags=[('hand', 'Editorial decision 2026-10-16: the manuscript keeps the 8×10⁴ results as the reported baseline (Fig. 3, Tables S5/S7/S8 all '
-                         'still read only the 80000_ files) and motivates the 1×10⁶-shot campaign in the text as a follow-up, rather than replacing '
-                         'the baseline outright. The 1M rows are already in chains.csv (collect() + specs tuple); the figure/table that presents them '
-                         'and the Results/Discussion text motivating the shot increase have not been written yet -- circuit_tables.py and '
-                         'counts_diagnostics.py also still read only 80000_ files and would need the same kind of extension if their tables grow a '
-                         '1M column too.')]),
+         flags=[('hand', 'As of 2026-10-30 Table S7 (circuit_tables.py) and the text macros (manuscript_numbers.py) read chains_v2.csv with '
+                         'both shot budgets, and Table S8 (counts_diagnostics.py) has 8×10⁴ and 10⁶ rows; Fig. 3 still reads the pre-fix chains.csv '
+                         'and must be regenerated from chains_v2.csv once the v2 campaign is complete.')]),
     dict(id='g_dc', t='script', label='diatomic_control.py', src=E + 'diatomic_control.py', run='python diatomic_control.py 10',
          desc='Per diatomic case: exact spin-adapted FCI from the aachen FCIDUMP, the full-space solver ceiling, the hardware PySCF SQD energies, and an SQD '
               'run on uniformly random bitstrings (same number of unique strings as the LUCJ counts). Slow; 10 workers.'),
@@ -204,7 +204,10 @@ NODES = [
     dict(id='d_cdiag', t='data', label='counts_diagnostics.csv', path=E + 'counts_diagnostics.csv', match=r'counts_diagnostics\.csv$',
          desc='Per counts file: valid_shots_pct, valid_random_pct, mean_excitation, singles/doubles found.'),
     dict(id='d_chains_v2', t='data', label='chains_v2.csv', path=E + 'manuscript_data/chains_v2.csv', match=EXP + r'chains_v2\.csv$',
-         desc='chains.csv columns, from the batch-overwrite-fixed (v2) energies; not yet read by any figure or table.'),
+         desc='chains.csv columns, from the batch-overwrite-fixed (v2) energies; read by Table S7 and the text macros.'),
+    dict(id='d_v2stats', t='data', label='v2_log_stats.csv', path=E + 'manuscript_data/v2_log_stats.csv', match=EXP + r'v2_log_stats\.csv$',
+         desc='Per v2 run: E_min, E_mean, E_std over batches, dim_eff (RAMPS-selected determinants), iterations, last-iteration energy drop.'),
+    dict(id='r_v2logs', t='raw', label='v2 Fulqrum job logs', path=E + 'v2_jobs/logs/<cluster>/v2_*', match=r'v2_jobs/logs/\*/v2_\*$'),
     dict(id='d_ans', t='data', label='ansatz_counts_tequila.csv', path=E + 'manuscript_data/ansatz_counts_tequila.csv', match=r'ansatz_counts_tequila\.csv$',
          desc='Tequila-compiled Jordan–Wigner gate, parameter and cut counts of UCCSD, UpCCGSD, SPA+GS and UpCCD (ansatz_gate_counts_tequila.py).'),
     dict(id='d_ref_h', t='data', label='hchains/energies.xlsx', path='classical_data/hchains/energies.xlsx', match=r'hchains/energies\.xlsx$',
@@ -331,10 +334,11 @@ d_dia g_fig2; d_dia g_ed2; d_chains g_fig3; d_dsol g_sfig
 d_cdiag g_fig4; g_cd g_fig4; r_c_counts_p8 g_fig4
 m_circ g_fig5; m_eps g_fig5; d_ans g_fig5; c_rate g_fig5; c_74 g_fig5
 g_mn o_numbers; o_numbers text; o_macros text; o_macros tab1; o_ttel tab1; r_c_meta_q tab1
-d_dia g_mn; d_chains g_mn; d_cdiag g_mn; g_cd g_mn
+d_dia g_mn; d_chains_v2 g_mn; d_v2stats g_mn; d_cdiag g_mn; g_cd g_mn
+r_v2logs g_v2ls; r_c_energy_v2 g_v2ls; g_v2ls d_v2stats
 r_da_meta g_ct_dia; r_dq_meta g_ct_dia; g_ct_dia o_tdc; o_tdc ts4
 r_c_meta_p g_ct_ch; r_c_meta_q g_ct_ch; r_c_meta_pl g_ct_ch; g_ct_ch o_tcc; o_tcc ts5
-d_chains g_ct_en; g_ct_en o_tce; o_tce ts7
+d_chains g_ct_en; d_chains_v2 g_ct_en; d_v2stats g_ct_en; g_ct_en o_tce; o_tce ts7
 d_dia g_ct_ctl; g_ct_ctl o_tctl; o_tctl ts6
 r_c_meta_p m_circ; r_c_meta_q m_circ; g_cd m_circ
 m_circ m_eps; d_cdiag m_eps
@@ -392,6 +396,7 @@ EDGE_NOTES = {
 INDIRECT = """
 m_circ m_eps; d_ans g_fig5; m_circ g_rst_of; m_circ g_rst_tel; m_circ g_rst_mac; m_eps g_rst_mac; d_ans g_rst_mac; m_circ g_rst_rt; m_eps g_rst_rt
 d_ans g_rst_of; d_cdiag g_rst_diag
+r_v2logs g_v2ls
 nb_hwd r_da_meta; nb_run r_dq_meta; nb_run r_c_meta_q; nb_hwc r_c_meta_p; nb_hwc r_c_meta_q; nb_hwa r_c_meta_p
 nb_hwd r_jobid; nb_run r_jobid; nb_hwc r_jobid; nb_hwa r_jobid; r_c_meta_p g_cbl; r_jobid g_cbl
 l_cls g_rh; g_rh r_cl_energy; l_cls g_ra; g_ra r_cl_energy
@@ -407,4 +412,5 @@ IGNORE_NEW = [
     ('nb_pf', r'Chain/acene SQD energies', 'the notebook also writes un-suffixed diatomic energy files that the manuscript does not use'),
     ('g_cd', r'^FCIDUMP', 'a label string, not a file'),
     ('g_cbl', r'jobid\.txt', 'covered by the IBM job ids node'),
+    ('g_ds', r'v2 Fulqrum job logs', 'the v2_*.json energy literals overlap the extension-less log glob; diatomic_solvers.py reads no logs'),
 ]
