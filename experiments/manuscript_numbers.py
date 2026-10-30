@@ -1,7 +1,9 @@
 """Numbers quoted in the manuscript text, computed from the result tables (writes manuscript_tables/numbers.tex).
 
     python manuscript_numbers.py
-Run diatomic_control.py and manuscript_data.py first. Chain and polyacene numbers use the 8x10^4-shot runs only.
+Run diatomic_control.py, manuscript_data.py and v2_log_stats.py first. Chain and polyacene energies come from the
+batch-overwrite-fixed (v2) runs: lowest batch energy over all K per (system, basis, method, shots). A range with a basis
+still missing is written as a red "pending" note.
 """
 import os
 
@@ -36,26 +38,47 @@ put('ndiaMissLo', f'{gap[op][gap[op] > 1e-3].min():.0f}')
 put('ndiaMissHi', f'{gap[op][gap[op] > 1e-3].max():.0f}')
 put('ndiaMolecules', '35')
 
-ch = pd.read_csv('manuscript_data/chains.csv')
+ch = pd.read_csv('manuscript_data/chains_v2.csv')
 best = ch.loc[ch.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
+PENDING = r'\dnote{pending}'
 
 
 def rng(name, method, shots):
     x = best[(best.name == name) & (best.method == method) & (best.shots == shots)].frac_corr_pct.clip(lower=0)
-    return x.min(), x.max()
+    return (x.min(), x.max()) if len(x) == 3 else (None, None)
+
+
+def pct(v, hi):
+    return PENDING if v is None else f'{v:.0f}' if hi > 5 else f'{v:.1f}'
 
 
 WORD = {'H26': 'Hzsix', 'H34': 'Hthreefour', 'H42': 'Hfourtwo', 'H50': 'Hfifty'}
 for name in ('H26', 'H34', 'H42', 'H50'):
-    lo, hi = rng(name, 'LUCJ', 80_000)
-    put(f'{WORD[name]}blo', f'{lo:.0f}' if hi > 5 else f'{lo:.1f}')
-    put(f'{WORD[name]}bhi', f'{hi:.0f}' if hi > 5 else f'{hi:.1f}')
-    lo, hi = rng(name, 'dLUCJ', 80_000)                      # dLUCJ on ibm_pittsburgh, 8x10^4 shots
-    put(f'{WORD[name]}dlo', f'{lo:.0f}' if hi > 5 else f'{lo:.1f}')
-    put(f'{WORD[name]}dhi', f'{hi:.0f}' if hi > 5 else f'{hi:.1f}')
+    for shots, sfx in ((80_000, ''), (1_000_000, 'm')):     # 'm': 10^6 shots
+        for meth, tag in (('LUCJ', 'b'), ('dLUCJ', 'd')):
+            lo, hi = rng(name, meth, shots)
+            put(f'{WORD[name]}{sfx}{tag}lo', pct(lo, hi or 0))
+            put(f'{WORD[name]}{sfx}{tag}hi', pct(hi, hi or 0))
+for name, word in (('undecacene', 'undec'), ('dodecacene', 'dodec')):
+    for shots, sfx in ((80_000, ''), (1_000_000, 'm')):
+        for meth, tag in (('LUCJ', 'b'), ('dLUCJ', 'd')):
+            x = best[(best.name == name) & (best.method == meth) & (best.shots == shots)].frac_corr_pct.clip(lower=0)
+            put(f'{word}{sfx}{tag}', PENDING if x.empty else f'{x.iloc[0]:.1f}')
+
+# Spread over the K batches of each run (final iteration), from the job logs
+st = pd.read_csv('manuscript_data/v2_log_stats.csv')
+put('nbatchstdmax', f'{1e3 * st.E_std.max():.1f}')
+put('nbatchgapmax', f'{1e3 * (st.E_mean - st.E_min).max():.1f}')
+put('nbatchruns', f'{len(st)}')
+# Determinants RAMPS selects for diagonalization (best batch), against the nominal (samples per batch)^2
+for name, word in (('H18', 'Honeeight'), ('H34', 'Hthreefour'), ('H42', 'Hfourtwo'), ('H50', 'Hfifty')):
+    x = st[st.name == name].dim_eff
+    put(f'ndimeff{word}lo', f'{x.min():,}')
+    put(f'ndimeff{word}hi', f'{x.max():,}')
+put('nspb', f'{st.spb.iloc[0]:,}')
 
 dg = pd.read_csv('counts_diagnostics.csv')
-dg = dg[(dg.basis == 'STO-3G')]
+dg = dg[(dg.basis == 'STO-3G') & (dg.shots == 80_000)]
 dg = dg[dg.backend == dg.method.map(cd.BACKEND)]
 for name in ('H26', 'H34', 'H42'):
     for meth, tag in (('LUCJ', 'L'), ('dLUCJ', 'D')):
