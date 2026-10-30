@@ -138,7 +138,8 @@ NODES = [
               'fraction, for two shot-count campaigns side by side (chains.csv keeps both, tagged by the shots column): the original 8×10⁴-shot '
               'baseline (LUCJ ibm_quebec, or ibm_pittsburgh for H₂/H₁₀/H₁₈/undecacene; dLUCJ ibm_pittsburgh), and a 1×10⁶-shot campaign added '
               '2026-10 (LUCJ ibm_pittsburgh for every system; dLUCJ ibm_pittsburgh or ibm_aachen) run to push batch-count/subspace-size further '
-              'toward chemical accuracy than 80k shots could reach.',
+              'toward chemical accuracy than 80k shots could reach. Also writes chains_v2.csv, the same table from the batch-overwrite-fixed '
+              'reprocessing (*_v2_energy_*.json from repostprocess_v2.py); chains.csv stays the figure input until the v2 campaign is complete.',
          flags=[('hand', 'Editorial decision 2026-10-16: the manuscript keeps the 8×10⁴ results as the reported baseline (Fig. 3, Tables S5/S7/S8 all '
                          'still read only the 80000_ files) and motivates the 1×10⁶-shot campaign in the text as a follow-up, rather than replacing '
                          'the baseline outright. The 1M rows are already in chains.csv (collect() + specs tuple); the figure/table that presents them '
@@ -202,6 +203,8 @@ NODES = [
          desc='Every valid chain/acene SQD energy with its settings (spb, maxiter, batches), E_HF, E_ref, reference source and recovered fraction.'),
     dict(id='d_cdiag', t='data', label='counts_diagnostics.csv', path=E + 'counts_diagnostics.csv', match=r'counts_diagnostics\.csv$',
          desc='Per counts file: valid_shots_pct, valid_random_pct, mean_excitation, singles/doubles found.'),
+    dict(id='d_chains_v2', t='data', label='chains_v2.csv', path=E + 'manuscript_data/chains_v2.csv', match=EXP + r'chains_v2\.csv$',
+         desc='chains.csv columns, from the batch-overwrite-fixed (v2) energies; not yet read by any figure or table.'),
     dict(id='d_ans', t='data', label='ansatz_counts_tequila.csv', path=E + 'manuscript_data/ansatz_counts_tequila.csv', match=r'ansatz_counts_tequila\.csv$',
          desc='Tequila-compiled Jordan–Wigner gate, parameter and cut counts of UCCSD, UpCCGSD, SPA+GS and UpCCD (ansatz_gate_counts_tequila.py).'),
     dict(id='d_ref_h', t='data', label='hchains/energies.xlsx', path='classical_data/hchains/energies.xlsx', match=r'hchains/energies\.xlsx$',
@@ -247,6 +250,10 @@ NODES = [
          desc='two_qubit_count_alpha, overhead (κ²), cuts, coefficients (QPD subexperiments), shots_per_subcircuit.'),
     dict(id='r_c_fcid', t='raw', label='Chain/acene FCIDUMPs', path=E + '<name>/<basis>/L1/*_FCIDUMP', match=r'^(\*/)+\*FCIDUMP$',
          desc='counts_diagnostics.analyze() reads NORB/NELEC from the FCIDUMP next to each counts file.'),
+    dict(id='r_c_energy_v2', t='raw', label='Chain/acene SQD energies (v2, batch-fixed)',
+         path=E + '<name>/<basis>/L1/<shots>_<name>_<basis>_L1_real_<backend>_<method>_v2_energy_<spb>spb_<maxiter>maxiter_<batches>batches.json',
+         match=r'v2_energy_\*spb_\*maxiter_\*batches\.json$',
+         desc='JSON written by the v2 job scripts (repostprocess_v2.py): final_energy, final_subspace_dimension and the pre-fix old_final_energy.'),
     dict(id='r_c_energy', t='raw', label='Chain/acene SQD energies',
          path=E + '<name>/<basis>/L1/[<shots>_]<name>_<basis>_L1_real_<backend>_<method>_energy_<spb>spb_<maxiter>maxiter_<batches>batches.txt',
          match=r'energy_\*spb_\*maxiter_\*batches\.txt$|energy_\d+spb_\d+maxiter_\d+batches\.txt$|\*energy\*\.txt$',
@@ -338,7 +345,7 @@ m_circ g_rst_tel; g_rst_tel o_ttel; o_ttel ts11
 m_circ g_rst_mac; m_eps g_rst_mac; d_ans g_rst_mac; c_rate g_rst_mac; g_rst_mac o_macros
 g_cbl c_rate; g_cbl c_74; r_c_meta_p g_cbl
 p_dia nb_latex; p_h2n nb_latex; p_acene nb_latex; nb_latex ts1; nb_latex ts2; nb_latex ts3; x_cmeta nb_latex
-r_c_energy g_md; d_ref_h g_md; d_ref_a g_md; g_md d_chains
+r_c_energy g_md; d_ref_h g_md; d_ref_a g_md; g_md d_chains; g_md d_chains_v2; r_c_energy_v2 g_md
 r_da_fcid g_dc; r_da_counts g_dc; r_dq_counts g_dc; r_d_energy g_dc; g_dc d_dia
 d_dia g_ds; r_d_energy g_ds; g_ds d_dsol
 r_c_counts_p8 g_cd; r_c_counts_q8 g_cd; r_c_fcid g_cd; g_cd d_cdiag
