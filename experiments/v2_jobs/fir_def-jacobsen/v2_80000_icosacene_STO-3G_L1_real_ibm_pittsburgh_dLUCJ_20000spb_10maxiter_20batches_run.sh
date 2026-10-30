@@ -30,9 +30,10 @@ export NUMEXPR_MAX_THREADS=$SLURM_CPUS_PER_TASK
 
 # dlucj from this checkout (no per-job pip install: it would rewrite the shared env under running jobs)
 export PYTHONPATH=$HOME/scratch/distributed_LUCJ:$PYTHONPATH
+export DLUCJ_DICE_LAUNCHER="srun --mpi=pmix --overlap"
 cd $HOME/scratch/distributed_LUCJ/experiments
 
 echo "Running in directory: $(pwd)"
-python v2_jobs/fir_def-jacobsen/v2_80000_icosacene_STO-3G_L1_real_ibm_pittsburgh_dLUCJ_20000spb_10maxiter_20batches_post_process.py
+srun --mpi=pmix -n 1 -c $SLURM_CPUS_PER_TASK --overlap python v2_jobs/fir_def-jacobsen/v2_80000_icosacene_STO-3G_L1_real_ibm_pittsburgh_dLUCJ_20000spb_10maxiter_20batches_post_process.py
 rm -rf $SLURM_TMPDIR
 echo "File run complete."
