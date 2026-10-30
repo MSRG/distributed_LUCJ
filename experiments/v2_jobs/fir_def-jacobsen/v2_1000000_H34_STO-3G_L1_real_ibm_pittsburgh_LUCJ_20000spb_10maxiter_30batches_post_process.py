@@ -1,0 +1,74 @@
+import os, json
+from dlucj.generallucj import LUCJ, combine_subsystem_counts  # noqa: F401 -- fails on pre-f6df3020 dlucj
+
+structure = 'molecules/hydrogen_chains/H34.xyz'
+basis = 'STO-3G'
+active_space = range(0, 34)
+sym = 'Dooh'
+spin_sq = 0
+charge = 0
+n_froz = 0
+distributed = False
+layers = 1
+pattern = 'alltoall' if distributed else 'heavyhex'
+n_jobs = os.environ.get("SLURM_NTASKS")
+
+counts = 'H34/STO-3G/L1/1000000_H34_STO-3G_L1_real_ibm_pittsburgh_LUCJ_counts.npz'
+old_energy_file = 'H34/STO-3G/L1/1000000_H34_STO-3G_L1_real_ibm_pittsburgh_LUCJ_energy_20000spb_10maxiter_30batches.txt'
+new_energy_file = 'H34/STO-3G/L1/1000000_H34_STO-3G_L1_real_ibm_pittsburgh_LUCJ_v2_energy_20000spb_10maxiter_30batches.json'
+
+if not os.path.exists(counts):
+    raise FileNotFoundError(f"Missing counts file: {counts}")
+
+initlucj = LUCJ(structure,
+                basis,
+                sym,
+                n_froz=n_froz,
+                active_space=active_space,
+                n_electrons=None,
+                n_orbitals=None,
+                spin_sq=spin_sq,
+                charge=charge,
+                pattern=pattern,
+                layers=1,
+                device='real',
+                shots=1000000,
+                optimization_level=3,
+                channel='ibm_quantum_platform',
+                instance=os.environ.get("IBM_QUANTUM_INSTANCE"),
+                distributed=distributed,
+                backend_name='ibm_pittsburgh',
+                samples_per_batch=20000,
+                max_iterations=10,
+                num_batches=30,
+                max_cycle=200,
+                save_molden=False,
+                n_jobs=n_jobs,
+                verbose=True)
+
+initlucj(runjobs=False, postprocess=True, bitarraypath=counts, usefulqrum=True)
+
+old_final_energy = None
+if os.path.exists(old_energy_file):
+    with open(old_energy_file) as f:
+        lines = [l.strip() for l in f.readlines()]
+    if len(lines) >= 6:
+        old_final_energy = float(lines[5].strip("[]"))
+
+result = dict(
+    name='H34', basis=basis, backend='ibm_pittsburgh', method='LUCJ', layers=layers,
+    n_shots=1000000, samples_per_batch=20000, max_iterations=10,
+    num_batches=30,
+    final_energy=initlucj.total_energy,
+    min_energy=initlucj.min_energy,
+    mean_energy=initlucj.mean_energy,
+    std_energy=initlucj.std_energy,
+    final_subspace_dimension=initlucj.subspace_dimension,
+    min_subspace_dimension=initlucj.min_subspace_dimension,
+    max_subspace_dimension=initlucj.max_subspace_dimension,
+    old_energy_file=old_energy_file,
+    old_final_energy=old_final_energy,
+)
+with open(new_energy_file, 'w') as f:
+    json.dump(result, f, indent=2)
+print(result)

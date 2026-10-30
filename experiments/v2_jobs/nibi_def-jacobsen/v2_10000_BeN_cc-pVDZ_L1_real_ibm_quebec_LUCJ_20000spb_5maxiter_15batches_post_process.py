@@ -1,0 +1,74 @@
+import os, json
+from dlucj.generallucj import LUCJ, combine_subsystem_counts  # noqa: F401 -- fails on pre-f6df3020 dlucj
+
+structure = 'molecules/diatomics/BeN.xyz'
+basis = 'cc-pVDZ'
+active_space = range(2, 10)
+sym = 'c2v'
+spin_sq = 1
+charge = 0
+n_froz = 2
+distributed = False
+layers = 1
+pattern = 'alltoall' if distributed else 'heavyhex'
+n_jobs = os.environ.get("SLURM_NTASKS")
+
+counts = 'BeN/cc-pVDZ/L1/BeN_cc-pVDZ_L1_real_ibm_quebec_LUCJ_counts.npz'
+old_energy_file = 'BeN/cc-pVDZ/L1/10000_BeN_cc-pVDZ_L1_real_ibm_quebec_LUCJ_energy_20000spb_5maxiter_15batches.txt'
+new_energy_file = 'BeN/cc-pVDZ/L1/10000_BeN_cc-pVDZ_L1_real_ibm_quebec_LUCJ_v2_energy_20000spb_5maxiter_15batches.json'
+
+if not os.path.exists(counts):
+    raise FileNotFoundError(f"Missing counts file: {counts}")
+
+initlucj = LUCJ(structure,
+                basis,
+                sym,
+                n_froz=n_froz,
+                active_space=active_space,
+                n_electrons=None,
+                n_orbitals=None,
+                spin_sq=spin_sq,
+                charge=charge,
+                pattern=pattern,
+                layers=1,
+                device='real',
+                shots=10000,
+                optimization_level=3,
+                channel='ibm_quantum_platform',
+                instance=os.environ.get("IBM_QUANTUM_INSTANCE"),
+                distributed=distributed,
+                backend_name='ibm_quebec',
+                samples_per_batch=20000,
+                max_iterations=5,
+                num_batches=15,
+                max_cycle=200,
+                save_molden=False,
+                n_jobs=n_jobs,
+                verbose=True)
+
+initlucj(runjobs=False, postprocess=True, bitarraypath=counts, usefulqrum=True)
+
+old_final_energy = None
+if os.path.exists(old_energy_file):
+    with open(old_energy_file) as f:
+        lines = [l.strip() for l in f.readlines()]
+    if len(lines) >= 6:
+        old_final_energy = float(lines[5].strip("[]"))
+
+result = dict(
+    name='BeN', basis=basis, backend='ibm_quebec', method='LUCJ', layers=layers,
+    n_shots=10000, samples_per_batch=20000, max_iterations=5,
+    num_batches=15,
+    final_energy=initlucj.total_energy,
+    min_energy=initlucj.min_energy,
+    mean_energy=initlucj.mean_energy,
+    std_energy=initlucj.std_energy,
+    final_subspace_dimension=initlucj.subspace_dimension,
+    min_subspace_dimension=initlucj.min_subspace_dimension,
+    max_subspace_dimension=initlucj.max_subspace_dimension,
+    old_energy_file=old_energy_file,
+    old_final_energy=old_final_energy,
+)
+with open(new_energy_file, 'w') as f:
+    json.dump(result, f, indent=2)
+print(result)

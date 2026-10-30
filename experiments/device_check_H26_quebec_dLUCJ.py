@@ -1,15 +1,15 @@
 import os, json
 from dlucj.generallucj import LUCJ
 
-structure = "molecules/hydrogen_chains/H26.xyz"
-basis = "STO-3G"
+structure = 'molecules/hydrogen_chains/H26.xyz'
+basis = 'STO-3G'
 active_space = range(0, 26)
-sym = "Dooh"
+sym = 'Dooh'
 spin_sq = 0
 charge = 0
 n_froz = 0
 
-counts = "H26/STO-3G/L1/80000_H26_STO-3G_L1_real_ibm_quebec_dLUCJ_counts.npz"
+counts = 'H26/STO-3G/L1/80000_H26_STO-3G_L1_real_ibm_quebec_dLUCJ_counts.npz'
 assert os.path.exists(counts), counts
 
 initlucj = LUCJ(structure, basis, sym, n_froz=n_froz, active_space=active_space,
@@ -19,7 +19,7 @@ initlucj = LUCJ(structure, basis, sym, n_froz=n_froz, active_space=active_space,
                 instance=os.environ.get('IBM_QUANTUM_INSTANCE'),
                 distributed=True, backend_name='ibm_quebec',
                 samples_per_batch=20000, max_iterations=10, num_batches=20,
-                max_cycle=200, save_molden=False, n_jobs=None,
+                max_cycle=200, save_molden=False, n_jobs=os.environ.get('SLURM_NTASKS'),
                 verbose=True)
 
 initlucj(runjobs=False, postprocess=True, bitarraypath=counts, usefulqrum=True)
