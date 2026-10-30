@@ -140,20 +140,23 @@ open(f'{OUT}/tab_runtime.tex', 'w').write('\n'.join(lines) + '\n')
 
 # ---------------------------------------------------------------------------------------------- diagnostics (SI)
 dd = diag[(diag.basis == 'STO-3G') & (diag.shots == 80000)].copy()
-dd = dd[dd.backend == dd.method.map(cd.BACKEND)]
+dd = pd.concat([dd[dd.backend == dd.method.map(cd.BACKEND)], diag[(diag.basis == 'STO-3G') & (diag.shots == 1_000_000)]])
 order = ['H26', 'H34', 'H42', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene']
-lines = [r'\begin{tabular}{llrrrrrr}', r'\toprule',
-         r'System & Method & Valid (\%) & Random (\%) & $\langle k\rangle$ & $\langle k\rangle_{\mathrm{rand}}$ & HF singles & HF same-spin doubles \\',
+lines = [r'\begin{tabular}{lllrrrrrr}', r'\toprule',
+         r'System & Shots & Method & Valid (\%) & Random (\%) & $\langle k\rangle$ & $\langle k\rangle_{\mathrm{rand}}$ & HF singles & HF same-spin doubles \\',
          r'\midrule']
-for name in order:
-    for method in ('LUCJ', 'dLUCJ'):
-        s = dd[(dd.name == name) & (dd.method == method)]
-        if s.empty:
-            continue
-        s = s.iloc[0]
-        sysname = {'H26': 'H$_{26}$', 'H34': 'H$_{34}$', 'H42': 'H$_{42}$', 'H50': 'H$_{50}$'}.get(name, name)
-        lines.append(f"{sysname} & {method} & {s.valid_shots_pct:.2f} & {s.valid_random_pct:.2f} & {s.mean_excitation:.2f} & "
-                     f"{s.mean_excitation_random:.2f} & {int(s.singles_found)}/{int(s.n_singles)} & {int(s.doubles_found)}/{int(s.n_doubles)} \\\\")
+for shots in (80000, 1_000_000):
+    if shots != 80000:
+        lines.append(r'\addlinespace')
+    for name in order:
+        for method in ('LUCJ', 'dLUCJ'):
+            s = dd[(dd.name == name) & (dd.method == method) & (dd.shots == shots)]
+            if s.empty:
+                continue
+            s = s.iloc[0]
+            sysname = {'H26': 'H$_{26}$', 'H34': 'H$_{34}$', 'H42': 'H$_{42}$', 'H50': 'H$_{50}$'}.get(name, name)
+            lines.append(f"{sysname} & {'$8\\times10^{4}$' if shots == 80000 else '$10^{6}$'} & {method} & {s.valid_shots_pct:.2f} & {s.valid_random_pct:.2f} & "
+                         f"{s.mean_excitation:.2f} & {s.mean_excitation_random:.2f} & {int(s.singles_found)}/{int(s.n_singles)} & {int(s.doubles_found)}/{int(s.n_doubles)} \\\\")
 lines += [r'\bottomrule', r'\end{tabular}']
 open(f'{OUT}/tab_diag.tex', 'w').write('\n'.join(lines) + '\n')
 

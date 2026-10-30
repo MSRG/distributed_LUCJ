@@ -91,25 +91,40 @@ def write_chains():
 
 
 def write_energies():
-    ch = pd.read_csv('manuscript_data/chains.csv')
+    """Batch-overwrite-fixed (v2) SQD energies. Per run set (system, basis, method, shots) the lowest batch energy over
+    all K, and for that run the mean and standard deviation over its K batches (from v2_log_stats.csv)."""
+    ch = pd.read_csv('manuscript_data/chains_v2.csv')
+    refs = pd.read_csv('manuscript_data/chains.csv').drop_duplicates(['name', 'basis']).set_index(['name', 'basis'])
+    stats = pd.read_csv('manuscript_data/v2_log_stats.csv')
+    key = ['name', 'basis', 'method', 'shots', 'spb', 'maxiter', 'batches']
+    ch = ch.merge(stats[key + ['E_mean', 'E_std']], on=key, how='left')
     best = ch.loc[ch.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
-    L = [r'{\footnotesize\setlength{\tabcolsep}{2.5pt}', r'\begin{longtable}{llrrrr}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes} (best over the SQD settings of each run set). $E_{\mathrm{ref}}$ is the lowest of the DMRG, CASCI, and HCI energies '
-         r'available; the recovered fraction is $(E_{\mathrm{HF}}-E)/(E_{\mathrm{HF}}-E_{\mathrm{ref}})$. All runs used $8\times10^{4}$ shots. LUCJ ran on \texttt{ibm\_quebec} except for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene, which ran on \texttt{ibm\_pittsburgh}; dLUCJ ran on \texttt{ibm\_pittsburgh}. Blank entries have not been post-processed.} \label{tab:chain_energies}\\',
-         r'\toprule', r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{ref}}$ (source) & LUCJ & dLUCJ \\', r'\midrule', r'\endfirsthead',
-         r'\toprule', r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{ref}}$ (source) & LUCJ & dLUCJ \\', r'\midrule', r'\endhead',
+    head = (r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{ref}}$ (source) & LUCJ & dLUCJ & LUCJ & dLUCJ \\', r'\cmidrule(lr){5-6}\cmidrule(lr){7-8}',
+            r' & & & & \multicolumn{2}{c}{$8\times10^{4}$ shots} & \multicolumn{2}{c}{$10^{6}$ shots} \\')
+    L = [r'{\scriptsize\setlength{\tabcolsep}{2.5pt}', r'\begin{longtable}{llrrllll}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Each entry is $E-E_{\mathrm{ref}}$ in m$E_{h}$ for the lowest batch energy over all batch counts $K$ of the run set, followed in parentheses by the mean $\pm$ standard deviation over the $K$ batches of that run. $E_{\mathrm{ref}}$ is the lowest of the DMRG, CASCI, and HCI energies '
+         r'available; -- marks systems without a monolithic LUCJ circuit. At $8\times10^{4}$ shots LUCJ ran on \texttt{ibm\_quebec} except for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene (\texttt{ibm\_pittsburgh}), and dLUCJ on \texttt{ibm\_pittsburgh}. At $10^{6}$ shots LUCJ ran on \texttt{ibm\_pittsburgh}; dLUCJ on \texttt{ibm\_aachen} for H$_{34}$, H$_{42}$, H$_{50}$ and icosacene and on \texttt{ibm\_pittsburgh} otherwise. Blank entries are still being post-processed.} \label{tab:chain_energies}\\',
+         r'\toprule', *head, r'\midrule', r'\endfirsthead',
+         r'\toprule', *head, r'\midrule', r'\endhead',
          r'\bottomrule', r'\endfoot']
     names = ['H2', 'H10', 'H18', 'H26', 'H34', 'H42', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene']
     for name in names:
         for basis in ('STO-3G', 'cc-pVDZ', 'cc-pVTZ'):
-            s = best[(best.name == name) & (best.basis == basis)]
-            if s.empty:
+            if (name, basis) not in refs.index:
                 continue
-            r0 = s.iloc[0]
+            r0 = refs.loc[(name, basis)]
+            s = best[(best.name == name) & (best.basis == basis)]
 
             def cell(method, shots):
                 x = s[(s.method == method) & (s.shots == shots)]
-                return '' if x.empty else f'{max(x.iloc[0].frac_corr_pct, 0):.1f}\\%'
-            L.append(f"{latex_name(name)} & {basis} & {r0.E_HF:.4f} & {r0.E_ref:.4f} ({r0.ref}) & {cell('LUCJ', 80000)} & {cell('dLUCJ', 80000)} \\\\")
+                if x.empty:
+                    return '--' if method == 'LUCJ' and name in ('icosacene', 'henicosacene') else ''
+                x = x.iloc[0]
+                out = f'{abs(1e3 * (x.E - x.E_ref)) if abs(x.E - x.E_ref) < 5e-5 else 1e3 * (x.E - x.E_ref):.1f}'
+                if pd.notna(x.E_mean):
+                    out += f' ({1e3 * (x.E_mean - x.E_ref):.1f}\\,$\\pm$\\,{1e3 * x.E_std:.1f})'
+                return out
+            L.append(f"{latex_name(name)} & {basis} & {r0.E_HF:.4f} & {r0.E_ref:.4f} ({r0.ref}) & {cell('LUCJ', 80000)} & {cell('dLUCJ', 80000)}"
+                     f" & {cell('LUCJ', 1000000)} & {cell('dLUCJ', 1000000)} \\\\")
     L.append(r'\end{longtable}')
     L.append('}')
     open(f'{OUT}/tab_chain_energies.tex', 'w').write('\n'.join(L) + '\n')
