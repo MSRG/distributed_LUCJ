@@ -12,7 +12,7 @@ Everything is computed from data in this repository:
 Model (an order-of-magnitude argument, stated as such in the manuscript): a half circuit with g two-qubit gates runs
 error-free with probability P = exp(-eps * g). A run needs a few error-free samples of the near-HF strings to move
 the SQD energy off Hartree-Fock. eps is bounded from above and below by the data itself: H34 still shows signal at 80k shots (>= 1
-clean hardware shot per half) and H42 shows none (< 1).
+clean hardware shot per half) and H42 shows none even at 10^6 evaluations (< 1 at 10^6 x kappa^2 shots per half).
 """
 import glob
 import json
@@ -43,8 +43,8 @@ def sci(x, digits=2):
     """Always a x 10^k in LaTeX."""
     if x == 0:
         return '0'
-    k = int(math.floor(math.log10(abs(x))))
-    return f'{x / 10 ** k:.{digits - 1}f}\\times10^{{{k}}}'
+    m, k = f'{x:.{digits - 1}e}'.split('e')
+    return f'{m}\\times10^{{{int(k)}}}'
 
 
 def fmt(x, digits=2):
@@ -104,11 +104,13 @@ resid = float(np.max(np.abs(chains.g_half / (a_fit * chains.N ** 2) - 1)))
 diag = pd.read_csv('counts_diagnostics.csv')
 if 'shots' not in diag:
     diag['shots'] = 80000                       # older cache files
-d34 = diag[(diag.name == 'H34') & (diag.basis == 'STO-3G') & (diag.method == 'dLUCJ')].iloc[0]
-d42 = diag[(diag.name == 'H42') & (diag.basis == 'STO-3G') & (diag.method == 'dLUCJ')].iloc[0]
-assert d34.singles_found > 0 and d42.singles_found == 0          # signal at H34, none at H42
+sel = (diag.basis == 'STO-3G') & (diag.method == 'dLUCJ')
+d34 = diag[sel & (diag.name == 'H34') & (diag.shots == 80000) & (diag.backend == 'ibm_pittsburgh')].iloc[0]
+d42 = diag[sel & (diag.name == 'H42') & (diag.shots == 1000000) & (diag.backend == 'ibm_aachen')].iloc[0]
+assert d34.singles_found > 0 and d42.singles_found == 0          # signal at H34 (8x10^4 shots), none at H42 even at 10^6
+m42 = json.load(open('H42/STO-3G/L1/1000000_H42_STO-3G_L1_real_ibm_aachen_dLUCJ_meta.json'))
 eps_hi = math.log(circ.loc['H34', 'hw_half_80k']) / circ.loc['H34', 'g_half']        # >= 1 clean shot at H34
-eps_lo = math.log(circ.loc['H42', 'hw_half_80k']) / circ.loc['H42', 'g_half']        # < 1 clean shot at H42
+eps_lo = math.log(1_000_000 * m42['overhead']) / m42['two_qubit_count_alpha']       # < 1 clean shot at H42, 10^6 evaluations
 eps_mid = math.sqrt(eps_lo * eps_hi)
 
 # ---------------------------------------------------------------------------------------------- runtime table

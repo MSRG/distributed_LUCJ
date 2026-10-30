@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 BACKEND = {'dLUCJ': 'ibm_pittsburgh', 'LUCJ': 'ibm_quebec'}          # backend of the main analysis, per method
-BACKENDS = [('dLUCJ', 'ibm_pittsburgh'), ('dLUCJ', 'ibm_aachen'), ('LUCJ', 'ibm_quebec')]   # everything that is collected
+BACKENDS = [('dLUCJ', 'ibm_pittsburgh'), ('dLUCJ', 'ibm_aachen'), ('LUCJ', 'ibm_quebec'), ('LUCJ', 'ibm_pittsburgh')]   # everything that is collected
 SYSTEMS = ([(f'H{c}', b) for c in (18, 26, 34, 42, 50) for b in ('STO-3G', 'cc-pVDZ', 'cc-pVTZ')]
            + [(a, 'STO-3G') for a in ('undecacene', 'dodecacene', 'icosacene', 'henicosacene')])
 
@@ -120,5 +120,6 @@ def gate_table(shots=80000):
 
 
 if __name__ == '__main__':
-    collect().to_csv('counts_diagnostics.csv', index=False)
+    # 8x10^4-shot baseline and the 10^6-shot campaign (LUCJ ibm_pittsburgh, dLUCJ ibm_pittsburgh or ibm_aachen)
+    pd.concat([collect(80000), collect(1000000)]).to_csv('counts_diagnostics.csv', index=False)
     print('wrote counts_diagnostics.csv')
