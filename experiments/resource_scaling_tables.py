@@ -196,12 +196,12 @@ lines += [r'\bottomrule', r'\end{tabular}']
 open(f'{OUT}/tab_ansatz.tex', 'w').write('\n'.join(lines) + '\n')
 
 # ---------------------------------------------------------------------------------------------- cutting vs teleportation
-lines = [r'\begin{tabular}{lrrrr}', r'\toprule', r'System & Cuts $n$ & Cutting overhead $\kappa^{2}$ & Break-even link success $p^{\ast}=\kappa^{-2/n}$ & Ebits \\', r'\midrule']
+lines = [r'\begin{tabular}{lrrrr}', r'\toprule', r'System & Cuts $n_{\mathrm{cut}}$ & Cutting overhead $\kappa^{2}$ & Break-even link success $p^{\ast}=\kappa^{-2/n_{\mathrm{cut}}}$ & Ebits \\', r'\midrule']
 for name in ('H34', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene'):
     r = circ.loc[name]
     sysname = {'H34': 'H$_{34}$', 'H50': 'H$_{50}$'}.get(name, name)
     lines.append(f"{sysname} (dLUCJ, $L=1$) & {int(r.cuts)} & {r.kappa2:.2f} & {100 * r.kappa2 ** (-1 / r.cuts):.1f}\\% & {int(r.cuts)} \\\\")
-lines.append(r'UCCSD, UpCCGSD, SPA+GS, UpCCD (any $n$) & $n$ & $9^{n}$ & $11.1\%$ & $\geq n$ \\')
+lines.append(r'UCCSD, UpCCGSD, SPA+GS, UpCCD (any $n_{\mathrm{cut}}$) & $n_{\mathrm{cut}}$ & $9^{n_{\mathrm{cut}}}$ & $11.1\%$ & $\geq n_{\mathrm{cut}}$ \\')
 lines += [r'\bottomrule', r'\end{tabular}']
 open(f'{OUT}/tab_teleport.tex', 'w').write('\n'.join(lines) + '\n')
 

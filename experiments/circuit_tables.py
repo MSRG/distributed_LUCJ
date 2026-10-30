@@ -76,9 +76,9 @@ def write_diatomics():
 def write_chains():
     rows = chain_rows()
     L = [r'{\scriptsize\setlength{\tabcolsep}{3pt}', r'\begin{longtable}{llrrrrrrr}', r'\caption{\textbf{Circuit metadata of the hydrogen-chain and polyacene runs} ($L=1$, $8\times10^{4}$ nominal evaluations). LUCJ (\texttt{ibm\_quebec}; \texttt{ibm\_pittsburgh} for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene) where a monolithic circuit exists; '
-         r'dLUCJ (\texttt{ibm\_pittsburgh}): two-qubit gates per spin-sector circuit, sampling overhead $\kappa^{2}$, number of cuts $n$, QPD subexperiments $Q$ and shots per subexperiment.} \label{tab:chain_circuits}\\',
-         r'\toprule', r'Name & Basis & LUCJ $N_{\mathrm{q}}$ & LUCJ 2Q gates & dLUCJ $g_{\alpha}$ & $\kappa^{2}$ & Cuts $n$ & $Q$ & Shots per subexp. \\', r'\midrule', r'\endfirsthead',
-         r'\toprule', r'Name & Basis & LUCJ $N_{\mathrm{q}}$ & LUCJ 2Q gates & dLUCJ $g_{\alpha}$ & $\kappa^{2}$ & Cuts $n$ & $Q$ & Shots per subexp. \\', r'\midrule', r'\endhead',
+         r'dLUCJ (\texttt{ibm\_pittsburgh}): two-qubit gates per spin-sector circuit, sampling overhead $\kappa^{2}$, number of cuts $n_{\mathrm{cut}}$, QPD subexperiments $Q$ and shots per subexperiment.} \label{tab:chain_circuits}\\',
+         r'\toprule', r'Name & Basis & LUCJ $N_{\mathrm{q}}$ & LUCJ 2Q gates & dLUCJ $g_{\alpha}$ & $\kappa^{2}$ & Cuts $n_{\mathrm{cut}}$ & $Q$ & Shots per subexp. \\', r'\midrule', r'\endfirsthead',
+         r'\toprule', r'Name & Basis & LUCJ $N_{\mathrm{q}}$ & LUCJ 2Q gates & dLUCJ $g_{\alpha}$ & $\kappa^{2}$ & Cuts $n_{\mathrm{cut}}$ & $Q$ & Shots per subexp. \\', r'\midrule', r'\endhead',
          r'\bottomrule', r'\endfoot']
     for name, basis, l, d in rows:
         lu = ('--', '--') if l is None else (l['n_qubits'], l['two_qubit_count'])
@@ -100,7 +100,7 @@ def write_energies():
     ch = ch.merge(stats[key + ['E_mean', 'E_std']], on=key, how='left')
     best = ch.loc[ch.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
     head = (r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{ref}}$ & Shots & LUCJ & dLUCJ \\',)
-    L = [r'{\scriptsize\setlength{\tabcolsep}{2pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llrrlll}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Each entry is $E-E_{\mathrm{ref}}$ in m$E_{h}$ for the lowest batch energy over all batch counts $K$ of the run set, followed in parentheses by the mean $\pm$ standard deviation over the $K$ batches of that run. $E_{\mathrm{ref}}$ is the lowest of the DMRG (D), CASCI (C), and HCI (H) energies '
+    L = [r'{\scriptsize\setlength{\tabcolsep}{2pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llrrlll}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Each entry is $E-E_{\mathrm{ref}}$ in m$E_{h}$ for the lowest batch energy over all batch counts $n_{\mathrm{b}}$ of the run set, followed in parentheses by the mean $\pm$ standard deviation over the $n_{\mathrm{b}}$ batches of that run. $E_{\mathrm{ref}}$ is the lowest of the DMRG (D), CASCI (C), and HCI (H) energies '
          r'available, with the source as superscript; -- marks systems without a monolithic LUCJ circuit. With $8\times10^{4}$ shots, LUCJ ran on \texttt{ibm\_quebec} except for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene (\texttt{ibm\_pittsburgh}), and dLUCJ on \texttt{ibm\_pittsburgh}. With $10^{6}$ shots, LUCJ ran on \texttt{ibm\_pittsburgh}, and dLUCJ on \texttt{ibm\_aachen} for H$_{34}$, H$_{42}$, H$_{50}$ and icosacene and on \texttt{ibm\_pittsburgh} otherwise. Blank entries are still being post-processed.} \label{tab:chain_energies}\\',
          r'\toprule', *head, r'\midrule', r'\endfirsthead',
          r'\toprule', *head, r'\midrule', r'\endhead',
