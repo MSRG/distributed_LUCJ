@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/bash -l
 #SBATCH --account=def-jacobsen
 #SBATCH --job-name=v2pack_tri_iter20_00
 #SBATCH --partition=compute
