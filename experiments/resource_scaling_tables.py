@@ -196,7 +196,7 @@ lines += [r'\bottomrule', r'\end{tabular}']
 open(f'{OUT}/tab_ansatz.tex', 'w').write('\n'.join(lines) + '\n')
 
 # ---------------------------------------------------------------------------------------------- cutting vs teleportation
-lines = [r'\begin{tabular}{lrrrr}', r'\toprule', r'System & Cuts $n_{\mathrm{cut}}$ & Cutting overhead $\kappa^{2}$ & Break-even link success $p^{\ast}=\kappa^{-2/n_{\mathrm{cut}}}$ & Ebits \\', r'\midrule']
+lines = [r'\begin{tabular}{lrrrr}', r'\toprule', r'System & Cuts $n_{\mathrm{cut}}$ & $\kappa^{2}$ & Break-even $p^{\ast}=\kappa^{-2/n_{\mathrm{cut}}}$ & Ebits \\', r'\midrule']
 for name in ('H34', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene'):
     r = circ.loc[name]
     sysname = {'H34': 'H$_{34}$', 'H50': 'H$_{50}$'}.get(name, name)
