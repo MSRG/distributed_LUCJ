@@ -50,11 +50,7 @@ distributed = {distributed}
 layers = {layers}
 name = {name!r}
 
-# Inside an `srun -n 1` step SLURM_NTASKS is 1, so the job script passes the allocation's task count
-n_dice_jobs = int(os.environ.get("DLUCJ_N_DICE_JOBS", os.environ.get("SLURM_NTASKS", {n_dice_jobs})))
-if n_dice_jobs < 2:
-    # generallucj silently falls back to PySCF for n_jobs == 1, which would mislabel the "dice" result
-    raise RuntimeError(f"n_dice_jobs={{n_dice_jobs}}: Dice needs >= 2 ranks")
+n_dice_jobs = int(os.environ.get("SLURM_NTASKS", {n_dice_jobs}))
 
 name_basis_layer_path = os.path.join(name, basis, f"L{{layers}}")
 
@@ -146,29 +142,19 @@ slurm_template_fir = """\
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
 
-set -e
-
 module load python/3.11 StdEnv/2023 openmpi symengine rust hdf5 openblas
 source ~/scratch/env_distributed_LUCJ/bin/activate
 
-# one cpu per task (no --cpus-per-task), so SLURM_CPUS_PER_TASK is unset
 export LD_LIBRARY_PATH=$EBROOTOPENBLAS/lib:$LD_LIBRARY_PATH
-export OMP_NUM_THREADS=1
-export OPENBLAS_NUM_THREADS=1
-export MKL_NUM_THREADS=1
-export NUMEXPR_NUM_THREADS=1
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export NUMEXPR_NUM_THREADS=$SLURM_CPUS_PER_TASK
 
-# Fir's Slurm defaults to PMIx: a bare `python` dies in MPI_Init when qiskit_aer is imported, and
-# mpirun fails inside jobs, so python and Dice both run as srun steps (test jobs 1053205, 1054538).
-export DLUCJ_DICE_LAUNCHER="srun --mpi=pmix --overlap"
-export DLUCJ_N_DICE_JOBS=$SLURM_NTASKS
-# single-node job: keep Dice ranks on shared memory (UCX over IB failed in MPI_Bcast with
-# "Transport retry count exceeded", jobs 1057563/1057859)
-export UCX_TLS=self,sm
-export OMPI_MCA_btl_vader_backing_directory=/dev/shm
+source ~/.ibm_quantum_env
 
 echo "Running {input_name}.py"
-srun --mpi=pmix -n 1 --overlap python {input_name}.py
+python {input_name}.py
 echo "Done."
 """
 
