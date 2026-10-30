@@ -133,6 +133,10 @@ NODES = [
     dict(id='g_rst_tel', t='script', label='resource_scaling_tables.py · teleport table', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ cutting vs teleportation', run='python resource_scaling_tables.py'),
     dict(id='g_rst_mac', t='script', label='resource_scaling_tables.py · macros', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ macros', run='python resource_scaling_tables.py'),
     dict(id='g_mn', t='script', label='manuscript_numbers.py', src=E + 'manuscript_numbers.py', run='python manuscript_numbers.py'),
+    dict(id='g_omc', t='script', label='orbital_merge_counts.py', src=E + 'orbital_merge_counts.py', run='python orbital_merge_counts.py',
+         desc='Compile-only: spin-sector two-qubit gates of the H26-H50 dLUCJ circuits with and without the ffsim orbital-rotation merge (Discussion).'),
+    dict(id='d_omc', t='data', label='orbital_merge_counts.csv', path=E + 'manuscript_data/orbital_merge_counts.csv', match=EXP + r'orbital_merge_counts\.csv$',
+         desc='g_production, g_unmerged, g_merged, saved per chain; quoted by hand in the Discussion.'),
     dict(id='g_v2ls', t='script', label='v2_log_stats.py', src=E + 'v2_log_stats.py', run='python v2_log_stats.py',
          desc='Parses the v2 Fulqrum job logs: per run, the minimum, mean and standard deviation of the K final-iteration batch energies and the '
               'number of determinants RAMPS selected for diagonalization; checks the minimum against the v2 JSON.'),
@@ -336,6 +340,7 @@ m_circ g_fig5; m_eps g_fig5; d_ans g_fig5; c_rate g_fig5; c_74 g_fig5
 g_mn o_numbers; o_numbers text; o_macros text; o_macros tab1; o_ttel tab1; r_c_meta_q tab1
 d_dia g_mn; d_chains_v2 g_mn; d_v2stats g_mn; d_cdiag g_mn; g_cd g_mn
 r_v2logs g_v2ls; r_c_energy_v2 g_v2ls; g_v2ls d_v2stats
+r_c_meta_p g_omc; g_omc d_omc; d_omc text
 r_da_meta g_ct_dia; r_dq_meta g_ct_dia; g_ct_dia o_tdc; o_tdc ts4
 r_c_meta_p g_ct_ch; r_c_meta_q g_ct_ch; r_c_meta_pl g_ct_ch; g_ct_ch o_tcc; o_tcc ts5
 d_chains g_ct_en; d_chains_v2 g_ct_en; d_v2stats g_ct_en; g_ct_en o_tce; o_tce ts7
