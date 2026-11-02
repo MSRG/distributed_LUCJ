@@ -1,0 +1,25 @@
+#!/bin/bash
+#SBATCH --time=5-00:00:00
+#SBATCH --account=def-jacobsen
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=64
+#SBATCH --mem-per-cpu=4GB
+#SBATCH --job-name="DMRGextrap/STO-3G/undecacene"
+#SBATCH --error=dmrg_extrap.e%J
+#SBATCH --output=dmrg_extrap.o%J
+
+# Convergence check of dmrg_Energy.csv (pyscf dmrgci, maxM=1000), which lies 55 mEh above variational HCI(1e-5) for undecacene.
+set -euo pipefail
+
+module load python/3.11
+module load StdEnv/2023
+module load openmpi
+module load hdf5
+module load openblas
+source /home/gjones/scratch/tmp_env/bin/activate
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+
+echo "Running in directory: $(pwd)"
+python ../../../dmrg_extrapolate.py ../../../../experiments/undecacene/STO-3G/L1/1000000_undecacene_STO-3G_L1_real_ibm_pittsburgh_dLUCJ_FCIDUMP dmrg_extrap_M4000.csv --max-m 4000
+echo "DMRG extrapolation complete for STO-3G/undecacene."

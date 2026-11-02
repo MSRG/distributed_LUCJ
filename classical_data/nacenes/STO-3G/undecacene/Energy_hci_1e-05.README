@@ -1,0 +1,9 @@
+Energy_hci_1e-05.csv was rebuilt from the Dice log, not written by hci_cutoff_rerun.py.
+
+Nibi job 25322049 (2026-10-30): Dice finished all 30 variational iterations (103,156,923 determinants,
+E_var = -116.2294677190 Eh electronic, last-iteration change 3e-8 Eh), then qiskit-addon-dice-solver crashed building
+the dense CI vector (1,674,443 x 1,674,443 alpha x beta strings = 20.4 TiB). The total energy adds the CASCI core
+energy from the same code path (run_dice_addon with solve_hci stubbed to return the logged energy); its HF row matches
+Energy.csv to 1e-12 Eh, and E_var + ECORE of the hardware FCIDUMP (-1619.93121455) gives the same total.
+Subspace_dim = 1674443^2, as run_dice_addon reports it. Leading determinants: closed-shell HF 0.592, HOMO^2->LUMO^2
+-0.296, open-shell pair abba/baab 0.107 each, i.e. a singlet (a triplet has no closed-shell component).
