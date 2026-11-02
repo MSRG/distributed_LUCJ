@@ -1,10 +1,10 @@
 #!/bin/bash
-#SBATCH --time=5-21:00:00
+#SBATCH --time=7-00:00:00
 #SBATCH --account=def-jacobsen
 #SBATCH --job-name="v2_1000000_H42_cc-pVTZ_L1_real_ibm_pittsburgh_LUCJ_20000spb_20maxiter_30batches"
 #SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=8
-#SBATCH --mem=472G
+#SBATCH --cpus-per-task=32
+#SBATCH --mem=990G
 #SBATCH --error=v2_1000000_H42_cc-pVTZ_L1_real_ibm_pittsburgh_LUCJ_20000spb_20maxiter_30batches_post_process.e%J
 #SBATCH --output=v2_1000000_H42_cc-pVTZ_L1_real_ibm_pittsburgh_LUCJ_20000spb_20maxiter_30batches_post_process.o%J
 
