@@ -4,7 +4,7 @@
 #SBATCH --job-name="v2_1000000_H50_cc-pVTZ_L1_real_ibm_aachen_dLUCJ_20000spb_10maxiter_30batches"
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=4
-#SBATCH --mem=330G
+#SBATCH --mem=700G
 #SBATCH --error=v2_1000000_H50_cc-pVTZ_L1_real_ibm_aachen_dLUCJ_20000spb_10maxiter_30batches_post_process.e%J
 #SBATCH --output=v2_1000000_H50_cc-pVTZ_L1_real_ibm_aachen_dLUCJ_20000spb_10maxiter_30batches_post_process.o%J
 
