@@ -25,7 +25,7 @@ for r in pairs:
 
 
 def ssh(host, cmd):
-    return subprocess.run(["ssh", "-x", host, cmd], capture_output=True, text=True, timeout=300).stdout
+    return subprocess.run(["ssh", "-x", "-o", "BatchMode=yes", host, cmd], capture_output=True, text=True, timeout=300).stdout
 
 
 state = {}

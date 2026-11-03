@@ -10,3 +10,10 @@ Mirrors Fir's `env_distributed_LUCJ` (`req_dlucj.txt` is Fir's `pip freeze` minu
 
 `trillium_pack.csv` maps the 46 Fir v2 jobs (with their cancelled Fir job IDs) to the 17 packed Trillium nodes.
 Rorqual/Narval builds (25251879, 7504769) are queued behind the Quebec power outage until 2026-11-03.
+
+## Duplicate-then-cancel (dedup)
+
+Duplicated jobs are listed in pairs CSVs (`random_control_duplicates_20261102.csv`, `v2_jobs/v2_duplicates_20261102.csv`).
+`python cluster_setup/dedup_duplicates.py <csvs> [--apply]` (from `experiments/`) cancels the pending copy once the other starts.
+On the desktop, `bash cluster_setup/desktop_dedup_setup.sh` installs the ssh blocks, `alliance-up`, and an hourly cron of
+`dedup_cron.sh` (log: `~/dedup.log`). The sockets still need opening by hand (Duo) after every reboot or network drop.
