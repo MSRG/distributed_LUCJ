@@ -33,6 +33,6 @@ RC
 echo "alliance-up in $rc"
 
 line="0 * * * * bash $here/dedup_cron.sh >> \$HOME/dedup.log 2>&1"
-( crontab -l 2>/dev/null | grep -v dedup_cron.sh; echo "$line" ) | crontab -
+( crontab -l 2>/dev/null | grep -v dedup_cron.sh || true; echo "$line" ) | crontab -
 echo "cron: $line"
 echo "Next: open the sockets with alliance-up (or ssh -fN <host> for each), then: bash $here/dedup_cron.sh"
