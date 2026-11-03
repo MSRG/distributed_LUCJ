@@ -12,8 +12,14 @@ Sheets written (same names/columns the notebooks already read):
     best_nacenes.xlsx                            <- <acene>/*/*/80000*energy*.txt (same backends), best vs HCI
     updated_{pyscf,fulqrum,dice}_postprocessed_diatomics.xlsx, updated_postprocessed_diatomics.xlsx (= PySCF),
     updated_combined_postprocessed_diatomics.xlsx (FindNewRuns.ipynb)
+
+With --v2 the quantum sheets come from the batch-fixed reprocessing (*_v2_energy_*.json, energy = min_energy:
+best of K batches, then best over iterations) and are written next to the old ones with a _v2 suffix
+(best_Hchains_v2_<SHOTS>.xlsx, best_nacenes_v2_<SHOTS>.xlsx, updated_postprocessed_diatomics_v2.xlsx), plus
+random_control_v2.xlsx pairing each RANDOM run with its hardware run. The classical sheets are untouched.
 """
 import argparse
+import json
 import os
 import re
 from glob import glob
@@ -173,6 +179,73 @@ def quantum_diatomics_combined(pyscfdf, dicedf, fulqrumdf):
     return final
 
 
+# ---------------------------------------------------------------- v2 (batch-fixed) quantum results
+
+V2_COLUMNS = ["Name", "Basis Set", "Distributed", "Layers", "Energy", "SamplesPerBatch", "MaxIter", "NumBatches",
+              "Subspace", "Backend", "Shots", "Random"]
+
+
+def _read_v2_json(path):
+    with open(path) as f:
+        d = json.load(f)
+    spb, maxiter, nbatch = (int(x) for x in re.search(r"_(\d+)spb_(\d+)maxiter_(\d+)batches\.json$", path).groups())
+    # hardware runs record "method"; the RANDOM control records "distributed" and "random_control"
+    method = d["method"] if "method" in d else ("dLUCJ" if d["distributed"] else "LUCJ")
+    return (d["name"], d["basis"], method, int(d["layers"]), d["min_energy"],
+            spb, maxiter, nbatch, int(d["min_subspace_dimension"]), _backend(path), int(d["n_shots"]),
+            "_RANDOM_" in os.path.basename(path))
+
+
+def v2_runs(pattern):
+    rows = [_read_v2_json(i) for i in glob(pattern)]
+    return pd.DataFrame(rows, columns=V2_COLUMNS).astype({"Random": bool}) if rows else None
+
+
+def _with_dmrg(df, ref):
+    dmrg = ref.loc[ref["Method"] == "DMRG", ["Basis Set", "Name", "Energy"]].rename(columns={"Energy": "DMRG_Energy"})
+    df = df.merge(dmrg, on=["Basis Set", "Name"], how="left")
+    df["Deviation_mEh"] = (df["Energy"] - df["DMRG_Energy"]) * 1000.0
+    return df
+
+
+def quantum_hchains_v2(ref):
+    df = v2_runs(f"H*/*/*/{SHOTS}_*_v2_energy_*.json")
+    df = df[~df["Random"] & df["Name"].str.fullmatch(r"H\d+")].copy()
+    df = df[df.apply(lambda r: r["Backend"] in BACKENDS[r["Distributed"]], axis=1)]
+    df["2n"] = [int(n.replace("H", "")) for n in df["Name"]]
+    df = df[df["2n"].isin(H2N_CHAINS)].sort_values(by=["2n", "Basis Set", "Distributed", "NumBatches"])
+    df = _with_dmrg(df, ref)
+    df["Deviation_mEh_per_atom"] = df["Deviation_mEh"] / df["2n"]
+    return df.reset_index(drop=True)
+
+
+def quantum_nacenes_v2(ref):
+    df = pd.concat([v2_runs(f"{mol}/*/*/{SHOTS}_*_v2_energy_*.json") for mol in ACENES], ignore_index=True)  # concat drops the None
+    df = df[~df["Random"]]
+    df = df[df.apply(lambda r: r["Backend"] in BACKENDS[r["Distributed"]], axis=1)]
+    return _with_dmrg(df, ref).sort_values(by=["Name", "Basis Set", "Distributed", "NumBatches"]).reset_index(drop=True)
+
+
+def quantum_diatomics_v2(names):
+    df = pd.concat([v2_runs(f"{nam}/*/*/10000_*_v2_energy_*.json") for nam in names], ignore_index=True)
+    df = df[~df["Random"]].copy()
+    df["Distributed"] = df["Distributed"] == "dLUCJ"
+    return df[["Name", "Basis Set", "Distributed", "Layers", "Subspace", "Energy", "Backend", "NumBatches"]].reset_index(drop=True)
+
+
+def random_control_v2(refs):
+    """Each RANDOM run next to the hardware run with the same system, shots, method, backend and K."""
+    rnd = pd.concat([v2_runs(f"{g}/*/*/*_RANDOM_v2_energy_*.json") for g in ["H*"] + ACENES], ignore_index=True)
+    rnd = rnd[rnd["Random"]].drop(columns="Random")
+    hw = pd.concat([v2_runs(f"{g}/*/*/*_v2_energy_*.json") for g in ["H*"] + ACENES], ignore_index=True)
+    hw = hw[~hw["Random"]].drop(columns="Random")
+    keys = ["Name", "Basis Set", "Distributed", "Layers", "SamplesPerBatch", "MaxIter", "NumBatches", "Backend", "Shots"]
+    df = rnd.merge(hw, on=keys, how="left", suffixes=("_random", "_hardware"))
+    df["Hardware_minus_random_mEh"] = (df["Energy_hardware"] - df["Energy_random"]) * 1000.0
+    return _with_dmrg(df.rename(columns={"Energy_random": "Energy"}), refs).rename(
+        columns={"Energy": "Energy_random", "Deviation_mEh": "Random_deviation_mEh"}).sort_values(by=keys).reset_index(drop=True)
+
+
 # ---------------------------------------------------------------- compare / write
 
 def _summarize(path, new, keys):
@@ -180,7 +253,7 @@ def _summarize(path, new, keys):
         return f"NEW ({len(new)} rows)"
     old = pd.read_excel(path, index_col=0)
     keys = [k for k in keys if k in old.columns and k in new.columns]
-    ecol = next(c for c in ["Energy", "Minimum Energy"] if c in new.columns)
+    ecol = next(c for c in ["Energy", "Minimum Energy", "Energy_random"] if c in new.columns)
     o = old[keys + [ecol]].astype({k: str for k in keys})
     n = new[keys + [ecol]].astype({k: str for k in keys})
     m = o.merge(n, on=keys, how="outer", suffixes=("_old", "_new"), indicator=True)
@@ -202,6 +275,7 @@ def _summarize(path, new, keys):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--write", action="store_true", help="write the sheets (default: dry run)")
+    ap.add_argument("--v2", action="store_true", help="compile the batch-fixed *_v2_energy_*.json results into *_v2 sheets")
     args = ap.parse_args()
     os.chdir(HERE)
 
@@ -215,6 +289,20 @@ def main():
     dicedf = quantum_diatomics_solver(diatomic_names, "dice")
 
     ref_keys = ["Name", "Basis Set", "Method"]
+    if args.v2:
+        refs = pd.concat([ref_h, ref_n])
+        sheets = [
+            (f"best_Hchains_v2_{SHOTS}.xlsx", quantum_hchains_v2(ref_h), ["Name", "Basis Set", "Distributed", "Layers", "NumBatches", "Backend"]),
+            (f"best_nacenes_v2_{SHOTS}.xlsx", quantum_nacenes_v2(ref_n), ["Name", "Basis Set", "Distributed", "Layers", "NumBatches", "Backend"]),
+            ("updated_postprocessed_diatomics_v2.xlsx", quantum_diatomics_v2(diatomic_names), ["Name", "Basis Set", "Distributed", "Layers", "NumBatches"]),
+            ("random_control_v2.xlsx", random_control_v2(refs), ["Name", "Basis Set", "Distributed", "Shots", "NumBatches", "Backend"]),
+        ]
+        for path, df, keys in sheets:
+            print(f"{path}: {_summarize(path, df, keys)}")
+            if args.write:
+                df.to_excel(path)
+        print("written." if args.write else "dry run: nothing written (use --write).")
+        return
     q_keys = ["Name", "Basis Set", "Distributed", "Layers", "SamplesPerBatch", "MaxIter", "NumBatches", "Subspace", "Backend"]
     d_keys = ["Name", "Basis Set", "Distributed", "Layers"]
     sheets = [
