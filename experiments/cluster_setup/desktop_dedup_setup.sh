@@ -27,8 +27,9 @@ done
 rc=~/.zshrc; [ -n "${BASH_VERSION:-}" ] && [ ! -f ~/.zshrc ] && rc=~/.bashrc
 grep -q "alliance-up()" "$rc" 2>/dev/null || cat >> "$rc" <<'RC'
 
-# open any Alliance ssh socket that is down (one Duo push per dead host)
-alliance-up() { for h in nibi fir trillium narval rorqual; do ssh -O check $h 2>/dev/null || ssh -fN $h; done; }
+# open any Alliance ssh socket that is down (one Duo push per dead host); a dead socket file left behind
+# would make ssh skip multiplexing, so remove it first
+alliance-up() { for h in nibi fir trillium narval rorqual; do ssh -O check $h 2>/dev/null && continue; rm -f "$(ssh -G $h | awk '/^controlpath /{print $2}')"; ssh -fN $h; done; }
 RC
 echo "alliance-up in $rc"
 
