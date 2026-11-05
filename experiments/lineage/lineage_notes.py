@@ -80,11 +80,17 @@ NODES = [
          desc='qUCCSD, UpCCGSD, UpCCD (JW, one Trotter step) at N = 10, 26, 50 against measured dLUCJ half circuits.'),
     dict(id='ts11', t='item', k='Table S11', label='Cutting vs teleportation break-even', grp='Supplementary', tex='tab:teleport · SI.tex', path='SI.tex',
          desc='Cuts, κ², break-even link success p* = κ^(−2/n) and ebits for H₃₄, H₅₀ and the acenes.'),
-    dict(id='sfig', t='item', k='SI figure', label='Diatomic energies by SQD solver', grp='Supplementary', tex='not in the 21 Sep SI.tex', path='images/final/si_diatomic_solvers.pdf',
-         desc='E_SQD − E_FCI for the PySCF, Dice and Fulqrum solvers, LUCJ and dLUCJ, split by multiplicity.',
-         flags=[('inferred', 'Generated on 25 Sep 2026 (commit d6630ac). It is not in the local SI copy from 21 Sep; check Overleaf for its label.')]),
-
-    # ---------------------------------------------------------------- output files
+    dict(id='sfig', t='item', k='SI figure', label='Diatomic energies by SQD solver', grp='Supplementary', tex='fig:diatomic_solvers · SI.tex', path='images/gmj/si_diatomic_solvers.png',
+         desc='E_SQD - E_FCI for PySCF, Dice and Fulqrum on identical counts, singlet/doublet/triplet (a-c); LUCJ blue, dLUCJ orange.',
+         flags=[('hand', 'Uploaded to Overleaf images/gmj/ by hand after rerunning PlotsDiatomics.ipynb (last cell; moved there from manuscript_figures.py si_solvers()).')]),
+    dict(id='sfig_par', t='item', k='SI figure', label='dLUCJ vs LUCJ, diatomics', grp='Supplementary', tex='fig:diatomics_parity_si · SI.tex', path='images/gmj/dLUCJ_vs_LUCJ_diatomics.png',
+         desc='dLUCJ vs LUCJ energies for the diatomics.', flags=[('hand', 'Uploaded to Overleaf images/gmj/ by hand after rerunning PlotsDiatomics.ipynb.')]),
+    dict(id='sfig_ohd', t='item', k='SI figure', label='Sampling overhead by basis and depth', grp='Supplementary', tex='fig:overhead_dist (a, b) · SI.tex',
+         path='images/gmj/SamplingOverhead_by_basis_per_dataset.png, images/gmj/SamplingOverhead_by_depth_per_dataset.png',
+         desc='QPD sampling overhead per dataset, by basis (a) and by circuit depth (b).', flags=[('hand', 'Uploaded to Overleaf images/gmj/ by hand after rerunning PlotsSamplingOverhead.ipynb. The strip-plot jitter is random, so reruns move the dots slightly.')]),
+    dict(id='sfig_ohs', t='item', k='SI figure', label='Sampling overhead vs system and circuit size', grp='Supplementary', tex='fig:overhead_size (a, b) · SI.tex',
+         path='images/gmj/SamplingOverhead_Hchains_Polyacenes.png, images/gmj/SamplingOverhead_vs_circuit_size.png',
+         desc='Sampling overhead for the H chains and polyacenes (a) and against circuit size (b).', flags=[('hand', 'Uploaded to Overleaf images/gmj/ by hand after rerunning PlotsSamplingOverhead.ipynb.')]),
     dict(id='o_fig1', t='out', label='fig1_overview.pdf', path=E + 'manuscript_figures/fig1_overview.pdf', match=r'fig1_overview\.(pdf|png)$', flags=[('unused', 'Older version of this figure; the manuscript now uses the GMJ_Figures PNG (or, for Fig. 1, a hand drawing).')]),
     dict(id='d_bestH2', t='data', label='best_Hchains_v2_<SHOTS>.xlsx', path=E + 'best_Hchains_v2_{80000,1000000}.xlsx', match=r'best_Hchains_v2_[^/]*\.xlsx$',
          desc='Best v2 (batch-fixed) SQD energy per chain, basis and method; written by compile_energies.py, read by PlotsHchains.ipynb.'),
@@ -98,6 +104,10 @@ NODES = [
          path=E + 'qubitcount.csv, done.csv, molecules/diatomics/diatomic_scf_guess.xlsx, classical_data/diatomic_FCI_STO-3G_Energies.xlsx',
          desc='Small tables the plot notebooks read (qubit counts, finished-run list, multiplicities, STO-3G FCI). diatomic_scf_guess.xlsx sets the multiplicity columns of Fig. 2.',
          flags=[('hand', 'Which of these reach the Fig. 2/3 panels (beyond diatomic_scf_guess.xlsx) has not been checked cell by cell.')]),
+    dict(id='o_gmj_sfig', t='out', label='si_diatomic_solvers.png', path=E + 'GMJ_Figures/si_diatomic_solvers.png', match=r'GMJ_Figures/si_diatomic_solvers\.png$'),
+    dict(id='o_gmj_dpar', t='out', label='dLUCJ_vs_LUCJ_diatomics.png', path=E + 'GMJ_Figures/dLUCJ_vs_LUCJ_diatomics.png', match=r'dLUCJ_vs_LUCJ_diatomics\.png$'),
+    dict(id='o_gmj_ohd', t='out', label='SamplingOverhead_by_{basis,depth}_per_dataset.png', path=E + 'GMJ_Figures/SamplingOverhead_by_{basis,depth}_per_dataset.png', match=r'SamplingOverhead_by_(basis|depth)_per_dataset\.png$'),
+    dict(id='o_gmj_ohs', t='out', label='SamplingOverhead_{Hchains_Polyacenes,vs_circuit_size}.png', path=E + 'GMJ_Figures/SamplingOverhead_{Hchains_Polyacenes,vs_circuit_size}.png', match=r'SamplingOverhead_(Hchains_Polyacenes|vs_circuit_size)\.png$'),
     dict(id='o_gmj_dia', t='out', label='dlucjlucjVSclassical_diatomics.png', path=E + 'GMJ_Figures/dlucjlucjVSclassical_diatomics.png', match=r'dlucjlucjVSclassical_diatomics\.png$'),
     dict(id='o_gmj_h2n', t='out', label='dLUCJ_vs_LUCJ_H2n.png', path=E + 'GMJ_Figures/dLUCJ_vs_LUCJ_H2n.png', match=r'dLUCJ_vs_LUCJ_H2n\.png$'),
     dict(id='o_gmj_hsh', t='out', label='shotScaledLogDevHChains.png', path=E + 'GMJ_Figures/shotScaledLogDevHChains.png', match=r'shotScaledLogDevHChains\.png$'),
@@ -106,7 +116,7 @@ NODES = [
     dict(id='o_fig4', t='out', label='fig4_counts.pdf', path=E + 'manuscript_figures/fig4_counts.pdf', match=r'fig4_counts\.(pdf|png)$'),
     dict(id='o_fig5', t='out', label='fig5_noise_wall.pdf', path=E + 'manuscript_figures/fig5_noise_wall.pdf', match=r'fig5_noise_wall\.(pdf|png)$'),
     dict(id='o_ed2', t='out', label='ed2_solver_ceiling.pdf', path=E + 'manuscript_figures/ed2_solver_ceiling.pdf', match=r'ed2_solver_ceiling\.(pdf|png)$'),
-    dict(id='o_sfig', t='out', label='si_diatomic_solvers.pdf', path=E + 'manuscript_figures/si_diatomic_solvers.pdf', match=r'si_diatomic_solvers\.(pdf|png)$'),
+    dict(id='o_sfig', t='out', label='si_diatomic_solvers.pdf', path=E + 'manuscript_figures/si_diatomic_solvers.pdf', match=r'si_diatomic_solvers\.pdf$', flags=[('unused', 'Replaced by the PlotsDiatomics.ipynb PNG.')]),
     dict(id='o_numbers', t='out', label='numbers.tex', path=E + 'manuscript_tables/numbers.tex', match=EXP + r'numbers\.tex$',
          desc=r'\newcommand macros for numbers quoted in the text.'),
     dict(id='o_macros', t='out', label='macros.tex', path=E + 'manuscript_tables/macros.tex', match=EXP + r'macros\.tex$',
@@ -323,8 +333,8 @@ NODES = [
          desc='UHF energies of the diatomics, merged into diatomics/energies.xlsx.', flags=[('hand', 'Fig. 2 reference rows HF (UHF), CASCI (UCASCI) and HCI (SCI).')]),
     dict(id='x_gmjcsv', t='data', legacy=1, label='GMJ_*.csv', path=E + 'GMJ_{hchains,undecacene,dodecacene}.csv', match=r'GMJ_\w+\.csv$',
          desc='Older result tables used to choose which runs to post-process again.', flags=[('unused', 'Not read by any manuscript script.')]),
-    dict(id='x_so', t='data', legacy=1, label='sampling_overheads.xlsx', path=E + 'sampling_overheads.xlsx', match=r'sampling_overheads\.xlsx$',
-         desc='κ² of every dLUCJ run.', flags=[('unused', 'Not read by any manuscript script.')]),
+    dict(id='x_so', t='data', label='sampling_overheads.xlsx', path=E + 'sampling_overheads.xlsx', match=r'sampling_overheads\.xlsx$',
+         desc='κ² and circuit metadata of the dLUCJ runs the manuscript uses (aachen diatomics, pittsburgh 8×10⁴ chains/acenes); written by PlotsSamplingOverhead.ipynb.'),
     dict(id='x_cc', t='data', legacy=1, label='config_counts.csv', path=E + 'manuscript_data/config_counts.csv, config_counts_pairs.csv', match=r'config_counts(_pairs)?\.csv$',
          desc='Configuration counts per counts file (JCTC-style ConfigsVsActiveSpaces plots).',
          flags=[('unused', 'Written to manuscript_data/ but not used by a manuscript figure or table.')]),
@@ -341,7 +351,7 @@ NODES = [
     dict(id='nb_ph', t='nb', label='PlotsHchains.ipynb', src=E + 'PlotsHchains.ipynb'),
     dict(id='nb_pa', t='nb', legacy=1, label='PlotsPolyacenes.ipynb', src=E + 'PlotsPolyacenes.ipynb'),
     dict(id='nb_pd', t='nb', label='PlotsDiatomics.ipynb', src=E + 'PlotsDiatomics.ipynb'),
-    dict(id='nb_pso', t='nb', legacy=1, label='PlotsSamplingOverhead.ipynb', src=E + 'PlotsSamplingOverhead.ipynb'),
+    dict(id='nb_pso', t='nb', label='PlotsSamplingOverhead.ipynb', src=E + 'PlotsSamplingOverhead.ipynb'),
     dict(id='nb_fnr', t='nb', legacy=1, label='FindNewRuns.ipynb', src=E + 'FindNewRuns.ipynb'),
     dict(id='nb_cbs', t='nb', legacy=1, label='compare_batch_size.ipynb', src=E + 'compare_batch_size.ipynb'),
     dict(id='nb_meta', t='nb', legacy=1, label='metadeta.ipynb', src=E + 'metadeta.ipynb'),
@@ -351,7 +361,7 @@ NODES = [
 
 EDGES = """
 g_fig1 o_fig1; g_fig2 o_fig2; g_fig3 o_fig3; nb_pd o_gmj_dia; o_gmj_dia fig2; x_updia nb_pd; x_uhf nb_pd; x_dref nb_pd; d_dia nb_pd; d_helpers nb_pd; p_dia nb_pd; r_v2logs nb_pd; g_ce d_bestH2; g_ce d_bestA2; g_ce d_updia2; g_ce d_rc2; d_bestH2 nb_ph; d_rc2 nb_ph; d_ref_h nb_ph; d_helpers nb_ph; nb_ph o_gmj_h2n; nb_ph o_gmj_hsh; o_gmj_h2n fig3; o_gmj_hsh fig3; g_fig4 o_fig4; o_fig4 fig4; g_fig5 o_fig5; o_fig5 fig5
-g_ed2 o_ed2; o_ed2 ed2; g_sfig o_sfig; o_sfig sfig
+g_ed2 o_ed2; o_ed2 ed2; g_sfig o_sfig; nb_pd o_gmj_sfig; o_gmj_sfig sfig; d_dsol nb_pd; nb_pd o_gmj_dpar; o_gmj_dpar sfig_par; nb_pso o_gmj_ohd; o_gmj_ohd sfig_ohd; nb_pso o_gmj_ohs; o_gmj_ohs sfig_ohs; r_da_meta nb_pso; r_c_meta_p nb_pso; nb_pso x_so
 l_style g_fig1; l_style g_fig2; l_style g_fig3; l_style g_fig4; l_style g_fig5; l_style g_ed2; l_style g_sfig
 m_circ g_fig1
 d_dia g_fig2; d_dia g_ed2; d_chains g_fig3; d_dsol g_sfig
@@ -419,6 +429,7 @@ EDGE_NOTES = {
 
 # Edges the scan cannot confirm from file names in the code; they are not reported as missing.
 INDIRECT = """
+r_da_meta nb_pso; r_c_meta_p nb_pso
 m_circ m_eps; d_ans g_fig5; m_circ g_rst_of; m_circ g_rst_tel; m_circ g_rst_mac; m_eps g_rst_mac; d_ans g_rst_mac; m_circ g_rst_rt; m_eps g_rst_rt
 d_ans g_rst_of; d_cdiag g_rst_diag
 r_v2logs g_v2ls
