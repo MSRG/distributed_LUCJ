@@ -141,7 +141,7 @@ def fig4():
         s = dg[(dg.method == meth) & (dg.shots == 80_000)].set_index('name').reindex(names)
         a.plot(x, 100 * s.singles_found / s.n_singles, color=col, marker=mk, mew=0.8, ms=3.3, label=lab)
     a.set_xticks(x); a.set_xticklabels([str(NORB[n]) for n in names]); a.set_xlabel('Orbitals (H chain, STO-3G)')
-    a.set_ylabel('HF single excitations found (%)'); a.set_ylim(-2, 60)
+    a.set_ylabel('Single excitations sampled (%)'); a.set_ylim(-2, 60)
     a.legend(loc='upper right', fontsize=5.5)
     U.panel(a, 'a', dx=-0.22)
 

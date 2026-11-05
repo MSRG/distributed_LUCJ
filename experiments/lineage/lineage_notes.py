@@ -35,7 +35,7 @@ NODES = [
          desc='a: dLUCJ vs LUCJ energies for the hydrogen chains. b: shot-scaled log deviation for the chains.',
          flags=[('hand', 'Uploaded to Overleaf images/gmj/ by hand after rerunning PlotsHchains.ipynb.')]),
     dict(id='fig4', t='item', k='Fig. 4 (dropped)', label='What the raw samples contain', grp='Main text', tex='fig:counts · MANUSCRIPT.tex', path='images/final/fig4_counts.pdf',
-         desc='STO-3G chains H₂₆–H₅₀. a: HF single excitations found. b: mean excitation level relative to random. '
+         desc='STO-3G chains H₂₆–H₅₀. a: single excitations of the HF determinant found. b: mean excitation level relative to random. '
               'c: excitation-level histogram of dLUCJ strings for H₂₆ and H₄₂ against the uniform-random distribution.',
          flags=[('unused', 'Commented out in MANUSCRIPT.tex (checked 2026-11-05); not in the current manuscript.')]),
     dict(id='tab1', t='item', k='Table 1', label='Scaling of quantum resources', grp='Main text', tex='tab:scaling · MANUSCRIPT.tex', path='MANUSCRIPT.tex (hand-written table)',
@@ -68,7 +68,7 @@ NODES = [
     dict(id='ts7', t='item', k='Table S7', label='Energies of the chains and polyacenes', grp='Supplementary', tex='tab:chain_energies · SI.tex', path='SI.tex',
          desc='E_HF, E_ref (source) and recovered fraction for LUCJ and dLUCJ, both 8×10⁴ shots.'),
     dict(id='ts8', t='item', k='Table S8', label='Diagnostics of the raw counts', grp='Supplementary', tex='tab:diag · SI.tex', path='SI.tex',
-         desc='Valid-shot fraction, random baseline, mean excitation level and HF singles/doubles found, STO-3G, 8×10⁴ shots.'),
+         desc='Valid-shot fraction, random baseline, mean excitation level and single and same-spin double excitations of the HF determinant found, STO-3G, 8×10⁴ shots.'),
     dict(id='ts10', t='item', k='Table S9', label='Gate counts of alternative ansätze', grp='Supplementary', tex='tab:ansatz · SI.tex', path='SI.tex',
          desc='qUCCSD, UpCCGSD, UpCCD (JW, one Trotter step) at N = 10, 26, 50 against measured dLUCJ half circuits.'),
     dict(id='ts11', t='item', k='Table S10', label='Cutting vs teleportation break-even', grp='Supplementary', tex='tab:teleport · SI.tex', path='SI.tex',
@@ -178,7 +178,7 @@ NODES = [
     dict(id='g_ds', t='script', label='diatomic_solvers.py', src=E + 'diatomic_solvers.py', run='python diatomic_solvers.py'),
     dict(id='g_cd', t='script', label='counts_diagnostics.py', src=E + 'counts_diagnostics.py', run='python counts_diagnostics.py',
          desc='collect() analyses every 8×10⁴-shot counts file (dLUCJ pittsburgh and aachen, LUCJ quebec): valid-shot fraction, excitation levels, '
-              'HF singles/doubles found. Also imported as a module for BACKEND and analyze().'),
+              'single and same-spin double excitations of the HF determinant found. Also imported as a module for BACKEND and analyze().'),
     dict(id='g_ce', t='script', label='compile_energies.py', src=E + 'compile_energies.py', run='python compile_energies.py --write',
          desc='Builds the classical reference sheets from the per-molecule Energy.csv and dmrg_Energy.csv files, and the legacy best_*.xlsx / '
               'updated_*_postprocessed_diatomics.xlsx sheets from the SQD energy files. Dry run without --write.'),

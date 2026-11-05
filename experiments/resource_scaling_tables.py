@@ -75,7 +75,7 @@ dd = diag[(diag.basis == 'STO-3G') & (diag.shots == 80000)].copy()
 dd = pd.concat([dd[dd.backend == dd.method.map(cd.BACKEND)], diag[(diag.basis == 'STO-3G') & (diag.shots == 1_000_000)]])
 order = ['H26', 'H34', 'H42', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene']
 lines = [r'\begin{tabular}{lllrrrrrr}', r'\toprule',
-         r'System & Shots & Method & Valid (\%) & Random (\%) & $\langle \ell\rangle$ & $\langle \ell\rangle_{\mathrm{rand}}$ & HF singles & HF same-spin doubles \\',
+         r'System & Shots & Method & Valid (\%) & Random (\%) & $\langle \ell\rangle$ & $\langle \ell\rangle_{\mathrm{rand}}$ & Single excitations & Same-spin double excitations \\',
          r'\midrule']
 for shots in (80000, 1_000_000):
     if shots != 80000:

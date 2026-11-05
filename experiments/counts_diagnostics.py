@@ -59,7 +59,7 @@ def analyze(f):
     e_all = np.concatenate([ex[0][valid], ex[1][valid]])
     out['mean_excitation'] = float(e_all.mean()) if len(e_all) else np.nan
     out['mean_excitation_random'] = k * (n - k) / n
-    # unique valid half-strings (alpha and beta pooled) and how many HF singles / doubles they contain
+    # unique valid half-strings (alpha and beta pooled) and how many single / double excitations of the HF determinant they contain
     S = np.unique(np.concatenate([np.packbits(h[valid], axis=1) for h in H]), axis=0)
     U = np.unpackbits(S, axis=1)[:, :n].astype(bool)
     exu = k - (U[:, :k] if lo else U[:, n - k:]).sum(1)
