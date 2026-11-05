@@ -10,7 +10,8 @@ Everything is computed from data in this repository:
   * gate and cut counts of UCCSD / UpCCGSD / SPA+GS / UpCCD from Tequila circuits (ansatz_gate_counts_tequila.py).
 
 No noise model: the exp(-eps g) error-free-shot model, its eps bracket, the runtime table (tab_runtime.tex) and the
-P_clean column of tab_ansatz.tex were removed from the manuscript on 2026-11-05; only measured quantities remain.
+P_clean column of tab_ansatz.tex were removed from the manuscript on 2026-11-05, as was the cutting-vs-teleportation
+break-even (tab_teleport.tex); only measured quantities remain.
 """
 import glob
 import json
@@ -126,16 +127,6 @@ for N in (26, 50):
     lines.append(f"dLUCJ (measured, per spin sector) & {N} & -- & ${fmt(g.g_half)}$ & {int(g.cuts)} \\\\")
 lines += [r'\bottomrule', r'\end{tabular}']
 open(f'{OUT}/tab_ansatz.tex', 'w').write('\n'.join(lines) + '\n')
-
-# ---------------------------------------------------------------------------------------------- cutting vs teleportation
-lines = [r'\begin{tabular}{lrrrr}', r'\toprule', r'System & Cuts $n_{\mathrm{cut}}$ & $\kappa^{2}$ & Break-even $p_{\mathrm{tel}}^{\ast}=\kappa^{-2/n_{\mathrm{cut}}}$ & Ebits \\', r'\midrule']
-for name in ('H34', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene'):
-    r = circ.loc[name]
-    sysname = {'H34': 'H$_{34}$', 'H50': 'H$_{50}$'}.get(name, name)
-    lines.append(f"{sysname} (dLUCJ, $L=1$) & {int(r.cuts)} & {r.kappa2:.2f} & {100 * r.kappa2 ** (-1 / r.cuts):.1f}\\% & {int(r.cuts)} \\\\")
-lines.append(r'UCCSD, UpCCGSD, SPA+GS, UpCCD (any $n_{\mathrm{cut}}$) & $n_{\mathrm{cut}}$ & $9^{n_{\mathrm{cut}}}$ & $11.1\%$ & $\geq n_{\mathrm{cut}}$ \\')
-lines += [r'\bottomrule', r'\end{tabular}']
-open(f'{OUT}/tab_teleport.tex', 'w').write('\n'.join(lines) + '\n')
 
 # ---------------------------------------------------------------------------------------------- macros + report
 h50 = circ.loc['H50']

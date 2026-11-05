@@ -40,9 +40,8 @@ NODES = [
          flags=[('unused', 'Commented out in MANUSCRIPT.tex (checked 2026-11-05); not in the current manuscript.')]),
     dict(id='tab1', t='item', k='Table 1', label='Scaling of quantum resources', grp='Main text', tex='tab:scaling · MANUSCRIPT.tex', path='MANUSCRIPT.tex (hand-written table)',
          desc=r'Written by hand. Its data entries are the \num… macros from macros.tex (g_α coefficient, qUCCSD/UpCCGSD/UpCCD gate counts, g_α and κ² for H₅₀, '
-              'H₃₄ QPU time), plus two values typed in directly. The literature rows (phase estimation, VQE) cite references.',
-         flags=[('hand', '"g = 9,548" (LUCJ row) is typed in. It equals two_qubit_count in 80000_H50_STO-3G_L1_real_ibm_quebec_LUCJ_meta.json (checked 25 Sep 2026).'),
-                ('hand', '"≈99.3%" break-even is copied from the H₅₀ row of tab_teleport.tex.')]),
+              'H₃₄ QPU time), plus one value typed in directly. The literature rows (phase estimation, VQE) cite references.',
+         flags=[('hand', '"g = 9,548" (LUCJ row) is typed in. It equals two_qubit_count in 80000_H50_STO-3G_L1_real_ibm_quebec_LUCJ_meta.json (checked 25 Sep 2026).')]),
     dict(id='text', t='item', k='In-text numbers', label='Macros quoted in the text', grp='Main text', tex='MANUSCRIPT.tex preamble', path='MANUSCRIPT.tex (preamble)',
          desc=r'numbers.tex (\ndia…, \Hzsix…, \Hthreefour…, \nsing…, \nvalid…) and macros.tex (\numgcoef, \numqpurate, …) are pasted into '
               'the preamble and used throughout Results and Discussion.',
@@ -71,8 +70,6 @@ NODES = [
          desc='Valid-shot fraction, random baseline, mean excitation level and single and same-spin double excitations of the HF determinant found, STO-3G, 8×10⁴ shots.'),
     dict(id='ts10', t='item', k='Table S9', label='Gate counts of alternative ansätze', grp='Supplementary', tex='tab:ansatz · SI.tex', path='SI.tex',
          desc='qUCCSD, UpCCGSD, UpCCD (JW, one Trotter step) at N = 10, 26, 50 against measured dLUCJ half circuits.'),
-    dict(id='ts11', t='item', k='Table S10', label='Cutting vs teleportation break-even', grp='Supplementary', tex='tab:teleport · SI.tex', path='SI.tex',
-         desc='Cuts, κ², break-even link success p* = κ^(−2/n) and ebits for H₃₄, H₅₀ and the acenes.'),
     dict(id='sfig', t='item', k='SI figure', label='Diatomic energies by SQD solver', grp='Supplementary', tex='fig:diatomic_solvers · SI.tex', path='images/gmj/si_diatomic_solvers.png',
          desc='E_SQD - E_FCI for PySCF, Dice and Fulqrum on identical counts, singlet/doublet/triplet (a-c); LUCJ blue, dLUCJ orange.',
          flags=[('hand', 'Uploaded to Overleaf images/gmj/ by hand after rerunning PlotsDiatomics.ipynb (last cell; moved there from manuscript_figures.py si_solvers()).')]),
@@ -127,11 +124,10 @@ NODES = [
          desc='Body rows of the diatomic-control table (singlet, doublet, triplet, all).'),
     dict(id='o_tdiag', t='out', label='tab_diag.tex', path=E + 'manuscript_tables/tab_diag.tex', match=r'tab_diag\.tex$'),
     dict(id='o_tans', t='out', label='tab_ansatz.tex', path=E + 'manuscript_tables/tab_ansatz.tex', match=r'tab_ansatz\.tex$'),
-    dict(id='o_ttel', t='out', label='tab_teleport.tex', path=E + 'manuscript_tables/tab_teleport.tex', match=r'tab_teleport\.tex$'),
 
     # ---------------------------------------------------------------- code that makes the manuscript files
     dict(id='g_fig1', t='script', label='manuscript_figures.py · fig1()', src=E + 'manuscript_figures.py', fn=['fig1', '_box', '_arrow'], run='python manuscript_figures.py fig1',
-         flags=[('side', 'Imports resource_scaling_tables, which runs that whole module and rewrites tab_diag, tab_ansatz, tab_teleport '
+         flags=[('side', 'Imports resource_scaling_tables, which runs that whole module and rewrites tab_diag, tab_ansatz '
                          'and macros.tex as a side effect.')]),
     dict(id='g_fig2', t='script', label='manuscript_figures.py · fig2()', src=E + 'manuscript_figures.py', fn='fig2', run='python manuscript_figures.py fig2'),
     dict(id='g_fig3', t='script', label='manuscript_figures.py · fig3()', src=E + 'manuscript_figures.py', fn='fig3', run='python manuscript_figures.py fig3'),
@@ -152,7 +148,6 @@ NODES = [
     dict(id='g_rst_of', t='script', label='resource_scaling_tables.py · ansatz counts and table', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ ansatz gate counts',
          run='python resource_scaling_tables.py',
          desc='Reads the Tequila ansatz counts, extrapolates UCCSD beyond N = 18 and writes the ansatz table (tab_ansatz.tex).'),
-    dict(id='g_rst_tel', t='script', label='resource_scaling_tables.py · teleport table', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ cutting vs teleportation', run='python resource_scaling_tables.py'),
     dict(id='g_rst_mac', t='script', label='resource_scaling_tables.py · macros', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ macros', run='python resource_scaling_tables.py'),
     dict(id='g_mn', t='script', label='manuscript_numbers.py', src=E + 'manuscript_numbers.py', run='python manuscript_numbers.py'),
     dict(id='g_omc', t='script', label='orbital_merge_counts.py', src=E + 'orbital_merge_counts.py', run='python orbital_merge_counts.py',
@@ -355,7 +350,7 @@ l_style g_fig1; l_style g_fig2; l_style g_fig3; l_style g_fig4; l_style g_ed2; l
 m_circ g_fig1
 d_dia g_fig2; d_dia g_ed2; d_chains g_fig3; d_dsol g_sfig
 d_cdiag g_fig4; g_cd g_fig4; r_c_counts_p8 g_fig4
-g_mn o_numbers; o_numbers text; o_macros text; o_macros tab1; o_ttel tab1; r_c_meta_q tab1
+g_mn o_numbers; o_numbers text; o_macros text; o_macros tab1; r_c_meta_q tab1
 d_dia g_mn; d_chains_v2 g_mn; d_v2stats g_mn; d_cdiag g_mn; g_cd g_mn; d_dsol g_mn; r_da_fcid g_mn
 r_v2logs g_v2ls; r_c_energy_v2 g_v2ls; g_v2ls d_v2stats
 r_c_meta_p g_omc; g_omc d_omc; d_omc text
@@ -366,7 +361,6 @@ d_dia g_ct_ctl; g_ct_ctl o_tctl; o_tctl ts6
 r_c_meta_p m_circ; r_c_meta_q m_circ; g_cd m_circ
 d_cdiag g_rst_diag; g_cd g_rst_diag; g_rst_diag o_tdiag; o_tdiag ts8
 d_ans g_rst_of; m_circ g_rst_of; g_rst_of o_tans; o_tans ts10
-m_circ g_rst_tel; g_rst_tel o_ttel; o_ttel ts11
 m_circ g_rst_mac; d_ans g_rst_mac; c_rate g_rst_mac; g_rst_mac o_macros
 g_cbl c_rate; r_c_meta_p g_cbl
 p_dia nb_latex; p_h2n nb_latex; p_acene nb_latex; nb_latex ts1; nb_latex ts2; nb_latex ts3; x_cmeta nb_latex
@@ -404,7 +398,6 @@ nb_run x_qd; x_qd nb_plf; x_uhf g_ce; x_gmjcsv g_pdice
 
 # Shown next to the edge in the detail panel.
 EDGE_NOTES = {
-    'o_ttel tab1': 'the ≈99.3% break-even, copied by hand',
     'r_c_meta_q tab1': 'g = 9,548 (H₅₀ LUCJ), typed in by hand',
     'g_cd g_fig4': 'import: BACKEND', 'g_cd g_mn': 'import: BACKEND', 'g_cd g_rst_diag': 'import: BACKEND', 'g_cd m_circ': 'import: BACKEND',
     'r_d_energy g_dc': '_pyscf files only', 'r_c_counts_p8 g_fig4': 'H₂₆ and H₄₂ STO-3G (panel c)',
@@ -416,7 +409,7 @@ EDGE_NOTES = {
 # Edges the scan cannot confirm from file names in the code; they are not reported as missing.
 INDIRECT = """
 r_da_meta nb_pso; r_c_meta_p nb_pso
-m_circ g_rst_of; m_circ g_rst_tel; m_circ g_rst_mac; d_ans g_rst_mac
+m_circ g_rst_of; m_circ g_rst_mac; d_ans g_rst_mac
 d_ans g_rst_of; d_cdiag g_rst_diag
 r_v2logs g_v2ls
 nb_hwd r_da_meta; nb_run r_dq_meta; nb_run r_c_meta_q; nb_hwc r_c_meta_p; nb_hwc r_c_meta_q; nb_hwa r_c_meta_p
