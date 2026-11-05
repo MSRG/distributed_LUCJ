@@ -38,6 +38,26 @@ put('ndiaMissLo', f'{gap[op][gap[op] > 1e-3].min():.0f}')
 put('ndiaMissHi', f'{gap[op][gap[op] > 1e-3].max():.0f}')
 put('ndiaMolecules', '35')
 
+# B2/STO-3G spin-state example (open-shell discussion): the Dice solver leaves the triplet sector for a lower quintet.
+# Triplet = exact target-spin energy (diatomic_exact_check.csv); quintet = Dice SQD energy (diatomic_solvers.csv,
+# identical for all four LUCJ/dLUCJ, L=1/3 runs); <S^2> = full CI on the run's FCIDUMP in the (4a,2b) sector.
+ex = pd.read_csv('manuscript_data/diatomic_exact_check.csv')
+bb_trip = ex[(ex.molecule == 'BB') & (ex.basis == 'STO-3G')].E_exact.iloc[0]
+sv = pd.read_csv('manuscript_data/diatomic_solvers.csv')
+bb_dice = sv[(sv.molecule == 'BB') & (sv.basis == 'STO-3G') & (sv.solver == 'dice')].E
+assert len(bb_dice) == 4 and np.ptp(bb_dice) < 1e-8, bb_dice
+from pyscf import fci, tools
+fd = tools.fcidump.read('BB/STO-3G/L1/10000_BB_STO-3G_L1_real_ibm_aachen_dLUCJ_FCIDUMP', verbose=0)
+nab = ((fd['NELEC'] + fd['MS2']) // 2, (fd['NELEC'] - fd['MS2']) // 2)
+fs = fci.direct_spin1.FCI()
+fs.nroots = 4  # a single-root Davidson from the default guess lands on the -48.4833 triplet, not the ground state
+es, cs = fs.kernel(fd['H1'], fd['H2'], fd['NORB'], nab, ecore=fd['ECORE'])
+e0, c0 = es[0], cs[0]
+assert abs(e0 - bb_dice.iloc[0]) < 1e-6, (e0, bb_dice.iloc[0])  # Dice energy is the FCI ground state of this M_S sector
+put('BBtripletE', f'{bb_trip:.4f}')
+put('BBquintetE', f'{bb_dice.iloc[0]:.4f}')
+put('BBquintetSsq', f'{fci.spin_op.spin_square(c0, fd["NORB"], nab)[0]:.0f}')
+
 ch = pd.read_csv('manuscript_data/chains_v2.csv')
 best = ch.loc[ch.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
 PENDING = r'\dnote{pending}'

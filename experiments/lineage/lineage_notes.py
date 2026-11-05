@@ -338,7 +338,7 @@ d_dia g_fig2; d_dia g_ed2; d_chains g_fig3; d_dsol g_sfig
 d_cdiag g_fig4; g_cd g_fig4; r_c_counts_p8 g_fig4
 m_circ g_fig5; m_eps g_fig5; d_ans g_fig5; c_rate g_fig5; c_74 g_fig5
 g_mn o_numbers; o_numbers text; o_macros text; o_macros tab1; o_ttel tab1; r_c_meta_q tab1
-d_dia g_mn; d_chains_v2 g_mn; d_v2stats g_mn; d_cdiag g_mn; g_cd g_mn
+d_dia g_mn; d_chains_v2 g_mn; d_v2stats g_mn; d_cdiag g_mn; g_cd g_mn; d_dsol g_mn; r_da_fcid g_mn
 r_v2logs g_v2ls; r_c_energy_v2 g_v2ls; g_v2ls d_v2stats
 r_c_meta_p g_omc; g_omc d_omc; d_omc text
 r_da_meta g_ct_dia; r_dq_meta g_ct_dia; g_ct_dia o_tdc; o_tdc ts4
