@@ -100,7 +100,7 @@ def write_energies():
     ch = ch.merge(stats[key + ['E_mean', 'E_std']], on=key, how='left')
     best = ch.loc[ch.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
     head = (r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{CASCI}}$ & $E_{\mathrm{HCI}}$ & $E_{\mathrm{DMRG}}$ & Shots & LUCJ & dLUCJ \\',)
-    L = [r'{\tiny\setlength{\tabcolsep}{2pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llrrrrlll}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Classical energies in $E_{\mathrm{h}}$ (CASCI only where exact diagonalization of the active space is tractable); the asterisk marks $E_{\mathrm{ref}}$. Each LUCJ and dLUCJ entry is $E-E_{\mathrm{ref}}$ in m$E_{h}$ for the lowest batch energy over all batch counts $n_{\mathrm{b}}$ of the run set, followed in parentheses by the mean $\pm$ standard deviation over the $n_{\mathrm{b}}$ batches of that run. $E_{\mathrm{ref}}$ is the lowest of the CASCI, HCI and DMRG energies '
+    L = [r'{\tiny\setlength{\tabcolsep}{2pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llrrrrlll}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Classical energies in $E_{\mathrm{h}}$ (CASCI only where exact diagonalization of the active space is tractable); the asterisk marks $E_{\mathrm{ref}}$. Each LUCJ and dLUCJ entry is $E-E_{\mathrm{ref}}$ in m$E_{\mathrm{h}}$ for the lowest batch energy over all batch counts $n_{\mathrm{b}}$ of the run set, followed in parentheses by the mean $\pm$ standard deviation over the $n_{\mathrm{b}}$ batches of that run. $E_{\mathrm{ref}}$ is the lowest of the CASCI, HCI and DMRG energies '
          r'available; -- marks systems without a monolithic LUCJ circuit. With $8\times10^{4}$ shots, LUCJ ran on \texttt{ibm\_quebec} except for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene (\texttt{ibm\_pittsburgh}), and dLUCJ on \texttt{ibm\_pittsburgh}. With $10^{6}$ shots, LUCJ ran on \texttt{ibm\_pittsburgh}, and dLUCJ on \texttt{ibm\_aachen} for H$_{34}$, H$_{42}$, H$_{50}$ and icosacene and on \texttt{ibm\_pittsburgh} otherwise. Blank entries are still being post-processed.} \label{tab:chain_energies}\\',
          r'\toprule', *head, r'\midrule', r'\endfirsthead',
          r'\toprule', *head, r'\midrule', r'\endhead',
@@ -156,7 +156,7 @@ def write_diatomic_control(path='manuscript_data/diatomics.csv'):
 
 
 def write_random_chains(path='random_control_v2.xlsx'):
-    """SI Table tab:random_chains: hardware vs uniformly random bitstrings (same number of unique strings, identical SQD
+    """SI Table tab:random_chains: hardware vs random bitstrings with the correct electron numbers (as many as the run has shots, identical SQD
     settings and n_b) for the chains and polyacenes. Recovered fraction of the correlation energy, 100 (E_HF - E)/(E_HF - E_ref);
     per run set the hardware run with the lowest energy and its paired random run (same n_b)."""
     r = pd.read_excel(path, index_col=0)
