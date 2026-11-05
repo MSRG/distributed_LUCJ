@@ -155,8 +155,39 @@ def write_diatomic_control(path='manuscript_data/diatomics.csv'):
     return L
 
 
+def write_random_chains(path='random_control_v2.xlsx'):
+    """SI Table tab:random_chains: hardware vs uniformly random bitstrings (same number of unique strings, identical SQD
+    settings and n_b) for the chains and polyacenes. Recovered fraction of the correlation energy, 100 (E_HF - E)/(E_HF - E_ref);
+    per run set the hardware run with the lowest energy and its paired random run (same n_b)."""
+    r = pd.read_excel(path, index_col=0)
+    refs = pd.read_csv('manuscript_data/chains.csv').drop_duplicates(['name', 'basis']).set_index(['name', 'basis'])
+    names = ['H26', 'H34', 'H42', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene']
+    head = r'System & Basis & Shots & Method & $n_{\mathrm{b}}$ & Hardware (\%) & Random (\%) \\'
+    L = [r'\begin{tabular}{llllrrr}', r'\toprule', head, r'\midrule']
+    for name in names:
+        for basis in ('STO-3G', 'cc-pVDZ', 'cc-pVTZ'):
+            g = r[(r.Name == name) & (r['Basis Set'] == basis)]
+            if g.empty:
+                continue
+            e_hf, e_ref = refs.loc[(name, basis), ['E_HF', 'E_ref']]
+            frac = lambda e: (lambda f: 0.0 if abs(f) < 5e-3 else f)(100 * (e_hf - e) / (e_hf - e_ref))
+            for shots in sorted(g.Shots.unique()):
+                for method in ('LUCJ', 'dLUCJ'):
+                    x = g[(g.Shots == shots) & (g.Distributed == method)]
+                    if x.empty:
+                        continue
+                    x = x.sort_values('Energy_hardware').iloc[0]          # NaN hardware energies sort last
+                    hw = '' if pd.isna(x.Energy_hardware) else f'{frac(x.Energy_hardware):.1f}'
+                    sh = '$8\\times10^{4}$' if shots == 80000 else '$10^{6}$'
+                    L.append(f"{latex_name(name)} & {basis} & {sh} & {method} & {int(x.NumBatches)} & {hw} & {frac(x.Energy_random) :.2f} \\\\")
+    L += [r'\bottomrule', r'\end{tabular}']
+    open(f'{OUT}/tab_random_chains.tex', 'w').write('\n'.join(L) + '\n')
+    return len(L) - 6
+
+
 if __name__ == '__main__':
     print('diatomic rows:', write_diatomics(), '| chain rows:', write_chains())
     write_energies()
     write_diatomic_control()
+    write_random_chains()
     print('wrote', sorted(f for f in os.listdir(OUT) if f.startswith('tab_')))

@@ -60,6 +60,9 @@ NODES = [
          desc='LUCJ (ibm_quebec) qubits, depth, 2Q depth and gates; dLUCJ (ibm_aachen) g_α, κ², QPD subexperiments and shots per subexperiment.'),
     dict(id='ts5', t='item', k='Table S5', label='Circuit metadata, chains and polyacenes', grp='Supplementary', tex='tab:chain_circuits · SI.tex', path='SI.tex',
          desc='LUCJ (8×10⁴ ibm_quebec run, else 8×10⁴ ibm_pittsburgh run) and dLUCJ (ibm_pittsburgh, 8×10⁴) circuit statistics.'),
+    dict(id='ts_rc', t='item', k='SI table', label='Hardware vs random bitstrings, chains and polyacenes', grp='Supplementary', tex='tab:random_chains · SI.tex', path='SI.tex',
+         desc='Recovered correlation-energy fraction from hardware and from paired uniformly random bitstrings (same n_b).',
+         flags=[('hand', 'Body pasted from tab_random_chains.tex into SI.tex.')]),
     dict(id='ts6', t='item', k='Table S6', label='Diatomic benchmark by spin multiplicity', grp='Supplementary', tex='tab:diatomic_control · SI.tex', path='SI.tex',
          desc='Cases, ceiling = FCI, and within 1.6 mEh / within 1 µEh / full subspace for LUCJ, dLUCJ and random strings, by singlet/doublet/triplet.',
          flags=[('hand', 'circuit_tables.py writes only the table rows (tab_diatomic_control_rows.tex); the caption and header in SI.tex are '
@@ -125,6 +128,7 @@ NODES = [
     dict(id='o_tdc', t='out', label='tab_diatomic_circuits.tex', path=E + 'manuscript_tables/tab_diatomic_circuits.tex', match=r'tab_diatomic_circuits\.tex$'),
     dict(id='o_tcc', t='out', label='tab_chain_circuits.tex', path=E + 'manuscript_tables/tab_chain_circuits.tex', match=r'tab_chain_circuits\.tex$'),
     dict(id='o_tce', t='out', label='tab_chain_energies.tex', path=E + 'manuscript_tables/tab_chain_energies.tex', match=r'tab_chain_energies\.tex$'),
+    dict(id='o_trc', t='out', label='tab_random_chains.tex', path=E + 'manuscript_tables/tab_random_chains.tex', match=r'tab_random_chains\.tex$'),
     dict(id='o_tctl', t='out', label='tab_diatomic_control_rows.tex', path=E + 'manuscript_tables/tab_diatomic_control_rows.tex', match=r'tab_diatomic_control_rows\.tex$',
          desc='Body rows of the diatomic-control table (singlet, doublet, triplet, all).'),
     dict(id='o_tdiag', t='out', label='tab_diag.tex', path=E + 'manuscript_tables/tab_diag.tex', match=r'tab_diag\.tex$'),
@@ -143,6 +147,7 @@ NODES = [
     dict(id='g_sfig', t='script', label='manuscript_figures.py · si_solvers()', src=E + 'manuscript_figures.py', fn='si_solvers', run='python manuscript_figures.py si_solvers'),
     dict(id='g_ct_dia', t='script', label='circuit_tables.py · write_diatomics()', src=E + 'circuit_tables.py', fn=['write_diatomics', 'diatomic_rows'], run='python circuit_tables.py'),
     dict(id='g_ct_ch', t='script', label='circuit_tables.py · write_chains()', src=E + 'circuit_tables.py', fn=['write_chains', 'chain_rows'], run='python circuit_tables.py'),
+    dict(id='g_ct_rc', t='script', label='circuit_tables.py · write_random_chains()', src=E + 'circuit_tables.py', fn='write_random_chains', run='python circuit_tables.py'),
     dict(id='g_ct_ctl', t='script', label='circuit_tables.py · write_diatomic_control()', src=E + 'circuit_tables.py', fn='write_diatomic_control',
          run='python circuit_tables.py'),
     dict(id='g_ct_en', t='script', label='circuit_tables.py · write_energies()', src=E + 'circuit_tables.py', fn='write_energies', run='python circuit_tables.py'),
@@ -362,7 +367,7 @@ r_c_meta_p g_omc; g_omc d_omc; d_omc text
 r_da_meta g_ct_dia; r_dq_meta g_ct_dia; g_ct_dia o_tdc; o_tdc ts4
 r_c_meta_p g_ct_ch; r_c_meta_q g_ct_ch; r_c_meta_pl g_ct_ch; g_ct_ch o_tcc; o_tcc ts5
 d_chains g_ct_en; d_chains_v2 g_ct_en; d_v2stats g_ct_en; g_ct_en o_tce; o_tce ts7
-d_dia g_ct_ctl; g_ct_ctl o_tctl; o_tctl ts6
+d_dia g_ct_ctl; g_ct_ctl o_tctl; o_tctl ts6; d_rc2 g_ct_rc; d_chains g_ct_rc; g_ct_rc o_trc; o_trc ts_rc
 r_c_meta_p m_circ; r_c_meta_q m_circ; g_cd m_circ
 d_cdiag g_rst_diag; g_cd g_rst_diag; g_rst_diag o_tdiag; o_tdiag ts8
 d_ans g_rst_of; m_circ g_rst_of; g_rst_of o_tans; o_tans ts10
