@@ -200,8 +200,7 @@ def write_qpu_calibration(path='manuscript_data/qpu_calibration.csv'):
          r'two-qubit (CZ) gate count and depth of the transpiled circuit; for dLUCJ, of one half-circuit, i.e.\ of each executed '
          r'subexperiment. Error rates and coherence times are the medians over the physical qubits (readout, $\epsilon_{\mathrm{1q}}$ '
          r'of $\sqrt{X}$, $T_1$, $T_2$) and the CZ couplers ($\epsilon_{\mathrm{2q}}$) used by the circuit, from the backend calibration '
-         r'in effect when the job ran (taken 6\,min to 3\,h before execution). The \texttt{ibm\_quebec} jobs are not accessible from '
-         r'our current IBM Quantum instances, so their calibration is not listed (--).} \label{tab:qpu_calibration}\\',
+         r'in effect when the job ran (taken 6\,min to 3\,h before execution).} \label{tab:qpu_calibration}\\',
          r'\toprule', head, unit, r'\midrule', r'\endfirsthead', r'\toprule', head, unit, r'\midrule', r'\endhead', r'\bottomrule', r'\endfoot']
     tex_be = lambda b: r'\texttt{' + b.replace('ibm_', '') + '}'
     n = 0
