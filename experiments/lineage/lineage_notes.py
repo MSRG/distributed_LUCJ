@@ -104,6 +104,13 @@ NODES = [
          path=E + 'qubitcount.csv, done.csv, molecules/diatomics/diatomic_scf_guess.xlsx, classical_data/diatomic_FCI_STO-3G_Energies.xlsx',
          desc='Small tables the plot notebooks read (qubit counts, finished-run list, multiplicities, STO-3G FCI). diatomic_scf_guess.xlsx sets the multiplicity columns of Fig. 2.',
          flags=[('hand', 'Which of these reach the Fig. 2/3 panels (beyond diatomic_scf_guess.xlsx) has not been checked cell by cell.')]),
+    dict(id='g_rcost', t='script', label='v2_run_cost.py', src=E + 'v2_run_cost.py', run='python v2_run_cost.py'),
+    dict(id='r_sacct', t='raw', label='Slurm accounting + v2 job logs', path=E + 'v2_jobs/sacct_<cluster>.txt, v2_jobs/logs/<cluster>/v2_*, v2_jobs/logs/trillium/packs/*.sh',
+         match=r'v2_jobs/(sacct_\w+\.txt|logs/trillium/packs)', desc='sacct dumps and job logs fetched from Nibi, Fir and Trillium on 2026-11-05.'),
+    dict(id='d_rcost', t='data', label='v2_run_cost.csv', path=E + 'manuscript_data/v2_run_cost.csv', match=r'v2_run_cost\.csv$',
+         desc='Core-hours, wall time and peak memory of each v2 SQD run.', flags=[('hand', 'Core counts differ between runs (4-96); H50 cc-pVTZ ran on 4 cores, so its core-hours are not comparable with the 48-96-core runs.')]),
+    dict(id='o_gmj_ecd', t='out', label='Ecorr_vs_depth_Hchains.png', path=E + 'GMJ_Figures/Ecorr_vs_depth_Hchains.png', match=r'Ecorr_vs_depth_Hchains\.png$',
+         flags=[('unused', 'Not in the manuscript yet.')]),
     dict(id='o_gmj_sfig', t='out', label='si_diatomic_solvers.png', path=E + 'GMJ_Figures/si_diatomic_solvers.png', match=r'GMJ_Figures/si_diatomic_solvers\.png$'),
     dict(id='o_gmj_dpar', t='out', label='dLUCJ_vs_LUCJ_diatomics.png', path=E + 'GMJ_Figures/dLUCJ_vs_LUCJ_diatomics.png', match=r'dLUCJ_vs_LUCJ_diatomics\.png$'),
     dict(id='o_gmj_ohd', t='out', label='SamplingOverhead_by_{basis,depth}_per_dataset.png', path=E + 'GMJ_Figures/SamplingOverhead_by_{basis,depth}_per_dataset.png', match=r'SamplingOverhead_by_(basis|depth)_per_dataset\.png$'),
@@ -361,7 +368,7 @@ NODES = [
 
 EDGES = """
 g_fig1 o_fig1; g_fig2 o_fig2; g_fig3 o_fig3; nb_pd o_gmj_dia; o_gmj_dia fig2; x_updia nb_pd; x_uhf nb_pd; x_dref nb_pd; d_dia nb_pd; d_helpers nb_pd; p_dia nb_pd; r_v2logs nb_pd; g_ce d_bestH2; g_ce d_bestA2; g_ce d_updia2; g_ce d_rc2; d_bestH2 nb_ph; d_rc2 nb_ph; d_ref_h nb_ph; d_helpers nb_ph; nb_ph o_gmj_h2n; nb_ph o_gmj_hsh; o_gmj_h2n fig3; o_gmj_hsh fig3; g_fig4 o_fig4; o_fig4 fig4; g_fig5 o_fig5; o_fig5 fig5
-g_ed2 o_ed2; o_ed2 ed2; g_sfig o_sfig; nb_pd o_gmj_sfig; o_gmj_sfig sfig; d_dsol nb_pd; nb_pd o_gmj_dpar; o_gmj_dpar sfig_par; nb_pso o_gmj_ohd; o_gmj_ohd sfig_ohd; nb_pso o_gmj_ohs; o_gmj_ohs sfig_ohs; r_da_meta nb_pso; r_c_meta_p nb_pso; nb_pso x_so
+g_ed2 o_ed2; o_ed2 ed2; g_sfig o_sfig; nb_pd o_gmj_sfig; o_gmj_sfig sfig; d_dsol nb_pd; nb_pd o_gmj_dpar; o_gmj_dpar sfig_par; nb_pso o_gmj_ohd; o_gmj_ohd sfig_ohd; nb_pso o_gmj_ohs; o_gmj_ohs sfig_ohs; r_sacct g_rcost; g_rcost d_rcost; d_rcost nb_ph; nb_ph o_gmj_ecd; r_da_meta nb_pso; r_c_meta_p nb_pso; nb_pso x_so
 l_style g_fig1; l_style g_fig2; l_style g_fig3; l_style g_fig4; l_style g_fig5; l_style g_ed2; l_style g_sfig
 m_circ g_fig1
 d_dia g_fig2; d_dia g_ed2; d_chains g_fig3; d_dsol g_sfig
