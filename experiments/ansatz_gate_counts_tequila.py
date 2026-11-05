@@ -6,8 +6,10 @@
 Circuits follow overheadcutting_tequila.ipynb of https://github.com/MSRG/Distributed_Electronic_Structure: Tequila
 builds UCCSD, UpCCGSD, UpCCD and SPA+GS for the STO-3G hydrogen chains with all orbitals active and the Jordan-Wigner
 mapping, compiles them to Qiskit, and we count the two-qubit gates (num_nonlocal_gates) and variational parameters.
-The cut counts found by qiskit-addon-cutting's automated cut finding for the same circuits are merged from that
-repository's combined_tequila.xlsx (UCCSD there stops at H18).
+The cut counts for the same circuits are merged from that repository's combined_tequila.xlsx (UCCSD there stops at
+H18). They are the number of two-qubit gates that cross the middle of the qubit register (qubits < N_q/2 vs >= N_q/2),
+i.e. a naive half/half cut that need not separate the spin sectors: the notebook calls find_cuts but overwrites its
+result with these crossing gates. Its 'Sampling' column uses a stale `bases` variable and is not used here (9^cuts is).
 """
 import os
 import sys

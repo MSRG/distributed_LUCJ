@@ -96,7 +96,8 @@ open(f'{OUT}/tab_diag.tex', 'w').write('\n'.join(lines) + '\n')
 # ---------------------------------------------------------------------------------------------- ansatz gate counts
 # Circuits built with Tequila and compiled to Qiskit exactly as in Jones & Jacobsen (QCE 2025,
 # github.com/MSRG/Distributed_Electronic_Structure), Jordan-Wigner mapping, STO-3G hydrogen chains; two-qubit gates
-# counted on the compiled circuit, cut counts from that repository's automated cut finding (ansatz_gate_counts_tequila.py).
+# counted on the compiled circuit, cut counts = number of two-qubit gates crossing the middle of the qubit register (naive half/half cut,
+# not a spin-sector cut; overheadcutting_tequila.ipynb discards its find_cuts result) (ansatz_gate_counts_tequila.py).
 # UCCSD is compiled up to N = 18 only; beyond that its count is extrapolated as params(N) x (a + b N), i.e. a Pauli
 # string length that grows linearly with N, fitted to N = 10 and 18. Tequila's UCCSD has no*nv + (no*nv)^2 parameters.
 ANSATZE = ('UCCSD', 'UpCCGSD', 'SPA+GS', 'UpCCD')
