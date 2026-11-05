@@ -30,9 +30,9 @@ NODES = [
          path='images/gmj/dlucjlucjVSclassical_diatomics.png',
          desc='Box plots of LUCJ/dLUCJ (L=1,3) deviation from HF, CASCI, HCI and DMRG (rows 1-4) and dLUCJ - LUCJ at equal L (row 5), by multiplicity and basis.',
          flags=[('hand', 'Uploaded to Overleaf images/gmj/ by hand after rerunning PlotsDiatomics.ipynb.')]),
-    dict(id='fig3', t='item', k='Fig. 3', label='Hydrogen chains: dLUCJ vs LUCJ and shot scaling', grp='Main text', tex='fig:chains_parity (a, b) · MANUSCRIPT.tex',
-         path='images/gmj/dLUCJ_vs_LUCJ_H2n.png, images/gmj/shotScaledLogDevHChains.png',
-         desc='a: dLUCJ vs LUCJ energies for the hydrogen chains. b: shot-scaled log deviation for the chains.',
+    dict(id='fig3', t='item', k='Fig. 3', label='Hydrogen chains vs classical references', grp='Main text', tex='fig:chains_parity · MANUSCRIPT.tex',
+         path='images/gmj/dlucjlucjVSclassical_Hchains.png',
+         desc='Bars: LUCJ and dLUCJ (L=1, 8×10⁴) deviation from HF, CASCI (H₂, H₁₀), HCI and DMRG per chain and basis; bottom row dLUCJ − LUCJ.',
          flags=[('hand', 'Uploaded to Overleaf images/gmj/ by hand after rerunning PlotsHchains.ipynb.')]),
     dict(id='fig4', t='item', k='Fig. 4 (dropped)', label='What the raw samples contain', grp='Main text', tex='fig:counts · MANUSCRIPT.tex', path='images/final/fig4_counts.pdf',
          desc='STO-3G chains H₂₆–H₅₀. a: single excitations of the HF determinant found. b: mean excitation level relative to random. '
@@ -75,6 +75,8 @@ NODES = [
          flags=[('hand', 'Uploaded to Overleaf images/gmj/ by hand after rerunning PlotsDiatomics.ipynb (last cell; moved there from manuscript_figures.py si_solvers()).')]),
     dict(id='sfig_par', t='item', k='SI figure', label='dLUCJ vs LUCJ, diatomics', grp='Supplementary', tex='fig:diatomics_parity_si · SI.tex', path='images/gmj/dLUCJ_vs_LUCJ_diatomics.png',
          desc='dLUCJ vs LUCJ energies for the diatomics.', flags=[('hand', 'Uploaded to Overleaf images/gmj/ by hand after rerunning PlotsDiatomics.ipynb.')]),
+    dict(id='sfig_chpar', t='item', k='SI figure', label='dLUCJ vs LUCJ, hydrogen chains', grp='Supplementary', tex='fig:chains_parity_si · SI.tex', path='images/gmj/dLUCJ_vs_LUCJ_H2n.png',
+         desc='dLUCJ vs LUCJ energies for the hydrogen chains (was Fig. 3a).', flags=[('hand', 'Uploaded to Overleaf images/gmj/ by hand after rerunning PlotsHchains.ipynb.')]),
     dict(id='sfig_ohd', t='item', k='SI figure', label='Sampling overhead by basis and depth', grp='Supplementary', tex='fig:overhead_dist (a, b) · SI.tex',
          path='images/gmj/SamplingOverhead_by_basis_per_dataset.png, images/gmj/SamplingOverhead_by_depth_per_dataset.png',
          desc='QPD sampling overhead per dataset, by basis (a) and by circuit depth (b).', flags=[('hand', 'Uploaded to Overleaf images/gmj/ by hand after rerunning PlotsSamplingOverhead.ipynb. The strip-plot jitter is random, so reruns move the dots slightly.')]),
@@ -107,7 +109,10 @@ NODES = [
     dict(id='o_gmj_ohs', t='out', label='SamplingOverhead_{Hchains_Polyacenes,vs_circuit_size}.png', path=E + 'GMJ_Figures/SamplingOverhead_{Hchains_Polyacenes,vs_circuit_size}.png', match=r'SamplingOverhead_(Hchains_Polyacenes|vs_circuit_size)\.png$'),
     dict(id='o_gmj_dia', t='out', label='dlucjlucjVSclassical_diatomics.png', path=E + 'GMJ_Figures/dlucjlucjVSclassical_diatomics.png', match=r'dlucjlucjVSclassical_diatomics\.png$'),
     dict(id='o_gmj_h2n', t='out', label='dLUCJ_vs_LUCJ_H2n.png', path=E + 'GMJ_Figures/dLUCJ_vs_LUCJ_H2n.png', match=r'dLUCJ_vs_LUCJ_H2n\.png$'),
-    dict(id='o_gmj_hsh', t='out', label='shotScaledLogDevHChains.png', path=E + 'GMJ_Figures/shotScaledLogDevHChains.png', match=r'shotScaledLogDevHChains\.png$'),
+    dict(id='o_gmj_hsh', t='out', label='shotScaledLogDevHChains.png', path=E + 'GMJ_Figures/shotScaledLogDevHChains.png', match=r'shotScaledLogDevHChains\.png$', flags=[('unused', 'Was Fig. 3b; replaced by dlucjlucjVSclassical_Hchains.png on 2026-11-05.')]),
+    dict(id='o_gmj_hvr', t='out', label='dlucjlucjVSclassical_Hchains.png', path=E + 'GMJ_Figures/dlucjlucjVSclassical_Hchains.png', match=r'dlucjlucjVSclassical_Hchains\.png$'),
+    dict(id='d_hvr', t='data', label='hchains_vs_references.csv', path=E + 'manuscript_data/hchains_vs_references.csv', match=r'hchains_vs_references\.csv$',
+         desc='Signed deviations (mEh) plotted in Fig. 3, written by the same PlotsHchains.ipynb cell.'),
     dict(id='o_fig2', t='out', label='fig2_diatomics.pdf', path=E + 'manuscript_figures/fig2_diatomics.pdf', match=r'fig2_diatomics\.(pdf|png)$', flags=[('unused', 'Older version of this figure; the manuscript now uses the GMJ_Figures PNG (or, for Fig. 1, a hand drawing).')]),
     dict(id='o_fig3', t='out', label='fig3_chains.pdf', path=E + 'manuscript_figures/fig3_chains.pdf', match=r'fig3_chains\.(pdf|png)$', flags=[('unused', 'Older version of this figure; the manuscript now uses the GMJ_Figures PNG (or, for Fig. 1, a hand drawing).')]),
     dict(id='o_fig4', t='out', label='fig4_counts.pdf', path=E + 'manuscript_figures/fig4_counts.pdf', match=r'fig4_counts\.(pdf|png)$'),
@@ -344,7 +349,7 @@ NODES = [
 ]
 
 EDGES = """
-g_fig1 o_fig1; g_fig2 o_fig2; g_fig3 o_fig3; nb_pd o_gmj_dia; o_gmj_dia fig2; x_updia nb_pd; x_uhf nb_pd; x_dref nb_pd; d_dia nb_pd; d_helpers nb_pd; p_dia nb_pd; r_v2logs nb_pd; g_ce d_bestH2; g_ce d_bestA2; g_ce d_updia2; g_ce d_rc2; d_bestH2 nb_ph; d_rc2 nb_ph; d_ref_h nb_ph; d_helpers nb_ph; nb_ph o_gmj_h2n; nb_ph o_gmj_hsh; o_gmj_h2n fig3; o_gmj_hsh fig3; g_fig4 o_fig4; o_fig4 fig4
+g_fig1 o_fig1; g_fig2 o_fig2; g_fig3 o_fig3; nb_pd o_gmj_dia; o_gmj_dia fig2; x_updia nb_pd; x_uhf nb_pd; x_dref nb_pd; d_dia nb_pd; d_helpers nb_pd; p_dia nb_pd; r_v2logs nb_pd; g_ce d_bestH2; g_ce d_bestA2; g_ce d_updia2; g_ce d_rc2; d_bestH2 nb_ph; d_rc2 nb_ph; d_ref_h nb_ph; d_helpers nb_ph; nb_ph o_gmj_h2n; nb_ph o_gmj_hsh; o_gmj_h2n sfig_chpar; nb_ph o_gmj_hvr; o_gmj_hvr fig3; nb_ph d_hvr; g_fig4 o_fig4; o_fig4 fig4
 g_ed2 o_ed2; o_ed2 ed2; g_sfig o_sfig; nb_pd o_gmj_sfig; o_gmj_sfig sfig; d_dsol nb_pd; nb_pd o_gmj_dpar; o_gmj_dpar sfig_par; nb_pso o_gmj_ohd; o_gmj_ohd sfig_ohd; nb_pso o_gmj_ohs; o_gmj_ohs sfig_ohs; r_sacct g_rcost; g_rcost d_rcost; d_rcost nb_ph; nb_ph o_gmj_ecd; r_da_meta nb_pso; r_c_meta_p nb_pso; nb_pso x_so
 l_style g_fig1; l_style g_fig2; l_style g_fig3; l_style g_fig4; l_style g_ed2; l_style g_sfig
 m_circ g_fig1
