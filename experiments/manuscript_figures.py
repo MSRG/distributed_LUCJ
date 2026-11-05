@@ -174,75 +174,6 @@ def fig4():
 
 
 # ------------------------------------------------------------------------------------------------ Figure 5: the noise wall
-def fig5():
-    import contextlib, io
-    with contextlib.redirect_stdout(io.StringIO()):
-        import resource_scaling_tables as R
-    circ, ans, lo, hi = R.circ, R.ans, R.eps_lo, R.eps_hi
-    S = float(circ.loc['H34', 'hw_half_80k'])
-    fig, ax = plt.subplots(1, 3, figsize=(U.W2, 60 * U.MM), gridspec_kw={'wspace': 0.42})
-
-    a = ax[0]
-    Ns = [N for N in sorted(ans) if N >= 10]
-    for name, col, mk in (('UCCSD', U.MAGENTA, 'v'), ('UpCCGSD', U.TEAL, '^'), ('SPA+GS', U.PURPLE, 'o'), ('UpCCD', U.GREEN, 's')):
-        meas = [N for N in Ns if not ans[N][name]['extrapolated']]
-        a.plot(meas, [ans[N][name]['cx'] for N in meas], color=col, marker=mk, ms=3, lw=0.9, label=name)
-        ext = [meas[-1]] + [N for N in Ns if ans[N][name]['extrapolated']]
-        if len(ext) > 1:                                  # UCCSD beyond N = 18: extrapolated (resource_scaling_tables.py)
-            a.plot(ext, [ans[N][name]['cx'] for N in ext], color=col, lw=0.9, ls='--')
-    a.plot(circ.N, circ.g_half, color=U.C_DLUCJ, marker='D', ms=3, lw=0, label='dLUCJ (per QPU)')
-    m = circ.g_lucj.notna()
-    a.plot(circ.N[m], circ.g_lucj[m], color=U.C_LUCJ, marker='o', ms=3, lw=0, label='LUCJ (monolithic)')
-    a.axhspan(math.log(S) / hi, math.log(S) / lo, color=U.YELLOW, alpha=0.35, lw=0)
-    a.text(105, math.log(S) / hi * 0.8, 'signal limit\nat 8×10$^4$ shots', fontsize=5.3, color=U.INK, va='top', ha='right')
-    a.set_xscale('log'); a.set_yscale('log'); a.set_xlim(8, 110); a.set_ylim(5e2, 1e9)
-    a.set_xlabel('Spatial orbitals N'); a.set_ylabel('Two-qubit gates')
-    a.set_xticks([10, 26, 50, 86]); a.set_xticklabels(['10', '26', '50', '86'])
-    a.legend(loc='upper left', fontsize=5.3, ncol=1, handletextpad=0.4, labelspacing=0.25)
-    U.panel(a, 'a', dx=-0.24)
-
-    b = ax[1]
-    N = np.linspace(20, 90, 200)
-    coef = R.a_fit
-    for eps, ls in ((lo, '-'), (hi, '-')):
-        pass
-    b.fill_between(N, np.exp(-hi * coef * N ** 2), np.exp(-lo * coef * N ** 2), color=U.C_DLUCJ, alpha=0.22, lw=0)
-    b.plot(N, np.exp(-math.sqrt(lo * hi) * coef * N ** 2), color=U.C_DLUCJ, lw=1.0, label='dLUCJ, $g_\\alpha$ = %.2f N$^2$' % coef)
-    b.axhline(1 / S, color=U.GREY, lw=0.6, ls='--')
-    b.text(22, 1.3 / S, 'one clean shot in 8×10$^4$', fontsize=5.3, color=U.GREY, va='bottom')
-    sig = {26: True, 34: True, 42: False, 50: False}
-    for n_, yes in sig.items():
-        g = circ.loc[f'H{n_}', 'g_half']
-        b.plot(n_, math.exp(-math.sqrt(lo * hi) * g), marker='o' if yes else 'x', ms=3.6, color=U.C_DLUCJ, mfc=U.C_DLUCJ if yes else 'none', ls='none')
-    b.plot([], [], 'o', color=U.C_DLUCJ, ms=3.2, label='HF singles found'); b.plot([], [], 'x', color=U.C_DLUCJ, ms=3.6, label='none found')
-    b.set_yscale('log'); b.set_ylim(1e-30, 1.5); b.set_xlim(20, 90)
-    b.set_xlabel('Spatial orbitals N'); b.set_ylabel('Error-free probability of a half circuit')
-    b.legend(loc='lower left', fontsize=5.3, handletextpad=0.4, labelspacing=0.25)
-    U.panel(b, 'b', dx=-0.26)
-
-    c = ax[2]
-    rate = 3121.0
-    for eps, ls in ((lo, '-'), (hi, '-')):
-        pass
-    t_lo = 2 * 100 * np.exp(lo * coef * N ** 2) / rate
-    t_hi = 2 * 100 * np.exp(hi * coef * N ** 2) / rate
-    c.fill_between(N, t_lo, t_hi, color=U.C_DLUCJ, alpha=0.22, lw=0)
-    c.plot(N, np.sqrt(t_lo * t_hi), color=U.C_DLUCJ, lw=1.0)
-    for sec, lab in ((3600, '1 h'), (86400, '1 d'), (3.15e7, '1 yr'), (3.15e9, '100 yr')):
-        c.axhline(sec, color=U.LIGHTGREY, lw=0.5)
-        c.text(90.5, sec, lab, fontsize=5.3, color=U.GREY, va='center', ha='left')
-    c.plot([34], [74], marker='*', ms=6, color=U.BLUE, ls='none', label='measured QPU time of the\n80k-shot H$_{34}$ run (74 s)')
-    c.axvspan(78, 90, color=U.LIGHTGREY, alpha=0.35, lw=0)
-    c.text(84, 2.5, 'monolithic:\n>156 qubits', fontsize=5.3, ha='center', color=U.GREY)
-    c.set_yscale('log'); c.set_xlim(20, 90); c.set_ylim(1, 1e14)
-    c.set_xlabel('Spatial orbitals N'); c.set_ylabel('QPU time for 100 clean samples per half (s)')
-    c.legend(loc='upper left', fontsize=5.3, handletextpad=0.3, bbox_to_anchor=(0.0, 1.0))
-    U.panel(c, 'c', dx=-0.26)
-    U.save(fig, 'fig5_noise_wall')
-    print('fig5 done: eps bracket %.3f-%.3f %%, g_alpha = %.3f N^2' % (100 * lo, 100 * hi, coef))
-
-
-# ------------------------------------------------------------------------------------------------ Figure 1: schematic
 def _box(ax, x, y, w, h, text, fc, ec=None, tc='white', fs=5.6, lw=0.6, style='round,pad=0.008,rounding_size=0.02'):
     from matplotlib.patches import FancyBboxPatch
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle=style, fc=fc, ec=ec or fc, lw=lw, transform=ax.transAxes, clip_on=False))
@@ -386,6 +317,6 @@ def si_solvers():
 
 
 if __name__ == '__main__':
-    todo = sys.argv[1:] or ['fig1', 'fig2', 'fig3', 'fig4', 'fig5', 'ed2', 'si_solvers']
+    todo = sys.argv[1:] or ['fig1', 'fig2', 'fig3', 'fig4', 'ed2', 'si_solvers']
     for t in todo:
         globals()[t]()

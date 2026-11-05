@@ -38,18 +38,13 @@ NODES = [
          desc='STO-3G chains H₂₆–H₅₀. a: HF single excitations found. b: mean excitation level relative to random. '
               'c: excitation-level histogram of dLUCJ strings for H₂₆ and H₄₂ against the uniform-random distribution.',
          flags=[('unused', 'Commented out in MANUSCRIPT.tex (checked 2026-11-05); not in the current manuscript.')]),
-    dict(id='fig5', t='item', k='Fig. 5 (dropped)', label='The noise wall', grp='Main text', tex='fig:wall · MANUSCRIPT.tex', path='images/final/fig5_noise_wall.pdf',
-         desc='a: two-qubit gates vs orbitals for UCCSD, UpCCGSD, UpCCD (Tequila, see g_fig5/g_rst_of) and measured LUCJ/dLUCJ. b: error-free probability exp(−εg) '
-              'with the ε bracket. c: QPU time for 100 clean samples per half.',
-         flags=[('unused', 'Commented out in MANUSCRIPT.tex (checked 2026-11-05); not in the current manuscript.'), ('hardcoded', 'Panel b marks H₂₆/H₃₄ as "HF singles found" and H₄₂/H₅₀ as "none found" from a hard-coded dict in fig5(), '
-                              'not from counts_diagnostics.csv.')]),
     dict(id='tab1', t='item', k='Table 1', label='Scaling of quantum resources', grp='Main text', tex='tab:scaling · MANUSCRIPT.tex', path='MANUSCRIPT.tex (hand-written table)',
          desc=r'Written by hand. Its data entries are the \num… macros from macros.tex (g_α coefficient, qUCCSD/UpCCGSD/UpCCD gate counts, g_α and κ² for H₅₀, '
               'H₃₄ QPU time), plus two values typed in directly. The literature rows (phase estimation, VQE) cite references.',
          flags=[('hand', '"g = 9,548" (LUCJ row) is typed in. It equals two_qubit_count in 80000_H50_STO-3G_L1_real_ibm_quebec_LUCJ_meta.json (checked 25 Sep 2026).'),
                 ('hand', '"≈99.3%" break-even is copied from the H₅₀ row of tab_teleport.tex.')]),
     dict(id='text', t='item', k='In-text numbers', label='Macros quoted in the text', grp='Main text', tex='MANUSCRIPT.tex preamble', path='MANUSCRIPT.tex (preamble)',
-         desc=r'numbers.tex (\ndia…, \Hzsix…, \Hthreefour…, \nsing…, \nvalid…) and macros.tex (\numgcoef, \numepslo/hi, \numqpurate, …) are pasted into '
+         desc=r'numbers.tex (\ndia…, \Hzsix…, \Hthreefour…, \nsing…, \nvalid…) and macros.tex (\numgcoef, \numqpurate, …) are pasted into '
               'the preamble and used throughout Results and Discussion.',
          flags=[('hand', 'Pasted into the preamble by hand. Re-paste after rerunning manuscript_numbers.py or resource_scaling_tables.py.')]),
     dict(id='ed2', t='item', k='ED Fig. 2 (dropped)', label='Solver ceiling vs exact FCI', grp='Extended Data', tex='ed:ceiling · MANUSCRIPT.tex', path='images/final/ed2_solver_ceiling.pdf',
@@ -74,11 +69,9 @@ NODES = [
          desc='E_HF, E_ref (source) and recovered fraction for LUCJ and dLUCJ, both 8×10⁴ shots.'),
     dict(id='ts8', t='item', k='Table S8', label='Diagnostics of the raw counts', grp='Supplementary', tex='tab:diag · SI.tex', path='SI.tex',
          desc='Valid-shot fraction, random baseline, mean excitation level and HF singles/doubles found, STO-3G, 8×10⁴ shots.'),
-    dict(id='ts9', t='item', k='Table S9', label='Runtime for 100 error-free samples', grp='Supplementary', tex='tab:runtime · SI.tex', path='SI.tex',
-         desc='g_α, κ², P_clean over the ε bracket, device shots and QPU time per system.'),
-    dict(id='ts10', t='item', k='Table S10', label='Gate counts of alternative ansätze', grp='Supplementary', tex='tab:ansatz · SI.tex', path='SI.tex',
+    dict(id='ts10', t='item', k='Table S9', label='Gate counts of alternative ansätze', grp='Supplementary', tex='tab:ansatz · SI.tex', path='SI.tex',
          desc='qUCCSD, UpCCGSD, UpCCD (JW, one Trotter step) at N = 10, 26, 50 against measured dLUCJ half circuits.'),
-    dict(id='ts11', t='item', k='Table S11', label='Cutting vs teleportation break-even', grp='Supplementary', tex='tab:teleport · SI.tex', path='SI.tex',
+    dict(id='ts11', t='item', k='Table S10', label='Cutting vs teleportation break-even', grp='Supplementary', tex='tab:teleport · SI.tex', path='SI.tex',
          desc='Cuts, κ², break-even link success p* = κ^(−2/n) and ebits for H₃₄, H₅₀ and the acenes.'),
     dict(id='sfig', t='item', k='SI figure', label='Diatomic energies by SQD solver', grp='Supplementary', tex='fig:diatomic_solvers · SI.tex', path='images/gmj/si_diatomic_solvers.png',
          desc='E_SQD - E_FCI for PySCF, Dice and Fulqrum on identical counts, singlet/doublet/triplet (a-c); LUCJ blue, dLUCJ orange.',
@@ -121,34 +114,30 @@ NODES = [
     dict(id='o_fig2', t='out', label='fig2_diatomics.pdf', path=E + 'manuscript_figures/fig2_diatomics.pdf', match=r'fig2_diatomics\.(pdf|png)$', flags=[('unused', 'Older version of this figure; the manuscript now uses the GMJ_Figures PNG (or, for Fig. 1, a hand drawing).')]),
     dict(id='o_fig3', t='out', label='fig3_chains.pdf', path=E + 'manuscript_figures/fig3_chains.pdf', match=r'fig3_chains\.(pdf|png)$', flags=[('unused', 'Older version of this figure; the manuscript now uses the GMJ_Figures PNG (or, for Fig. 1, a hand drawing).')]),
     dict(id='o_fig4', t='out', label='fig4_counts.pdf', path=E + 'manuscript_figures/fig4_counts.pdf', match=r'fig4_counts\.(pdf|png)$'),
-    dict(id='o_fig5', t='out', label='fig5_noise_wall.pdf', path=E + 'manuscript_figures/fig5_noise_wall.pdf', match=r'fig5_noise_wall\.(pdf|png)$'),
     dict(id='o_ed2', t='out', label='ed2_solver_ceiling.pdf', path=E + 'manuscript_figures/ed2_solver_ceiling.pdf', match=r'ed2_solver_ceiling\.(pdf|png)$'),
     dict(id='o_sfig', t='out', label='si_diatomic_solvers.pdf', path=E + 'manuscript_figures/si_diatomic_solvers.pdf', match=r'si_diatomic_solvers\.pdf$', flags=[('unused', 'Replaced by the PlotsDiatomics.ipynb PNG.')]),
     dict(id='o_numbers', t='out', label='numbers.tex', path=E + 'manuscript_tables/numbers.tex', match=EXP + r'numbers\.tex$',
          desc=r'\newcommand macros for numbers quoted in the text.'),
     dict(id='o_macros', t='out', label='macros.tex', path=E + 'manuscript_tables/macros.tex', match=EXP + r'macros\.tex$',
-         desc=r'\num… macros: g_α fit coefficient and residual, ε bracket, QPU rate, H₃₄ QPU time, g_α for H₃₄/H₄₂/H₅₀, κ² for H₅₀, ansatz gate counts.'),
+         desc=r'\num… macros: g_α fit coefficient and residual, QPU rate, H₃₄ QPU time, g_α for H₃₄/H₄₂/H₅₀, κ² for H₅₀, ansatz gate counts.'),
     dict(id='o_tdc', t='out', label='tab_diatomic_circuits.tex', path=E + 'manuscript_tables/tab_diatomic_circuits.tex', match=r'tab_diatomic_circuits\.tex$'),
     dict(id='o_tcc', t='out', label='tab_chain_circuits.tex', path=E + 'manuscript_tables/tab_chain_circuits.tex', match=r'tab_chain_circuits\.tex$'),
     dict(id='o_tce', t='out', label='tab_chain_energies.tex', path=E + 'manuscript_tables/tab_chain_energies.tex', match=r'tab_chain_energies\.tex$'),
     dict(id='o_tctl', t='out', label='tab_diatomic_control_rows.tex', path=E + 'manuscript_tables/tab_diatomic_control_rows.tex', match=r'tab_diatomic_control_rows\.tex$',
          desc='Body rows of the diatomic-control table (singlet, doublet, triplet, all).'),
     dict(id='o_tdiag', t='out', label='tab_diag.tex', path=E + 'manuscript_tables/tab_diag.tex', match=r'tab_diag\.tex$'),
-    dict(id='o_trt', t='out', label='tab_runtime.tex', path=E + 'manuscript_tables/tab_runtime.tex', match=r'tab_runtime\.tex$'),
     dict(id='o_tans', t='out', label='tab_ansatz.tex', path=E + 'manuscript_tables/tab_ansatz.tex', match=r'tab_ansatz\.tex$'),
     dict(id='o_ttel', t='out', label='tab_teleport.tex', path=E + 'manuscript_tables/tab_teleport.tex', match=r'tab_teleport\.tex$'),
 
     # ---------------------------------------------------------------- code that makes the manuscript files
     dict(id='g_fig1', t='script', label='manuscript_figures.py · fig1()', src=E + 'manuscript_figures.py', fn=['fig1', '_box', '_arrow'], run='python manuscript_figures.py fig1',
-         flags=[('side', 'Imports resource_scaling_tables, which runs that whole module and rewrites tab_runtime, tab_diag, tab_ansatz, tab_teleport '
+         flags=[('side', 'Imports resource_scaling_tables, which runs that whole module and rewrites tab_diag, tab_ansatz, tab_teleport '
                          'and macros.tex as a side effect.')]),
     dict(id='g_fig2', t='script', label='manuscript_figures.py · fig2()', src=E + 'manuscript_figures.py', fn='fig2', run='python manuscript_figures.py fig2'),
     dict(id='g_fig3', t='script', label='manuscript_figures.py · fig3()', src=E + 'manuscript_figures.py', fn='fig3', run='python manuscript_figures.py fig3'),
     dict(id='g_fig4', t='script', label='manuscript_figures.py · fig4()', src=E + 'manuscript_figures.py', fn=['fig4', 'hf_signal'], run='python manuscript_figures.py fig4',
          desc='Reads counts_diagnostics.csv for the 8×10⁴ LUCJ and dLUCJ series (a, b) and builds panel c from the H₂₆ and H₄₂ pittsburgh dLUCJ '
               'counts (hf_signal()).'),
-    dict(id='g_fig5', t='script', label='manuscript_figures.py · fig5()', src=E + 'manuscript_figures.py', fn='fig5', run='python manuscript_figures.py fig5',
-         flags=[('side', 'Imports resource_scaling_tables (see fig1()); all tables from that module are rewritten when this figure is made.')]),
     dict(id='g_ed2', t='script', label='manuscript_figures.py · ed2()', src=E + 'manuscript_figures.py', fn='ed2', run='python manuscript_figures.py ed2'),
     dict(id='g_sfig', t='script', label='manuscript_figures.py · si_solvers()', src=E + 'manuscript_figures.py', fn='si_solvers', run='python manuscript_figures.py si_solvers'),
     dict(id='g_ct_dia', t='script', label='circuit_tables.py · write_diatomics()', src=E + 'circuit_tables.py', fn=['write_diatomics', 'diatomic_rows'], run='python circuit_tables.py'),
@@ -159,10 +148,6 @@ NODES = [
     dict(id='m_circ', t='mem', label='circ (circuit statistics)', src=E + 'resource_scaling_tables.py', fn='meta', anchor=r'^# -+ circuits',
          desc='DataFrame built at import time: N, g_half (two_qubit_count_alpha), κ², cuts, QPD subexperiments, 2Q depth and g_lucj for H₂₆–H₅₀ and the '
               'acenes (STO-3G, L1). Also the fit g_α = a·N² over H₂₆–H₅₀.'),
-    dict(id='m_eps', t='mem', label='ε bracket (eps_lo, eps_hi)', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ eps bracket',
-         desc='ε_hi from H₃₄ (≥1 clean shot, singles found) and ε_lo from H₄₂ (no singles): ε = ln(80,000·κ²)/g_α. Asserts that H₃₄ has singles and '
-              'H₄₂ none in counts_diagnostics.csv.'),
-    dict(id='g_rst_rt', t='script', label='resource_scaling_tables.py · runtime table', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ runtime table', run='python resource_scaling_tables.py'),
     dict(id='g_rst_diag', t='script', label='resource_scaling_tables.py · diagnostics table', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ diagnostics', run='python resource_scaling_tables.py'),
     dict(id='g_rst_of', t='script', label='resource_scaling_tables.py · ansatz counts and table', src=E + 'resource_scaling_tables.py', anchor=r'^# -+ ansatz gate counts',
          run='python resource_scaling_tables.py',
@@ -257,12 +242,9 @@ NODES = [
          desc='Classical energies for the polyacenes.'),
 
     # ---------------------------------------------------------------- hard-coded values
-    dict(id='c_rate', t='const', label='3,121 shots/s', path=E + 'resource_scaling_tables.py (RATE) · manuscript_figures.py fig5()',
-         desc='Median measured throughput of four ibm_pittsburgh dLUCJ runs, from check_backend_limits.py output. Typed into both files.',
+    dict(id='c_rate', t='const', label='3,121 shots/s', path=E + 'resource_scaling_tables.py (RATE)',
+         desc='Median measured throughput of four ibm_pittsburgh dLUCJ runs, from check_backend_limits.py output. Typed into resource_scaling_tables.py.',
          flags=[('hardcoded', 'Copied by hand from check_backend_limits.py output.')]),
-    dict(id='c_74', t='const', label='74 s (H₃₄ QPU time)', path=E + 'manuscript_figures.py fig5()',
-         desc='Measured QPU time of the 80k-shot H₃₄ run, plotted as a star in Fig. 5c.',
-         flags=[('hardcoded', r'Typed into the plot; macros.tex computes the same quantity as \numqpuhthirtyfour from RATE.')]),
 
     # ---------------------------------------------------------------- per-run files
     dict(id='r_dq_counts', t='raw', label='Diatomic LUCJ counts (quebec)', path=E + '<mol>/<basis>/L{1,3}/<mol>_<basis>_L*_real_ibm_quebec_LUCJ_counts.npz',
@@ -367,13 +349,12 @@ NODES = [
 ]
 
 EDGES = """
-g_fig1 o_fig1; g_fig2 o_fig2; g_fig3 o_fig3; nb_pd o_gmj_dia; o_gmj_dia fig2; x_updia nb_pd; x_uhf nb_pd; x_dref nb_pd; d_dia nb_pd; d_helpers nb_pd; p_dia nb_pd; r_v2logs nb_pd; g_ce d_bestH2; g_ce d_bestA2; g_ce d_updia2; g_ce d_rc2; d_bestH2 nb_ph; d_rc2 nb_ph; d_ref_h nb_ph; d_helpers nb_ph; nb_ph o_gmj_h2n; nb_ph o_gmj_hsh; o_gmj_h2n fig3; o_gmj_hsh fig3; g_fig4 o_fig4; o_fig4 fig4; g_fig5 o_fig5; o_fig5 fig5
+g_fig1 o_fig1; g_fig2 o_fig2; g_fig3 o_fig3; nb_pd o_gmj_dia; o_gmj_dia fig2; x_updia nb_pd; x_uhf nb_pd; x_dref nb_pd; d_dia nb_pd; d_helpers nb_pd; p_dia nb_pd; r_v2logs nb_pd; g_ce d_bestH2; g_ce d_bestA2; g_ce d_updia2; g_ce d_rc2; d_bestH2 nb_ph; d_rc2 nb_ph; d_ref_h nb_ph; d_helpers nb_ph; nb_ph o_gmj_h2n; nb_ph o_gmj_hsh; o_gmj_h2n fig3; o_gmj_hsh fig3; g_fig4 o_fig4; o_fig4 fig4
 g_ed2 o_ed2; o_ed2 ed2; g_sfig o_sfig; nb_pd o_gmj_sfig; o_gmj_sfig sfig; d_dsol nb_pd; nb_pd o_gmj_dpar; o_gmj_dpar sfig_par; nb_pso o_gmj_ohd; o_gmj_ohd sfig_ohd; nb_pso o_gmj_ohs; o_gmj_ohs sfig_ohs; r_sacct g_rcost; g_rcost d_rcost; d_rcost nb_ph; nb_ph o_gmj_ecd; r_da_meta nb_pso; r_c_meta_p nb_pso; nb_pso x_so
-l_style g_fig1; l_style g_fig2; l_style g_fig3; l_style g_fig4; l_style g_fig5; l_style g_ed2; l_style g_sfig
+l_style g_fig1; l_style g_fig2; l_style g_fig3; l_style g_fig4; l_style g_ed2; l_style g_sfig
 m_circ g_fig1
 d_dia g_fig2; d_dia g_ed2; d_chains g_fig3; d_dsol g_sfig
 d_cdiag g_fig4; g_cd g_fig4; r_c_counts_p8 g_fig4
-m_circ g_fig5; m_eps g_fig5; d_ans g_fig5; c_rate g_fig5; c_74 g_fig5
 g_mn o_numbers; o_numbers text; o_macros text; o_macros tab1; o_ttel tab1; r_c_meta_q tab1
 d_dia g_mn; d_chains_v2 g_mn; d_v2stats g_mn; d_cdiag g_mn; g_cd g_mn; d_dsol g_mn; r_da_fcid g_mn
 r_v2logs g_v2ls; r_c_energy_v2 g_v2ls; g_v2ls d_v2stats
@@ -383,13 +364,11 @@ r_c_meta_p g_ct_ch; r_c_meta_q g_ct_ch; r_c_meta_pl g_ct_ch; g_ct_ch o_tcc; o_tc
 d_chains g_ct_en; d_chains_v2 g_ct_en; d_v2stats g_ct_en; g_ct_en o_tce; o_tce ts7
 d_dia g_ct_ctl; g_ct_ctl o_tctl; o_tctl ts6
 r_c_meta_p m_circ; r_c_meta_q m_circ; g_cd m_circ
-m_circ m_eps; d_cdiag m_eps
-m_circ g_rst_rt; m_eps g_rst_rt; c_rate g_rst_rt; g_rst_rt o_trt; o_trt ts9
 d_cdiag g_rst_diag; g_cd g_rst_diag; g_rst_diag o_tdiag; o_tdiag ts8
 d_ans g_rst_of; m_circ g_rst_of; g_rst_of o_tans; o_tans ts10
 m_circ g_rst_tel; g_rst_tel o_ttel; o_ttel ts11
-m_circ g_rst_mac; m_eps g_rst_mac; d_ans g_rst_mac; c_rate g_rst_mac; g_rst_mac o_macros
-g_cbl c_rate; g_cbl c_74; r_c_meta_p g_cbl
+m_circ g_rst_mac; d_ans g_rst_mac; c_rate g_rst_mac; g_rst_mac o_macros
+g_cbl c_rate; r_c_meta_p g_cbl
 p_dia nb_latex; p_h2n nb_latex; p_acene nb_latex; nb_latex ts1; nb_latex ts2; nb_latex ts3; x_cmeta nb_latex
 r_c_energy g_md; d_ref_h g_md; d_ref_a g_md; g_md d_chains; g_md d_chains_v2; r_c_energy_v2 g_md
 r_da_fcid g_dc; r_da_counts g_dc; r_dq_counts g_dc; r_d_energy g_dc; g_dc d_dia
@@ -437,7 +416,7 @@ EDGE_NOTES = {
 # Edges the scan cannot confirm from file names in the code; they are not reported as missing.
 INDIRECT = """
 r_da_meta nb_pso; r_c_meta_p nb_pso
-m_circ m_eps; d_ans g_fig5; m_circ g_rst_of; m_circ g_rst_tel; m_circ g_rst_mac; m_eps g_rst_mac; d_ans g_rst_mac; m_circ g_rst_rt; m_eps g_rst_rt
+m_circ g_rst_of; m_circ g_rst_tel; m_circ g_rst_mac; d_ans g_rst_mac
 d_ans g_rst_of; d_cdiag g_rst_diag
 r_v2logs g_v2ls
 nb_hwd r_da_meta; nb_run r_dq_meta; nb_run r_c_meta_q; nb_hwc r_c_meta_p; nb_hwc r_c_meta_q; nb_hwa r_c_meta_p
