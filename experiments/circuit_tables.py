@@ -100,7 +100,7 @@ def write_energies():
     ch = ch.merge(stats[key + ['E_mean', 'E_std']], on=key, how='left')
     best = ch.loc[ch.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
     head = (r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{CASCI}}$ & $E_{\mathrm{HCI}}$ & $E_{\mathrm{DMRG}}$ & Shots & LUCJ & dLUCJ \\',)
-    L = [r'{\scriptsize\setlength{\tabcolsep}{2pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llrrrrlll}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Classical energies in $E_{\mathrm{h}}$ (CASCI only where exact diagonalization of the active space is tractable); the asterisk marks $E_{\mathrm{ref}}$. Each LUCJ and dLUCJ entry is $E-E_{\mathrm{ref}}$ in m$E_{h}$ for the lowest batch energy over all batch counts $n_{\mathrm{b}}$ of the run set, followed in parentheses by the mean $\pm$ standard deviation over the $n_{\mathrm{b}}$ batches of that run. $E_{\mathrm{ref}}$ is the lowest of the CASCI, HCI and DMRG energies '
+    L = [r'{\tiny\setlength{\tabcolsep}{2pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llrrrrlll}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Classical energies in $E_{\mathrm{h}}$ (CASCI only where exact diagonalization of the active space is tractable); the asterisk marks $E_{\mathrm{ref}}$. Each LUCJ and dLUCJ entry is $E-E_{\mathrm{ref}}$ in m$E_{h}$ for the lowest batch energy over all batch counts $n_{\mathrm{b}}$ of the run set, followed in parentheses by the mean $\pm$ standard deviation over the $n_{\mathrm{b}}$ batches of that run. $E_{\mathrm{ref}}$ is the lowest of the CASCI, HCI and DMRG energies '
          r'available; -- marks systems without a monolithic LUCJ circuit. With $8\times10^{4}$ shots, LUCJ ran on \texttt{ibm\_quebec} except for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene (\texttt{ibm\_pittsburgh}), and dLUCJ on \texttt{ibm\_pittsburgh}. With $10^{6}$ shots, LUCJ ran on \texttt{ibm\_pittsburgh}, and dLUCJ on \texttt{ibm\_aachen} for H$_{34}$, H$_{42}$, H$_{50}$ and icosacene and on \texttt{ibm\_pittsburgh} otherwise. Blank entries are still being post-processed.} \label{tab:chain_energies}\\',
          r'\toprule', *head, r'\midrule', r'\endfirsthead',
          r'\toprule', *head, r'\midrule', r'\endhead',
@@ -185,9 +185,65 @@ def write_random_chains(path='random_control_v2.xlsx'):
     return len(L) - 6
 
 
+def write_qpu_calibration(path='manuscript_data/qpu_calibration.csv'):
+    """SI Table tab:qpu_calibration: per hardware run, the circuit size (from *_meta.json) next to the backend calibration in
+    effect at execution time (qpu_calibration.py: backend.properties(datetime=job creation) on the physical qubits and
+    two-qubit edges of the transpiled circuits). dLUCJ counts are per half-circuit (one QPD subexperiment). ibm_quebec runs:
+    the jobs are not visible from our current IBM Quantum instances, so only the circuit size is listed."""
+    cal = pd.read_csv(path).set_index('file')
+    names = [f'H{n}' for n in (2, 10, 18, 26, 34, 42, 50)] + ['undecacene', 'dodecacene', 'icosacene', 'henicosacene']
+    head = (r'System & Basis & Shots & Method & Backend & Date & $N_{\mathrm{2q}}$ & $D_{\mathrm{2q}}$ & '
+            r'$\epsilon_{\mathrm{2q}}$ & $\epsilon_{\mathrm{1q}}$ & $\epsilon_{\mathrm{ro}}$ & $T_1$ & $T_2$ \\')
+    unit = r' & & & & & & & & ($10^{-3}$) & ($10^{-4}$) & ($10^{-3}$) & ($\mu$s) & ($\mu$s) \\'
+    L = [r'{\tiny\setlength{\tabcolsep}{3pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llllllrrrrrrr}',
+         r'\caption{\textbf{Circuit size and device calibration of every hardware run.} $N_{\mathrm{2q}}$ and $D_{\mathrm{2q}}$: '
+         r'two-qubit (CZ) gate count and depth of the transpiled circuit; for dLUCJ, of one half-circuit, i.e.\ of each executed '
+         r'subexperiment. Error rates and coherence times are the medians over the physical qubits (readout, $\epsilon_{\mathrm{1q}}$ '
+         r'of $\sqrt{X}$, $T_1$, $T_2$) and the CZ couplers ($\epsilon_{\mathrm{2q}}$) used by the circuit, from the backend calibration '
+         r'in effect when the job ran (taken 6\,min to 3\,h before execution). The \texttt{ibm\_quebec} jobs are not accessible from '
+         r'our current IBM Quantum instances, so their calibration is not listed (--).} \label{tab:qpu_calibration}\\',
+         r'\toprule', head, unit, r'\midrule', r'\endfirsthead', r'\toprule', head, unit, r'\midrule', r'\endhead', r'\bottomrule', r'\endfoot']
+    tex_be = lambda b: r'\texttt{' + b.replace('ibm_', '') + '}'
+    n = 0
+    for name in names:
+        for basis in ('STO-3G', 'cc-pVDZ', 'cc-pVTZ'):
+            d = f'{name}/{basis}/L1'
+            for shots in (80000, 1000000):
+                for method in ('LUCJ', 'dLUCJ'):
+                    stem = None
+                    for be in ('ibm_pittsburgh', 'ibm_aachen'):
+                        f = f'{shots}_{name}_{basis}_L1_real_{be}_{method}'
+                        if f in cal.index:
+                            stem, backend = f, be
+                    if stem is None and shots == 80000 and method == 'LUCJ':      # 8x10^4 LUCJ on ibm_quebec
+                        for be in ('ibm_quebec', 'default'):
+                            f = f'{shots}_{name}_{basis}_L1_real_{be}_{method}'
+                            if os.path.exists(f'{d}/{f}_meta.json'):
+                                stem, backend = f, 'ibm_quebec'
+                                break
+                    if stem is None:
+                        continue
+                    m = load(f'{d}/{stem}_meta.json') or {}
+                    n2 = m.get('two_qubit_count_alpha') or m.get('two_qubit_count')
+                    sh = '$8\\times10^{4}$' if shots == 80000 else '$10^{6}$'
+                    row = [latex_name(name), basis, sh, method, tex_be(backend)]
+                    if stem in cal.index:
+                        c = cal.loc[stem]
+                        row += [c.run_date[:10], str(n2), str(m.get('two_qubit_depth')), f'{1e3 * c.e2q_median:.2f}',
+                                f'{1e4 * c.e1q_median:.1f}', f'{1e3 * c.readout_median:.1f}', f'{c.t1_median_us:.0f}', f'{c.t2_median_us:.0f}']
+                    else:
+                        row += ['--', str(n2), str(m.get('two_qubit_depth'))] + ['--'] * 5
+                    L.append(' & '.join(row) + r' \\')
+                    n += 1
+    L += [r'\end{longtable}', '}']
+    open(f'{OUT}/tab_qpu_calibration.tex', 'w').write('\n'.join(L) + '\n')
+    return n
+
+
 if __name__ == '__main__':
     print('diatomic rows:', write_diatomics(), '| chain rows:', write_chains())
     write_energies()
     write_diatomic_control()
     write_random_chains()
+    print('qpu calibration rows:', write_qpu_calibration())
     print('wrote', sorted(f for f in os.listdir(OUT) if f.startswith('tab_')))

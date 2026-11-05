@@ -43,7 +43,7 @@ NODES = [
               'H₃₄ QPU time), plus one value typed in directly. The literature rows (phase estimation, VQE) cite references.',
          flags=[('hand', '"g = 9,548" (LUCJ row) is typed in. It equals two_qubit_count in 80000_H50_STO-3G_L1_real_ibm_quebec_LUCJ_meta.json (checked 25 Sep 2026).')]),
     dict(id='text', t='item', k='In-text numbers', label='Macros quoted in the text', grp='Main text', tex='MANUSCRIPT.tex preamble', path='MANUSCRIPT.tex (preamble)',
-         desc=r'numbers.tex (\ndia…, \Hzsix…, \Hthreefour…, \nsing…, \nvalid…) and macros.tex (\numgcoef, \numqpurate, …) are pasted into '
+         desc=r'numbers.tex (\ndia…, \Hzsix…, \Hthreefour…, \nsing…, \nvalid…, \etwoq…, \ncz…, \dcz…) and macros.tex (\numgcoef, \numqpurate, …) are pasted into '
               'the preamble and used throughout Results and Discussion.',
          flags=[('hand', 'Pasted into the preamble by hand. Re-paste after rerunning manuscript_numbers.py or resource_scaling_tables.py.')]),
     dict(id='ed2', t='item', k='ED Fig. 2 (dropped)', label='Solver ceiling vs exact FCI', grp='Extended Data', tex='ed:ceiling · MANUSCRIPT.tex', path='images/final/ed2_solver_ceiling.pdf',
@@ -63,6 +63,9 @@ NODES = [
     dict(id='ts_rc', t='item', k='SI table', label='Hardware vs random bitstrings, chains and polyacenes', grp='Supplementary', tex='tab:random_chains · SI.tex', path='SI.tex',
          desc='Recovered correlation-energy fraction from hardware and from paired uniformly random bitstrings (same n_b).',
          flags=[('hand', 'Body pasted from tab_random_chains.tex into SI.tex.')]),
+    dict(id='ts_qc', t='item', k='SI table', label='Circuit size and device calibration of every hardware run', grp='Supplementary', tex='tab:qpu_calibration · SI.tex', path='SI.tex',
+         desc='CZ count/depth per executed circuit next to the median CZ, sqrt(X) and readout error and T1/T2 over the qubits and couplers used, at execution time.',
+         flags=[('hand', 'Body pasted from tab_qpu_calibration.tex into SI.tex. ibm_quebec jobs (8x10^4 LUCJ, H26 on) are not visible from the current IBM Quantum instances; their calibration is listed as --.')]),
     dict(id='ts6', t='item', k='Table S6', label='Diatomic benchmark by spin multiplicity', grp='Supplementary', tex='tab:diatomic_control · SI.tex', path='SI.tex',
          desc='Cases, ceiling = FCI, and within 1.6 mEh / within 1 µEh / full subspace for LUCJ, dLUCJ and random strings, by singlet/doublet/triplet.',
          flags=[('hand', 'circuit_tables.py writes only the table rows (tab_diatomic_control_rows.tex); the caption and header in SI.tex are '
@@ -93,6 +96,10 @@ NODES = [
          desc='Best v2 SQD energy per polyacene; written by compile_energies.py.'),
     dict(id='d_updia2', t='data', label='updated_postprocessed_diatomics_v2.xlsx', path=E + 'updated_postprocessed_diatomics_v2.xlsx', match=r'updated_postprocessed_diatomics_v2\.xlsx$',
          desc='v2 diatomic SQD energies; written by compile_energies.py.', flags=[('unused', 'Not read by the Fig. 2 notebook, which reads the PySCF sheet.')]),
+    dict(id='d_qinv', t='data', label='qpu_job_inventory.json', path=E + 'manuscript_data/qpu_job_inventory.json', match=r'qpu_job_inventory\.json$',
+         desc='Every chain/acene jobid file resolved on the IBM Quantum platform: account, backend, creation time (None if not retrievable).'),
+    dict(id='d_qcal', t='data', label='qpu_calibration.csv', path=E + 'manuscript_data/qpu_calibration.csv', match=r'qpu_calibration\.csv$',
+         desc='Per run: backend calibration at execution time, medians over the physical qubits and CZ couplers of the local ISA .qpy circuits.'),
     dict(id='d_rc2', t='data', label='random_control_v2.xlsx', path=E + 'random_control_v2.xlsx', match=r'random_control_v2\.xlsx$',
          desc='Each RANDOM-bitstring run paired with its hardware run; written by compile_energies.py, read by PlotsHchains.ipynb.'),
     dict(id='d_helpers', t='data', label='plot-notebook helper tables', match=r'(^|/)(qubitcount\.csv|done\.csv|diatomic_scf_guess\.xlsx|diatomic_FCI_STO-3G_Energies\.xlsx)$',
@@ -147,6 +154,10 @@ NODES = [
     dict(id='g_sfig', t='script', label='manuscript_figures.py · si_solvers()', src=E + 'manuscript_figures.py', fn='si_solvers', run='python manuscript_figures.py si_solvers'),
     dict(id='g_ct_dia', t='script', label='circuit_tables.py · write_diatomics()', src=E + 'circuit_tables.py', fn=['write_diatomics', 'diatomic_rows'], run='python circuit_tables.py'),
     dict(id='g_ct_ch', t='script', label='circuit_tables.py · write_chains()', src=E + 'circuit_tables.py', fn=['write_chains', 'chain_rows'], run='python circuit_tables.py'),
+    dict(id='g_qinv', t='script', label='qpu_job_inventory.py', src=E + 'qpu_job_inventory.py', run='python qpu_job_inventory.py (needs IBM_QUANTUM_TOKEN[_NA,_EU])'),
+    dict(id='g_qcal', t='script', label='qpu_calibration.py', src=E + 'qpu_calibration.py', run='python qpu_calibration.py (~25 min, reads .qpy)'),
+    dict(id='g_ct_qc', t='script', label='circuit_tables.py · write_qpu_calibration()', src=E + 'circuit_tables.py', fn='write_qpu_calibration', run='python circuit_tables.py'),
+    dict(id='o_tqc', t='out', label='tab_qpu_calibration.tex', path=E + 'manuscript_tables/tab_qpu_calibration.tex', match=r'tab_qpu_calibration\.tex$'),
     dict(id='g_ct_rc', t='script', label='circuit_tables.py · write_random_chains()', src=E + 'circuit_tables.py', fn='write_random_chains', run='python circuit_tables.py'),
     dict(id='g_ct_ctl', t='script', label='circuit_tables.py · write_diatomic_control()', src=E + 'circuit_tables.py', fn='write_diatomic_control',
          run='python circuit_tables.py'),
@@ -368,6 +379,7 @@ r_da_meta g_ct_dia; r_dq_meta g_ct_dia; g_ct_dia o_tdc; o_tdc ts4
 r_c_meta_p g_ct_ch; r_c_meta_q g_ct_ch; r_c_meta_pl g_ct_ch; g_ct_ch o_tcc; o_tcc ts5
 d_chains g_ct_en; d_chains_v2 g_ct_en; d_v2stats g_ct_en; g_ct_en o_tce; o_tce ts7
 d_dia g_ct_ctl; g_ct_ctl o_tctl; o_tctl ts6; d_rc2 g_ct_rc; d_chains g_ct_rc; g_ct_rc o_trc; o_trc ts_rc
+g_qinv d_qinv; d_qinv g_qcal; g_qcal d_qcal; d_qcal g_ct_qc; r_c_meta_q g_ct_qc; r_c_meta_p g_ct_qc; g_ct_qc o_tqc; o_tqc ts_qc; d_qcal g_mn; r_c_meta_pl g_mn; r_c_meta_p g_mn
 r_c_meta_p m_circ; r_c_meta_q m_circ; g_cd m_circ
 d_cdiag g_rst_diag; g_cd g_rst_diag; g_rst_diag o_tdiag; o_tdiag ts8
 d_ans g_rst_of; m_circ g_rst_of; g_rst_of o_tans; o_tans ts10

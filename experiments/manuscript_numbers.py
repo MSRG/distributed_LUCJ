@@ -1,3 +1,4 @@
+import json
 """Numbers quoted in the manuscript text, computed from the result tables (writes manuscript_tables/numbers.tex).
 
     python manuscript_numbers.py
@@ -110,6 +111,25 @@ for name in ('H26', 'H34', 'H42'):
         put(f'nvalidR{WORD[name]}', f'{r.valid_random_pct:.2f}')
         put(f'ndbl{WORD[name]}{tag}', f'{int(r.doubles_found)}')
         put(f'ndblN{WORD[name]}', f'{int(r.n_doubles):,}')
+
+# measured device calibration at execution time (qpu_calibration.py -> manuscript_data/qpu_calibration.csv); medians over the
+# qubits / CZ couplers each circuit used. ibm_quebec jobs are not accessible, so only pittsburgh/aachen runs enter.
+cal = pd.read_csv('manuscript_data/qpu_calibration.csv')
+cal['shots'] = cal.file.str.split('_').str[0].astype(int)
+for shots, tag in ((80_000, 'Base'), (1_000_000, 'Mil')):
+    c = cal[cal.shots == shots]
+    put(f'etwoq{tag}lo', f'{1e3 * c.e2q_median.min():.1f}')
+    put(f'etwoq{tag}hi', f'{1e3 * c.e2q_median.max():.1f}')
+put('eroLo', f'{1e3 * cal.readout_median.min():.1f}')
+put('eroHi', f'{1e3 * cal.readout_median.max():.1f}')
+put('eoneqHi', f'{1e4 * cal.e1q_median.max():.1f}')
+for name in ('H34', 'H42', 'H50'):
+    ml = json.load(open(f'{name}/STO-3G/L1/1000000_{name}_STO-3G_L1_real_ibm_pittsburgh_LUCJ_meta.json'))
+    md = json.load(open(f'{name}/STO-3G/L1/80000_{name}_STO-3G_L1_real_ibm_pittsburgh_dLUCJ_meta.json'))
+    put(f'ncz{WORD[name]}L', f'{int(ml["two_qubit_count"]):,}')
+    put(f'dcz{WORD[name]}L', f'{int(ml["two_qubit_depth"])}')
+    put(f'ncz{WORD[name]}D', f'{int(md["two_qubit_count_alpha"]):,}')
+    put(f'dcz{WORD[name]}D', f'{int(md["two_qubit_depth"])}')
 with open('manuscript_tables/numbers.tex', 'w') as f:
     for k, v in M.items():
         f.write(f'\\newcommand{{\\{k}}}{{{v}}}\n')
