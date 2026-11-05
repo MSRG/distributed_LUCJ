@@ -22,22 +22,26 @@ EXP = r'(^|/)'
 
 NODES = [
     # ---------------------------------------------------------------- manuscript items
-    dict(id='fig1', t='item', k='Fig. 1', label='Distributed QCSC overview', grp='Main text', tex='fig:overview · MANUSCRIPT.tex', path='images/final/fig1_overview.pdf',
-         desc='a: LUCJ ansatz cut at the α–β boundary; the cut count and κ² for H₅₀ come from the circuit table. b: qubits and two-qubit gates per circuit '
-              'for H₃₄ and H₅₀, LUCJ vs dLUCJ, from the job metadata. c: workflow schematic, drawn in code with no data.'),
-    dict(id='fig2', t='item', k='Fig. 2', label='Saturated diatomic benchmark', grp='Main text', tex='fig:diatomics · MANUSCRIPT.tex', path='images/final/fig2_diatomics.pdf',
-         desc='280 diatomic cases. a: share of cases within 1.6 mEh / 1 µEh of the solver ceiling for LUCJ, dLUCJ and random strings. '
-              'b: cumulative |E − E_ceiling|. c: share of cases whose SQD subspace is the full FCI space.'),
-    dict(id='fig3', t='item', k='Fig. 3', label='Correlation energy in H chains and polyacenes', grp='Main text', tex='fig:chains · MANUSCRIPT.tex', path='images/final/fig3_chains.pdf',
-         desc='Recovered correlation energy (best over SQD settings) for H₂–H₅₀ in STO-3G, cc-pVDZ, cc-pVTZ (a–c) and the four polyacenes in STO-3G (d). '
-              'Series (all 8×10⁴ shots): LUCJ (ibm_quebec; ibm_pittsburgh for H₂, H₁₀, H₁₈, undecacene), dLUCJ (ibm_pittsburgh).'),
-    dict(id='fig4', t='item', k='Fig. 4', label='What the raw samples contain', grp='Main text', tex='fig:counts · MANUSCRIPT.tex', path='images/final/fig4_counts.pdf',
+    dict(id='fig1', t='item', k='Fig. 1', label='Distributed QCSC overview (hand-drawn)', grp='Main text', tex='fig:overview2, fig:overview_SQD · MANUSCRIPT.tex',
+         path='images/diagrams/overview2.png, images/diagrams/overview_SQD.png',
+         desc='Two schematics drawn by hand (SVG exported to PNG; copies in experiments/GMJ_Figures/overview2.png and overview_SQD.png). No script or data.',
+         flags=[('hand', 'Drawn by hand; nothing in the repo generates it. manuscript_figures.py fig1() makes an older, unused fig1_overview.pdf.')]),
+    dict(id='fig2', t='item', k='Fig. 2', label='Diatomic comparison with classical references', grp='Main text', tex='fig:diatomics_parity · MANUSCRIPT.tex',
+         path='images/gmj/dlucjlucjVSclassical_diatomics.png',
+         desc='Box plots of LUCJ/dLUCJ (L=1,3) deviation from HF, CASCI, HCI and DMRG (rows 1-4) and dLUCJ - LUCJ at equal L (row 5), by multiplicity and basis.',
+         flags=[('hand', 'Uploaded to Overleaf images/gmj/ by hand after rerunning PlotsDiatomics.ipynb.')]),
+    dict(id='fig3', t='item', k='Fig. 3', label='Hydrogen chains: dLUCJ vs LUCJ and shot scaling', grp='Main text', tex='fig:chains_parity (a, b) · MANUSCRIPT.tex',
+         path='images/gmj/dLUCJ_vs_LUCJ_H2n.png, images/gmj/shotScaledLogDevHChains.png',
+         desc='a: dLUCJ vs LUCJ energies for the hydrogen chains. b: shot-scaled log deviation for the chains.',
+         flags=[('hand', 'Uploaded to Overleaf images/gmj/ by hand after rerunning PlotsHchains.ipynb.')]),
+    dict(id='fig4', t='item', k='Fig. 4 (dropped)', label='What the raw samples contain', grp='Main text', tex='fig:counts · MANUSCRIPT.tex', path='images/final/fig4_counts.pdf',
          desc='STO-3G chains H₂₆–H₅₀. a: HF single excitations found. b: mean excitation level relative to random. '
-              'c: excitation-level histogram of dLUCJ strings for H₂₆ and H₄₂ against the uniform-random distribution.'),
-    dict(id='fig5', t='item', k='Fig. 5', label='The noise wall', grp='Main text', tex='fig:wall · MANUSCRIPT.tex', path='images/final/fig5_noise_wall.pdf',
+              'c: excitation-level histogram of dLUCJ strings for H₂₆ and H₄₂ against the uniform-random distribution.',
+         flags=[('unused', 'Commented out in MANUSCRIPT.tex (checked 2026-11-05); not in the current manuscript.')]),
+    dict(id='fig5', t='item', k='Fig. 5 (dropped)', label='The noise wall', grp='Main text', tex='fig:wall · MANUSCRIPT.tex', path='images/final/fig5_noise_wall.pdf',
          desc='a: two-qubit gates vs orbitals for UCCSD, UpCCGSD, UpCCD (Tequila, see g_fig5/g_rst_of) and measured LUCJ/dLUCJ. b: error-free probability exp(−εg) '
               'with the ε bracket. c: QPU time for 100 clean samples per half.',
-         flags=[('hardcoded', 'Panel b marks H₂₆/H₃₄ as "HF singles found" and H₄₂/H₅₀ as "none found" from a hard-coded dict in fig5(), '
+         flags=[('unused', 'Commented out in MANUSCRIPT.tex (checked 2026-11-05); not in the current manuscript.'), ('hardcoded', 'Panel b marks H₂₆/H₃₄ as "HF singles found" and H₄₂/H₅₀ as "none found" from a hard-coded dict in fig5(), '
                               'not from counts_diagnostics.csv.')]),
     dict(id='tab1', t='item', k='Table 1', label='Scaling of quantum resources', grp='Main text', tex='tab:scaling · MANUSCRIPT.tex', path='MANUSCRIPT.tex (hand-written table)',
          desc=r'Written by hand. Its data entries are the \num… macros from macros.tex (g_α coefficient, qUCCSD/UpCCGSD/UpCCD gate counts, g_α and κ² for H₅₀, '
@@ -48,8 +52,9 @@ NODES = [
          desc=r'numbers.tex (\ndia…, \Hzsix…, \Hthreefour…, \nsing…, \nvalid…) and macros.tex (\numgcoef, \numepslo/hi, \numqpurate, …) are pasted into '
               'the preamble and used throughout Results and Discussion.',
          flags=[('hand', 'Pasted into the preamble by hand. Re-paste after rerunning manuscript_numbers.py or resource_scaling_tables.py.')]),
-    dict(id='ed2', t='item', k='ED Fig. 2', label='Solver ceiling vs exact FCI', grp='Extended Data', tex='ed:ceiling · MANUSCRIPT.tex', path='images/final/ed2_solver_ceiling.pdf',
-         desc='Gap between the full-space PySCF SQD solver and the exact spin-adapted FCI energy, by multiplicity (a) and against FCI dimension (b).'),
+    dict(id='ed2', t='item', k='ED Fig. 2 (dropped)', label='Solver ceiling vs exact FCI', grp='Extended Data', tex='ed:ceiling · MANUSCRIPT.tex', path='images/final/ed2_solver_ceiling.pdf',
+         desc='Gap between the full-space PySCF SQD solver and the exact spin-adapted FCI energy, by multiplicity (a) and against FCI dimension (b).',
+         flags=[('unused', 'Commented out in MANUSCRIPT.tex (checked 2026-11-05); not in the current manuscript.')]),
     dict(id='ts1', t='item', k='Table S1', label='Diatomic electronic-structure data', grp='Supplementary', tex='tab:diatomicdata · SI.tex', path='SI.tex',
          desc='Symmetry, 2S, charge, frozen/active orbitals and electrons for the 35 diatomics.',
          flags=[('hand', 'LaTexTables.ipynb prints the LaTeX with DataFrame.to_latex(); the SI version was edited by hand.')]),
@@ -80,9 +85,24 @@ NODES = [
          flags=[('inferred', 'Generated on 25 Sep 2026 (commit d6630ac). It is not in the local SI copy from 21 Sep; check Overleaf for its label.')]),
 
     # ---------------------------------------------------------------- output files
-    dict(id='o_fig1', t='out', label='fig1_overview.pdf', path=E + 'manuscript_figures/fig1_overview.pdf', match=r'fig1_overview\.(pdf|png)$'),
-    dict(id='o_fig2', t='out', label='fig2_diatomics.pdf', path=E + 'manuscript_figures/fig2_diatomics.pdf', match=r'fig2_diatomics\.(pdf|png)$'),
-    dict(id='o_fig3', t='out', label='fig3_chains.pdf', path=E + 'manuscript_figures/fig3_chains.pdf', match=r'fig3_chains\.(pdf|png)$'),
+    dict(id='o_fig1', t='out', label='fig1_overview.pdf', path=E + 'manuscript_figures/fig1_overview.pdf', match=r'fig1_overview\.(pdf|png)$', flags=[('unused', 'Older version of this figure; the manuscript now uses the GMJ_Figures PNG (or, for Fig. 1, a hand drawing).')]),
+    dict(id='d_bestH2', t='data', label='best_Hchains_v2_<SHOTS>.xlsx', path=E + 'best_Hchains_v2_{80000,1000000}.xlsx', match=r'best_Hchains_v2_[^/]*\.xlsx$',
+         desc='Best v2 (batch-fixed) SQD energy per chain, basis and method; written by compile_energies.py, read by PlotsHchains.ipynb.'),
+    dict(id='d_bestA2', t='data', label='best_nacenes_v2_<SHOTS>.xlsx', path=E + 'best_nacenes_v2_{80000,1000000}.xlsx', match=r'best_nacenes_v2_[^/]*\.xlsx$',
+         desc='Best v2 SQD energy per polyacene; written by compile_energies.py.'),
+    dict(id='d_updia2', t='data', label='updated_postprocessed_diatomics_v2.xlsx', path=E + 'updated_postprocessed_diatomics_v2.xlsx', match=r'updated_postprocessed_diatomics_v2\.xlsx$',
+         desc='v2 diatomic SQD energies; written by compile_energies.py.', flags=[('unused', 'Not read by the Fig. 2 notebook, which reads the PySCF sheet.')]),
+    dict(id='d_rc2', t='data', label='random_control_v2.xlsx', path=E + 'random_control_v2.xlsx', match=r'random_control_v2\.xlsx$',
+         desc='Each RANDOM-bitstring run paired with its hardware run; written by compile_energies.py, read by PlotsHchains.ipynb.'),
+    dict(id='d_helpers', t='data', label='plot-notebook helper tables', match=r'(^|/)(qubitcount\.csv|done\.csv|diatomic_scf_guess\.xlsx|diatomic_FCI_STO-3G_Energies\.xlsx)$',
+         path=E + 'qubitcount.csv, done.csv, molecules/diatomics/diatomic_scf_guess.xlsx, classical_data/diatomic_FCI_STO-3G_Energies.xlsx',
+         desc='Small tables the plot notebooks read (qubit counts, finished-run list, multiplicities, STO-3G FCI). diatomic_scf_guess.xlsx sets the multiplicity columns of Fig. 2.',
+         flags=[('hand', 'Which of these reach the Fig. 2/3 panels (beyond diatomic_scf_guess.xlsx) has not been checked cell by cell.')]),
+    dict(id='o_gmj_dia', t='out', label='dlucjlucjVSclassical_diatomics.png', path=E + 'GMJ_Figures/dlucjlucjVSclassical_diatomics.png', match=r'dlucjlucjVSclassical_diatomics\.png$'),
+    dict(id='o_gmj_h2n', t='out', label='dLUCJ_vs_LUCJ_H2n.png', path=E + 'GMJ_Figures/dLUCJ_vs_LUCJ_H2n.png', match=r'dLUCJ_vs_LUCJ_H2n\.png$'),
+    dict(id='o_gmj_hsh', t='out', label='shotScaledLogDevHChains.png', path=E + 'GMJ_Figures/shotScaledLogDevHChains.png', match=r'shotScaledLogDevHChains\.png$'),
+    dict(id='o_fig2', t='out', label='fig2_diatomics.pdf', path=E + 'manuscript_figures/fig2_diatomics.pdf', match=r'fig2_diatomics\.(pdf|png)$', flags=[('unused', 'Older version of this figure; the manuscript now uses the GMJ_Figures PNG (or, for Fig. 1, a hand drawing).')]),
+    dict(id='o_fig3', t='out', label='fig3_chains.pdf', path=E + 'manuscript_figures/fig3_chains.pdf', match=r'fig3_chains\.(pdf|png)$', flags=[('unused', 'Older version of this figure; the manuscript now uses the GMJ_Figures PNG (or, for Fig. 1, a hand drawing).')]),
     dict(id='o_fig4', t='out', label='fig4_counts.pdf', path=E + 'manuscript_figures/fig4_counts.pdf', match=r'fig4_counts\.(pdf|png)$'),
     dict(id='o_fig5', t='out', label='fig5_noise_wall.pdf', path=E + 'manuscript_figures/fig5_noise_wall.pdf', match=r'fig5_noise_wall\.(pdf|png)$'),
     dict(id='o_ed2', t='out', label='ed2_solver_ceiling.pdf', path=E + 'manuscript_figures/ed2_solver_ceiling.pdf', match=r'ed2_solver_ceiling\.(pdf|png)$'),
@@ -290,17 +310,17 @@ NODES = [
          desc='Best SQD energy per chain/basis/method (80k runs). Read by PlotsHchains.ipynb and postprocess_dice.py.', flags=[('unused', 'Not read by any manuscript script.')]),
     dict(id='x_bestA', t='data', legacy=1, label='best_nacenes.xlsx', path=E + 'best_nacenes.xlsx', match=r'best_nacenes\.xlsx$',
          desc='Best SQD energy per acene vs HCI. Read by PlotsPolyacenes.ipynb.', flags=[('unused', 'Not read by any manuscript script.')]),
-    dict(id='x_updia', t='data', legacy=1, label='updated_*_postprocessed_diatomics.xlsx', match=r'postprocessed_diatomics\.xlsx$',
+    dict(id='x_updia', t='data', label='updated_*_postprocessed_diatomics.xlsx', match=r'postprocessed_diatomics\.xlsx$',
          path=E + 'updated_{pyscf,dice,fulqrum,combined}_postprocessed_diatomics.xlsx, updated_postprocessed_diatomics.xlsx',
          desc='Diatomic SQD energies per solver collected from the energy files. PlotsDiatomics.ipynb reads updated_postprocessed_diatomics.xlsx (= PySCF).',
-         flags=[('unused', 'Superseded by manuscript_data/diatomics.csv and diatomic_solvers.csv.')]),
-    dict(id='x_dref', t='data', legacy=1, label='diatomics/energies.xlsx', path='classical_data/diatomics/energies.xlsx', match=r'diatomics/energies\.xlsx$',
-         desc='UHF/ROHF and DMRG energies for the diatomics.', flags=[('unused', 'The manuscript uses the exact FCI from diatomic_control.py instead.')]),
+         flags=[('hand', 'Fig. 2 reads updated_postprocessed_diatomics.xlsx (PySCF solver). The CSV pipeline (diatomics.csv, diatomic_solvers.csv) feeds the text macros and SI tables.')]),
+    dict(id='x_dref', t='data', label='diatomics/energies.xlsx', path='classical_data/diatomics/energies.xlsx', match=r'diatomics/energies\.xlsx$',
+         desc='UHF/ROHF and DMRG energies for the diatomics.', flags=[('hand', 'Fig. 2 takes only its DMRG rows; HF, CASCI and HCI come from uhf_energies.xlsx.')]),
     dict(id='x_qd', t='raw', legacy=1, label='dLUCJ runs on ibm_quebec (not used)', match=r'ibm_quebec_dLUCJ_(counts\.npz|FCIDUMP|meta\.json)$',
          path=E + '<name>/<basis>/L*/<name>_<basis>_L*_real_ibm_quebec_dLUCJ_{counts.npz,FCIDUMP,meta.json}',
          flags=[('unused', 'Shots were divided by 2 instead of by the number of QPD subexperiments, so these runs are excluded (MANUSCRIPT_PIPELINE.md).')]),
-    dict(id='x_uhf', t='data', legacy=1, label='diatomics/uhf_energies.xlsx', path='classical_data/diatomics/uhf_energies.xlsx', match=r'uhf_energies\.xlsx$',
-         desc='UHF energies of the diatomics, merged into diatomics/energies.xlsx.', flags=[('unused', 'Only feeds the legacy diatomic reference sheet.')]),
+    dict(id='x_uhf', t='data', label='diatomics/uhf_energies.xlsx', path='classical_data/diatomics/uhf_energies.xlsx', match=r'uhf_energies\.xlsx$',
+         desc='UHF energies of the diatomics, merged into diatomics/energies.xlsx.', flags=[('hand', 'Fig. 2 reference rows HF (UHF), CASCI (UCASCI) and HCI (SCI).')]),
     dict(id='x_gmjcsv', t='data', legacy=1, label='GMJ_*.csv', path=E + 'GMJ_{hchains,undecacene,dodecacene}.csv', match=r'GMJ_\w+\.csv$',
          desc='Older result tables used to choose which runs to post-process again.', flags=[('unused', 'Not read by any manuscript script.')]),
     dict(id='x_so', t='data', legacy=1, label='sampling_overheads.xlsx', path=E + 'sampling_overheads.xlsx', match=r'sampling_overheads\.xlsx$',
@@ -317,10 +337,10 @@ NODES = [
          flags=[('unused', 'The committed file is named Hchain80kshots.xlsx; the notebook writes Hchain89kshots.xlsx (typo).')]),
     dict(id='x_gmj', t='out', legacy=1, label='GMJ_Figures/*.png', path=E + 'GMJ_Figures/', match=r'GMJ_[Ff]igures/|^SamplingOverhead_.*\.png$|^\*/.*ConfigsVsActiveSpaces|^\*/.*\.png$',
          desc='Earlier figure set (LogDevSCI*_boxplot, dLUCJ_vs_LUCJ_*, H2n_energies, nacene_energies, SamplingOverhead_*, …).',
-         flags=[('unused', 'Not in the current manuscript (images/final/ uses manuscript_figures/).')]),
-    dict(id='nb_ph', t='nb', legacy=1, label='PlotsHchains.ipynb', src=E + 'PlotsHchains.ipynb'),
+         flags=[('unused', 'Except the Fig. 2 and Fig. 3 PNGs (own nodes), not in the current manuscript.')]),
+    dict(id='nb_ph', t='nb', label='PlotsHchains.ipynb', src=E + 'PlotsHchains.ipynb'),
     dict(id='nb_pa', t='nb', legacy=1, label='PlotsPolyacenes.ipynb', src=E + 'PlotsPolyacenes.ipynb'),
-    dict(id='nb_pd', t='nb', legacy=1, label='PlotsDiatomics.ipynb', src=E + 'PlotsDiatomics.ipynb'),
+    dict(id='nb_pd', t='nb', label='PlotsDiatomics.ipynb', src=E + 'PlotsDiatomics.ipynb'),
     dict(id='nb_pso', t='nb', legacy=1, label='PlotsSamplingOverhead.ipynb', src=E + 'PlotsSamplingOverhead.ipynb'),
     dict(id='nb_fnr', t='nb', legacy=1, label='FindNewRuns.ipynb', src=E + 'FindNewRuns.ipynb'),
     dict(id='nb_cbs', t='nb', legacy=1, label='compare_batch_size.ipynb', src=E + 'compare_batch_size.ipynb'),
@@ -330,7 +350,7 @@ NODES = [
 ]
 
 EDGES = """
-g_fig1 o_fig1; o_fig1 fig1; g_fig2 o_fig2; o_fig2 fig2; g_fig3 o_fig3; o_fig3 fig3; g_fig4 o_fig4; o_fig4 fig4; g_fig5 o_fig5; o_fig5 fig5
+g_fig1 o_fig1; g_fig2 o_fig2; g_fig3 o_fig3; nb_pd o_gmj_dia; o_gmj_dia fig2; x_updia nb_pd; x_uhf nb_pd; x_dref nb_pd; d_dia nb_pd; d_helpers nb_pd; p_dia nb_pd; r_v2logs nb_pd; g_ce d_bestH2; g_ce d_bestA2; g_ce d_updia2; g_ce d_rc2; d_bestH2 nb_ph; d_rc2 nb_ph; d_ref_h nb_ph; d_helpers nb_ph; nb_ph o_gmj_h2n; nb_ph o_gmj_hsh; o_gmj_h2n fig3; o_gmj_hsh fig3; g_fig4 o_fig4; o_fig4 fig4; g_fig5 o_fig5; o_fig5 fig5
 g_ed2 o_ed2; o_ed2 ed2; g_sfig o_sfig; o_sfig sfig
 l_style g_fig1; l_style g_fig2; l_style g_fig3; l_style g_fig4; l_style g_fig5; l_style g_ed2; l_style g_sfig
 m_circ g_fig1
