@@ -135,6 +135,7 @@ NODES = [
     dict(id='o_tdc', t='out', label='tab_diatomic_circuits.tex', path=E + 'manuscript_tables/tab_diatomic_circuits.tex', match=r'tab_diatomic_circuits\.tex$'),
     dict(id='o_tcc', t='out', label='tab_chain_circuits.tex', path=E + 'manuscript_tables/tab_chain_circuits.tex', match=r'tab_chain_circuits\.tex$'),
     dict(id='o_tce', t='out', label='tab_chain_energies.tex', path=E + 'manuscript_tables/tab_chain_energies.tex', match=r'tab_chain_energies\.tex$'),
+    dict(id='o_tce20', t='out', label='tab_chain_energies_20iter.tex', path=E + 'manuscript_tables/tab_chain_energies_20iter.tex', match=r'tab_chain_energies_20iter\.tex$'),
     dict(id='o_trc', t='out', label='tab_random_chains.tex', path=E + 'manuscript_tables/tab_random_chains.tex', match=r'tab_random_chains\.tex$'),
     dict(id='o_tctl', t='out', label='tab_diatomic_control_rows.tex', path=E + 'manuscript_tables/tab_diatomic_control_rows.tex', match=r'tab_diatomic_control_rows\.tex$',
          desc='Body rows of the diatomic-control table (singlet, doublet, triplet, all).'),
@@ -162,6 +163,8 @@ NODES = [
     dict(id='g_ct_ctl', t='script', label='circuit_tables.py · write_diatomic_control()', src=E + 'circuit_tables.py', fn='write_diatomic_control',
          run='python circuit_tables.py'),
     dict(id='g_ct_en', t='script', label='circuit_tables.py · write_energies()', src=E + 'circuit_tables.py', fn='write_energies', run='python circuit_tables.py'),
+    dict(id='g_ct_en20', t='script', label='circuit_tables.py · write_energies_20iter()', src=E + 'circuit_tables.py', fn='write_energies_20iter', run='python circuit_tables.py',
+         desc='Runs repeated with 20 SQD iterations next to their 10-iteration value (tab:chain_energies_20iter, SI only).'),
     dict(id='m_circ', t='mem', label='circ (circuit statistics)', src=E + 'resource_scaling_tables.py', fn='meta', anchor=r'^# -+ circuits',
          desc='DataFrame built at import time: N, g_half (two_qubit_count_alpha), κ², cuts, QPD subexperiments, 2Q depth and g_lucj for H₂₆–H₅₀ and the '
               'acenes (STO-3G, L1). Also the fit g_α = a·N² over H₂₆–H₅₀.'),
@@ -378,6 +381,7 @@ r_c_meta_p g_omc; g_omc d_omc; d_omc text
 r_da_meta g_ct_dia; r_dq_meta g_ct_dia; g_ct_dia o_tdc; o_tdc ts4
 r_c_meta_p g_ct_ch; r_c_meta_q g_ct_ch; r_c_meta_pl g_ct_ch; g_ct_ch o_tcc; o_tcc ts5
 d_chains g_ct_en; d_chains_v2 g_ct_en; d_v2stats g_ct_en; g_ct_en o_tce; o_tce ts7
+d_chains_v2 g_ct_en20; d_v2stats g_ct_en20; g_ct_en20 o_tce20; o_tce20 ts7
 d_dia g_ct_ctl; g_ct_ctl o_tctl; o_tctl ts6; d_rc2 g_ct_rc; d_chains g_ct_rc; g_ct_rc o_trc; o_trc ts_rc
 g_qinv d_qinv; d_qinv g_qcal; g_qcal d_qcal; d_qcal g_ct_qc; r_c_meta_q g_ct_qc; r_c_meta_p g_ct_qc; g_ct_qc o_tqc; o_tqc ts_qc; d_qcal g_mn; r_c_meta_pl g_mn; r_c_meta_p g_mn
 r_c_meta_p m_circ; r_c_meta_q m_circ; g_cd m_circ

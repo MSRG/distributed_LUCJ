@@ -27,7 +27,7 @@ import counts_diagnostics as cd
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'manuscript_tables'
 os.makedirs(OUT, exist_ok=True)
 RATE = 3121.0                 # measured shots/s on ibm_pittsburgh (median of 4 dLUCJ runs)
-N_ORB = {'H26': 26, 'H34': 34, 'H42': 42, 'H50': 50, 'undecacene': 46, 'dodecacene': 50, 'icosacene': 82, 'henicosacene': 86}
+N_ORB = {'H18': 18, 'H26': 26, 'H34': 34, 'H42': 42, 'H50': 50, 'undecacene': 46, 'dodecacene': 50, 'icosacene': 82, 'henicosacene': 86}
 
 
 def meta(name, method):
@@ -72,24 +72,31 @@ resid = float(np.max(np.abs(chains.g_half / (a_fit * chains.N ** 2) - 1)))
 diag = pd.read_csv('counts_diagnostics.csv')
 if 'shots' not in diag:
     diag['shots'] = 80000                       # older cache files
-dd = diag[(diag.basis == 'STO-3G') & (diag.shots == 80000)].copy()
-dd = pd.concat([dd[dd.backend == dd.method.map(cd.BACKEND)], diag[(diag.basis == 'STO-3G') & (diag.shots == 1_000_000)]])
+dd = diag[diag.shots == 80000].copy()
+# main-analysis backend per method; undecacene LUCJ uses its ibm_pittsburgh run (no 8x10^4 ibm_quebec run in the analysis)
+keep = (dd.backend == dd.method.map(cd.BACKEND)) & ~((dd.name == 'undecacene') & (dd.method == 'LUCJ'))
+keep |= (dd.name == 'undecacene') & (dd.method == 'LUCJ') & (dd.backend == 'ibm_pittsburgh')
+dd = pd.concat([dd[keep], diag[diag.shots == 1_000_000]])
 order = ['H26', 'H34', 'H42', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene']
-lines = [r'\begin{tabular}{lllrrrrrr}', r'\toprule',
-         r'System & Shots & Method & Valid (\%) & Random (\%) & $\langle \ell\rangle$ & $\langle \ell\rangle_{\mathrm{rand}}$ & Single excitations & Same-spin double excitations \\',
+lines = [r'\begin{tabular}{llllrrrrrrr}', r'\toprule',
+         r'System & Basis & Shots & Method & Valid (\%) & Random (\%) & $\langle \ell\rangle$ & $\langle \ell\rangle_{\mathrm{rand}}$ & $\ell_{\min}$ & Single exc. & Same-spin double exc. \\',
          r'\midrule']
 for shots in (80000, 1_000_000):
     if shots != 80000:
         lines.append(r'\addlinespace')
     for name in order:
-        for method in ('LUCJ', 'dLUCJ'):
-            s = dd[(dd.name == name) & (dd.method == method) & (dd.shots == shots)]
-            if s.empty:
-                continue
-            s = s.iloc[0]
-            sysname = {'H26': 'H$_{26}$', 'H34': 'H$_{34}$', 'H42': 'H$_{42}$', 'H50': 'H$_{50}$'}.get(name, name)
-            lines.append(f"{sysname} & {'$8\\times10^{4}$' if shots == 80000 else '$10^{6}$'} & {method} & {s.valid_shots_pct:.2f} & {s.valid_random_pct:.2f} & "
-                         f"{s.mean_excitation:.2f} & {s.mean_excitation_random:.2f} & {int(s.singles_found)}/{int(s.n_singles)} & {int(s.doubles_found)}/{int(s.n_doubles)} \\\\")
+        for basis in ('STO-3G', 'cc-pVDZ', 'cc-pVTZ'):
+            for method in ('LUCJ', 'dLUCJ'):
+                s_ = dd[(dd.name == name) & (dd.basis == basis) & (dd.method == method) & (dd.shots == shots)]
+                if s_.empty:
+                    continue
+                s_ = s_.iloc[0]
+                sysname = {'H26': 'H$_{26}$', 'H34': 'H$_{34}$', 'H42': 'H$_{42}$', 'H50': 'H$_{50}$'}.get(name, name)
+                lmin = int(s_.min_excitation_pos) if 'min_excitation_pos' in s_ and pd.notna(s_.min_excitation_pos) else '--'
+                sh = '$8\\times10^{4}$' if shots == 80000 else '$10^{6}$'
+                lines.append(f"{sysname} & {basis} & {sh} & {method} & {s_.valid_shots_pct:.2f} & {s_.valid_random_pct:.2f} & "
+                             f"{s_.mean_excitation:.3f}({round(1000 * s_.mean_excitation_se):.0f}) & {s_.mean_excitation_random:.2f} & {lmin} & "
+                             f"{int(s_.singles_found)}/{int(s_.n_singles)} & {int(s_.doubles_found)}/{int(s_.n_doubles)} \\\\")
 lines += [r'\bottomrule', r'\end{tabular}']
 open(f'{OUT}/tab_diag.tex', 'w').write('\n'.join(lines) + '\n')
 
@@ -116,15 +123,15 @@ for N in sorted(ans):
         ans[N]['UCCSD'] = dict(params=k + k ** 2, cx=(k + k ** 2) * (ucc_a + ucc_b * N), cuts=None, extrapolated=True)
 lines = [r'\begin{tabular}{llrrr}', r'\toprule', r'Ansatz & $N_{\mathrm{MO}}$ & Parameters & Two-qubit gates & Cuts \\', r'\midrule']
 for name in ANSATZE:
-    for N in (10, 26, 50):
+    for N in (10, 18, 26, 50):           # N = 18: largest compiled UCCSD, anchor of its extrapolation
         r = ans[N][name]
         g = f"${sci(r['cx'])}$" + ('$^{\\ast}$' if r['extrapolated'] else '')
         cuts = f"${fmt(r['cuts'])}$" if r['cuts'] else '--'
         params = f"{r['params']:,}".replace(',', '{,}')          # exact integers, not two significant figures
         lines.append(f"{name} & {N} & ${params}$ & {g} & {cuts} \\\\")
     lines.append(r'\addlinespace')
-for N in (26, 50):
-    g = circ.loc['H26' if N == 26 else 'H50']
+for N in [n for n in (18, 26, 50) if f'H{n}' in circ.index]:
+    g = circ.loc[f'H{N}']
     lines.append(f"dLUCJ (measured, per spin sector) & {N} & -- & ${fmt(g.g_half)}$ & {int(g.cuts)} \\\\")
 lines += [r'\bottomrule', r'\end{tabular}']
 open(f'{OUT}/tab_ansatz.tex', 'w').write('\n'.join(lines) + '\n')

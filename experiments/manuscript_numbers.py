@@ -60,6 +60,7 @@ put('BBquintetE', f'{bb_dice.iloc[0]:.4f}')
 put('BBquintetSsq', f'{fci.spin_op.spin_square(c0, fd["NORB"], nab)[0]:.0f}')
 
 ch = pd.read_csv('manuscript_data/chains_v2.csv')
+ch = ch[ch.maxiter == 10]              # same run selection as tab:chain_energies
 best = ch.loc[ch.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
 PENDING = r'\dnote{pending}'
 
@@ -88,6 +89,7 @@ for name, word in (('undecacene', 'undec'), ('dodecacene', 'dodec')):
 
 # Spread over the K batches of each run (final iteration), from the job logs
 st = pd.read_csv('manuscript_data/v2_log_stats.csv')
+st = st[st.maxiter == 10]
 put('nbatchstdmax', f'{1e3 * st.E_std.max():.1f}')
 put('nbatchgapmax', f'{1e3 * (st.E_mean - st.E_min).max():.1f}')
 put('nbatchruns', f'{len(st)}')

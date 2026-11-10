@@ -41,7 +41,7 @@ def diatomic_rows():
         if d is None or l is None:
             continue
         rows.append((mol, ORDER[basis], basis, int(L[1:]), l['n_qubits'], l['depth'], l['two_qubit_depth'], l['two_qubit_count'],
-                     d['two_qubit_count_alpha'], d['overhead'], len(d['coefficients']), d['shots_per_subcircuit']))
+                     d['two_qubit_count_alpha'], d['two_qubit_count_beta'], d['two_qubit_depth'], d['overhead'], len(d['coefficients']), d['shots_per_subcircuit']))
     return sorted(rows, key=lambda r: (r[0], r[1], r[3]))
 
 
@@ -51,7 +51,9 @@ def chain_rows():
     for name in names:
         for basis in ('STO-3G', 'cc-pVDZ', 'cc-pVTZ'):
             d = load(f'{name}/{basis}/L1/80000_{name}_{basis}_L1_real_ibm_pittsburgh_dLUCJ_meta.json')
-            l = load(f'{name}/{basis}/L1/80000_{name}_{basis}_L1_real_ibm_quebec_LUCJ_meta.json') or load(f'{name}/{basis}/L1/80000_{name}_{basis}_L1_real_ibm_pittsburgh_LUCJ_meta.json')
+            # the ibm_quebec LUCJ run of H26 STO-3G was saved under backend name 'default'
+            l = next((m for be in ('ibm_quebec', 'default', 'ibm_pittsburgh')
+                      if (m := load(f'{name}/{basis}/L1/80000_{name}_{basis}_L1_real_{be}_LUCJ_meta.json'))), None)
             if d is None:
                 continue
             rows.append((name, basis, l, d))
@@ -60,13 +62,13 @@ def chain_rows():
 
 def write_diatomics():
     r = diatomic_rows()
-    L = [r'{\scriptsize\setlength{\tabcolsep}{2.5pt}', r'\begin{longtable}{llrrrrrrrrr}', r'\caption{\textbf{Circuit metadata of the diatomic runs.} LUCJ (\texttt{ibm\_quebec}): qubits, depth, two-qubit depth and two-qubit gate count of the transpiled circuit. '
-         r'dLUCJ (\texttt{ibm\_aachen}): two-qubit gates per spin-sector circuit ($g_{\alpha}$), sampling overhead $\kappa^{2}$, number of QPD subexperiments $Q$ and shots per subexperiment for $10^{4}$ nominal evaluations.} \label{tab:diatomic_circuits}\\',
-         r'\toprule', r'Name & Basis & $L$ & $N_{\mathrm{q}}$ & Depth & 2Q depth & 2Q gates & $g_{\alpha}$ & $\kappa^{2}$ & $Q$ & Shots per subexp. \\', r'\midrule', r'\endfirsthead',
-         r'\toprule', r'Name & Basis & $L$ & $N_{\mathrm{q}}$ & Depth & 2Q depth & 2Q gates & $g_{\alpha}$ & $\kappa^{2}$ & $Q$ & Shots per subexp. \\', r'\midrule', r'\endhead',
+    L = [r'{\scriptsize\setlength{\tabcolsep}{2.5pt}', r'\begin{longtable}{llrrrrrrrrrr}', r'\caption{\textbf{Circuit metadata of the diatomic runs.} LUCJ (\texttt{ibm\_quebec}): qubits, depth, two-qubit depth and two-qubit gate count of the transpiled circuit. '
+         r'dLUCJ (\texttt{ibm\_aachen}): two-qubit gates of the $\alpha$ and $\beta$ spin-sector circuits ($g_{\alpha}/g_{\beta}$; they differ for open shells and unequal sector sizes) and two-qubit depth of the spin-sector circuit ($D_{\alpha}$), sampling overhead $\kappa^{2}$, number of QPD subexperiments $Q$ and shots per subexperiment for $10^{4}$ nominal evaluations.} \label{tab:diatomic_circuits}\\',
+         r'\toprule', r'Name & Basis & $L$ & $N_{\mathrm{q}}$ & Depth & 2Q depth & 2Q gates & $g_{\alpha}/g_{\beta}$ & $D_{\alpha}$ & $\kappa^{2}$ & $Q$ & Shots per subexp. \\', r'\midrule', r'\endfirsthead',
+         r'\toprule', r'Name & Basis & $L$ & $N_{\mathrm{q}}$ & Depth & 2Q depth & 2Q gates & $g_{\alpha}/g_{\beta}$ & $D_{\alpha}$ & $\kappa^{2}$ & $Q$ & Shots per subexp. \\', r'\midrule', r'\endhead',
          r'\bottomrule', r'\endfoot']
-    for mol, _, basis, layers, nq, depth, d2, g2, ga, k2, Q, sh in r:
-        L.append(f'{mol} & {basis} & {layers} & {nq} & {depth} & {d2} & {g2} & {ga} & {k2:.2f} & {Q} & {sh:,} \\\\')
+    for mol, _, basis, layers, nq, depth, d2, g2, ga, gb, dd, k2, Q, sh in r:
+        L.append(f'{mol} & {basis} & {layers} & {nq} & {depth} & {d2} & {g2} & {ga}/{gb} & {dd} & {k2:.2f} & {Q} & {sh:,} \\\\')
     L.append(r'\end{longtable}')
     L.append('}')
     open(f'{OUT}/tab_diatomic_circuits.tex', 'w').write('\n'.join(L) + '\n')
@@ -94,13 +96,14 @@ def write_energies():
     """Batch-overwrite-fixed (v2) SQD energies. Per run set (system, basis, method, shots) the lowest batch energy over
     all K, and for that run the mean and standard deviation over its K batches (from v2_log_stats.csv)."""
     ch = pd.read_csv('manuscript_data/chains_v2.csv')
+    ch = ch[ch.maxiter == 10]          # 20-iteration runs are not comparable; reported separately (write_energies_20iter)
     refs = pd.read_csv('manuscript_data/chains.csv').drop_duplicates(['name', 'basis']).set_index(['name', 'basis'])
     stats = pd.read_csv('manuscript_data/v2_log_stats.csv')
     key = ['name', 'basis', 'method', 'shots', 'spb', 'maxiter', 'batches']
     ch = ch.merge(stats[key + ['E_mean', 'E_std']], on=key, how='left')
     best = ch.loc[ch.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
     head = (r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{CASCI}}$ & $E_{\mathrm{HCI}}$ & $E_{\mathrm{DMRG}}$ & Shots & LUCJ & dLUCJ \\',)
-    L = [r'{\tiny\setlength{\tabcolsep}{2pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llrrrrlll}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Classical energies in $E_{\mathrm{h}}$ (CASCI only where exact diagonalization of the active space is tractable); the asterisk marks $E_{\mathrm{ref}}$. Each LUCJ and dLUCJ entry is $E-E_{\mathrm{ref}}$ in m$E_{\mathrm{h}}$ for the lowest batch energy over all batch counts $n_{\mathrm{b}}$ of the run set, followed in parentheses by the mean $\pm$ standard deviation over the $n_{\mathrm{b}}$ batches of that run. $E_{\mathrm{ref}}$ is the lowest of the CASCI, HCI and DMRG energies '
+    L = [r'{\tiny\setlength{\tabcolsep}{2pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llrrrrlll}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Classical energies in $E_{\mathrm{h}}$ (CASCI only where exact diagonalization of the active space is tractable); the asterisk marks $E_{\mathrm{ref}}$. Each LUCJ and dLUCJ entry is $E-E_{\mathrm{ref}}$ in m$E_{\mathrm{h}}$ for the lowest batch energy over all batch counts $n_{\mathrm{b}}$ of the run set, followed in parentheses by the mean $\pm$ standard deviation of the $n_{\mathrm{b}}$ batch energies in the final SQD iteration of that run (omitted where the job log of the run is not available). All runs use 10 SQD iterations. The run sets repeated with 20 iterations are listed separately in Table~\ref{tab:chain_energies_20iter}. $E_{\mathrm{ref}}$ is the lowest of the CASCI, HCI and DMRG energies '
          r'available; -- marks systems without a monolithic LUCJ circuit. With $8\times10^{4}$ shots, LUCJ ran on \texttt{ibm\_quebec} except for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene (\texttt{ibm\_pittsburgh}), and dLUCJ on \texttt{ibm\_pittsburgh}. With $10^{6}$ shots, LUCJ ran on \texttt{ibm\_pittsburgh}, and dLUCJ on \texttt{ibm\_aachen} for H$_{34}$, H$_{42}$, H$_{50}$ and icosacene and on \texttt{ibm\_pittsburgh} otherwise. Blank entries are still being post-processed.} \label{tab:chain_energies}\\',
          r'\toprule', *head, r'\midrule', r'\endfirsthead',
          r'\toprule', *head, r'\midrule', r'\endhead',
@@ -137,6 +140,30 @@ def write_energies():
     open(f'{OUT}/tab_chain_energies.tex', 'w').write('\n'.join(L) + '\n')
 
 
+def write_energies_20iter():
+    """Runs repeated with max_iterations = 20 (Methods). Same columns as tab:chain_energies, next to the 10-iteration value of
+    the same run (system, basis, method, shots, n_b). Not comparable with the 10-iteration table: more iterations, and these
+    were the run sets still improving after 10 iterations."""
+    ch = pd.read_csv('manuscript_data/chains_v2.csv')
+    stats = pd.read_csv('manuscript_data/v2_log_stats.csv')
+    key = ['name', 'basis', 'method', 'shots', 'spb', 'maxiter', 'batches']
+    ch = ch.merge(stats[key + ['E_mean', 'E_std']], on=key, how='left')
+    k2 = ['name', 'basis', 'method', 'shots', 'batches']
+    t = ch[ch.maxiter == 20].merge(ch[ch.maxiter == 10][k2 + ['E']], on=k2, how='left', suffixes=('', '_10'))
+    L = [r'\begin{tabular}{lllllrr}', r'\toprule',
+         r'System & Basis & Shots & Method & $n_{\mathrm{b}}$ & 10 iterations & 20 iterations \\', r'\midrule']
+    for _, x in t.sort_values(['name', 'basis', 'method', 'batches']).iterrows():
+        e10 = '' if pd.isna(x.E_10) else f'{1e3 * (x.E_10 - x.E_ref):.1f}'
+        e20 = f'{1e3 * (x.E - x.E_ref):.1f}'
+        if pd.notna(x.E_mean):
+            e20 += f' ({1e3 * (x.E_mean - x.E_ref):.1f}$\\pm${1e3 * x.E_std:.1f})'
+        sh = '$8\\times10^{4}$' if x.shots == 80000 else '$10^{6}$'
+        L.append(f"{latex_name(x['name'])} & {x.basis} & {sh} & {x.method} & {int(x.batches)} & {e10} & {e20} \\\\")
+    L += [r'\bottomrule', r'\end{tabular}']
+    open(f'{OUT}/tab_chain_energies_20iter.tex', 'w').write('\n'.join(L) + '\n')
+    return len(t)
+
+
 def write_diatomic_control(path='manuscript_data/diatomics.csv'):
     """Body of SI Table tab:diatomic_control (percent of cases): solver ceiling equals exact FCI within 1 microEh; per
     sampler, within 1.6 mEh of the ceiling / within 1 microEh of it / SQD subspace equals the full FCI space."""
@@ -160,6 +187,7 @@ def write_random_chains(path='random_control_v2.xlsx'):
     settings and n_b) for the chains and polyacenes. Recovered fraction of the correlation energy, 100 (E_HF - E)/(E_HF - E_ref);
     per run set the hardware run with the lowest energy and its paired random run (same n_b)."""
     r = pd.read_excel(path, index_col=0)
+    r = r[r.MaxIter == 10]             # same run selection as tab:chain_energies
     refs = pd.read_csv('manuscript_data/chains.csv').drop_duplicates(['name', 'basis']).set_index(['name', 'basis'])
     names = ['H26', 'H34', 'H42', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene']
     head = r'System & Basis & Shots & Method & $n_{\mathrm{b}}$ & Hardware (\%) & Random (\%) \\'
@@ -242,6 +270,7 @@ def write_qpu_calibration(path='manuscript_data/qpu_calibration.csv'):
 if __name__ == '__main__':
     print('diatomic rows:', write_diatomics(), '| chain rows:', write_chains())
     write_energies()
+    print('20-iteration rows:', write_energies_20iter())
     write_diatomic_control()
     write_random_chains()
     print('qpu calibration rows:', write_qpu_calibration())
