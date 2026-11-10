@@ -153,6 +153,12 @@ for name in ('H34', 'H42'):
         stem = f'1000000_{name}_STO-3G_L1_real_{be}_{meth}'
         m_ = json.load(open(f'{name}/STO-3G/L1/{stem}_meta.json'))
         put(f'esp{WORD[name]}{tag}', '\\ensuremath{' + ctab.sci_tex(ctab.esp(m_, meth, cal_.loc[stem])).strip('$') + '}')
+# Gap between the hardware SQD energies and the classical reference (DMRG; HCI for icosacene) from H34 on, over all
+# chains >= H34 and polyacenes, both shot budgets, bases and methods (lowest batch energy per run, 10 iterations)
+big = best[~best.name.isin(['H2', 'H10', 'H18', 'H26'])]
+gap_ = 1e3 * (big.E - big.E_ref)
+put('refgapLo', f'{gap_.min():.0f}')
+put('refgapHi', f'{gap_.max():.0f}')
 with open('manuscript_tables/numbers.tex', 'w') as f:
     for k, v in M.items():
         f.write(f'\\newcommand{{\\{k}}}{{{v}}}\n')
