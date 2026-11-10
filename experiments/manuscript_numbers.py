@@ -132,6 +132,27 @@ for name in ('H34', 'H42', 'H50'):
     put(f'dcz{WORD[name]}L', f'{int(ml["two_qubit_depth"])}')
     put(f'ncz{WORD[name]}D', f'{int(md["two_qubit_count_alpha"]):,}')
     put(f'dcz{WORD[name]}D', f'{int(md["two_qubit_depth"])}')
+# Gate-teleportation runtime break-even p*_tel = kappa^(-2/n_cut) (Gupta et al., Adv. Quantum Technol. 9, e70424 (2026),
+# Sec. V: 9^N = 1/eta^(2N) for N cut CNOTs, generalized to CP(theta) cuts with kappa^2 from Eq. cpoverhead), and the
+# estimated success probability ESP = prod (1 - eps_i) (Nishio et al. 2020) of the H34/H42 STO-3G circuits.
+import circuit_tables as ctab
+pt = {}
+for name in ('H26', 'H34', 'H42', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene'):
+    for basis in ('STO-3G', 'cc-pVDZ', 'cc-pVTZ'):
+        f = f'{name}/{basis}/L1/80000_{name}_{basis}_L1_real_ibm_pittsburgh_dLUCJ_meta.json'
+        if os.path.exists(f):
+            d = json.load(open(f))
+            pt[(name, basis)] = d['overhead'] ** (-1 / len(d['cuts']))
+ch_ = [v for (n, b), v in pt.items() if n.startswith('H')]
+ac_ = [v for (n, b), v in pt.items() if not n.startswith('H')]
+put('ptelChainLo', f'{min(ch_):.3f}'); put('ptelChainHi', f'{max(ch_):.3f}')
+put('ptelAceneLo', f'{min(ac_):.3f}'); put('ptelAceneHi', f'{max(ac_):.3f}')
+cal_ = pd.read_csv('manuscript_data/qpu_calibration.csv').set_index('file')
+for name in ('H34', 'H42'):
+    for meth, be, tag in (('LUCJ', 'ibm_pittsburgh', 'L'), ('dLUCJ', 'ibm_aachen', 'D')):
+        stem = f'1000000_{name}_STO-3G_L1_real_{be}_{meth}'
+        m_ = json.load(open(f'{name}/STO-3G/L1/{stem}_meta.json'))
+        put(f'esp{WORD[name]}{tag}', '\\ensuremath{' + ctab.sci_tex(ctab.esp(m_, meth, cal_.loc[stem])).strip('$') + '}')
 with open('manuscript_tables/numbers.tex', 'w') as f:
     for k, v in M.items():
         f.write(f'\\newcommand{{\\{k}}}{{{v}}}\n')

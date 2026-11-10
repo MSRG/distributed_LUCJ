@@ -77,15 +77,17 @@ def write_diatomics():
 
 def write_chains():
     rows = chain_rows()
-    L = [r'{\scriptsize\setlength{\tabcolsep}{3pt}', r'\begin{longtable}{llrrrrrrr}', r'\caption{\textbf{Circuit metadata of the hydrogen-chain and polyacene runs} ($L=1$, $8\times10^{4}$ nominal evaluations). LUCJ (\texttt{ibm\_quebec}; \texttt{ibm\_pittsburgh} for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene) where a monolithic circuit exists; '
-         r'dLUCJ (\texttt{ibm\_pittsburgh}): two-qubit gates per spin-sector circuit, sampling overhead $\kappa^{2}$, number of cuts $n_{\mathrm{cut}}$, QPD subexperiments $Q$ and shots per subexperiment.} \label{tab:chain_circuits}\\',
-         r'\toprule', r'Name & Basis & LUCJ $N_{\mathrm{q}}$ & LUCJ 2Q gates & dLUCJ $g_{\alpha}$ & $\kappa^{2}$ & Cuts $n_{\mathrm{cut}}$ & $Q$ & Shots per subexp. \\', r'\midrule', r'\endfirsthead',
-         r'\toprule', r'Name & Basis & LUCJ $N_{\mathrm{q}}$ & LUCJ 2Q gates & dLUCJ $g_{\alpha}$ & $\kappa^{2}$ & Cuts $n_{\mathrm{cut}}$ & $Q$ & Shots per subexp. \\', r'\midrule', r'\endhead',
+    head = r'Name & Basis & LUCJ $N_{\mathrm{q}}$ & LUCJ 2Q gates & dLUCJ $g_{\alpha}$ & $\kappa^{2}$ & Cuts $n_{\mathrm{cut}}$ & $Q$ & Shots per subexp. & $p^{\ast}_{\mathrm{tel}}$ \\'
+    L = [r'{\scriptsize\setlength{\tabcolsep}{3pt}', r'\begin{longtable}{llrrrrrrrr}', r'\caption{\textbf{Circuit metadata of the hydrogen-chain and polyacene runs} ($L=1$, $8\times10^{4}$ nominal evaluations). LUCJ (\texttt{ibm\_quebec}; \texttt{ibm\_pittsburgh} for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene) where a monolithic circuit exists; '
+         r'dLUCJ (\texttt{ibm\_pittsburgh}): two-qubit gates per spin-sector circuit, sampling overhead $\kappa^{2}$, number of cuts $n_{\mathrm{cut}}$, QPD subexperiments $Q$, shots per subexperiment, '
+         r'and the runtime break-even Bell-pair success probability $p^{\ast}_{\mathrm{tel}}=\kappa^{-2/n_{\mathrm{cut}}}$ of gate teleportation (Supplementary Section~\ref{section:teleportation}).} \label{tab:chain_circuits}\\',
+         r'\toprule', head, r'\midrule', r'\endfirsthead',
+         r'\toprule', head, r'\midrule', r'\endhead',
          r'\bottomrule', r'\endfoot']
     for name, basis, l, d in rows:
         lu = ('--', '--') if l is None else (l['n_qubits'], l['two_qubit_count'])
         L.append(f"{latex_name(name)} & {basis} & {lu[0]} & {lu[1]} & {d['two_qubit_count_alpha']} & {d['overhead']:.2f} & "
-                 f"{len(d['cuts'])} & {len(d['coefficients'])} & {d['shots_per_subcircuit']:,} \\\\")
+                 f"{len(d['cuts'])} & {len(d['coefficients'])} & {d['shots_per_subcircuit']:,} & {d['overhead'] ** (-1 / len(d['cuts'])):.3f} \\\\")
     L.append(r'\end{longtable}')
     L.append('}')
     open(f'{OUT}/tab_chain_circuits.tex', 'w').write('\n'.join(L) + '\n')
@@ -213,6 +215,22 @@ def write_random_chains(path='random_control_v2.xlsx'):
     return len(L) - 6
 
 
+def esp(m, method, c):
+    """Estimated success probability (Nishio et al., ACM JETC 16(3), 2020, Eq. 2): ESP = prod_i (1 - eps_i) over the gates
+    and measurements of the executed circuit, here with the median CZ, sqrt(X) and readout errors of the qubits/couplers the
+    circuit used (qpu_calibration.csv). X gates are given the sqrt(X) error; rz is virtual. dLUCJ: one half-circuit."""
+    g = m.get('gatecounts_alpha' if method == 'dLUCJ' else 'gatecounts') or {}
+    n1 = g.get('sx', 0) + g.get('x', 0)
+    return ((1 - c.e2q_median) ** g.get('cz', 0) * (1 - c.e1q_median) ** n1 * (1 - c.readout_median) ** g.get('measure', 0))
+
+
+def sci_tex(x):
+    if not np.isfinite(x) or x <= 0:
+        return '--'
+    e = int(np.floor(np.log10(x)))
+    return f'{x:.2f}' if e >= -1 else f'${x / 10 ** e:.1f}\\times10^{{{e}}}$'
+
+
 def write_qpu_calibration(path='manuscript_data/qpu_calibration.csv'):
     """SI Table tab:qpu_calibration: per hardware run, the circuit size (from *_meta.json) next to the backend calibration in
     effect at execution time (qpu_calibration.py: backend.properties(datetime=job creation) on the physical qubits and
@@ -221,14 +239,16 @@ def write_qpu_calibration(path='manuscript_data/qpu_calibration.csv'):
     cal = pd.read_csv(path).set_index('file')
     names = [f'H{n}' for n in (2, 10, 18, 26, 34, 42, 50)] + ['undecacene', 'dodecacene', 'icosacene', 'henicosacene']
     head = (r'System & Basis & Shots & Method & Backend & Date & $N_{\mathrm{2q}}$ & $D_{\mathrm{2q}}$ & '
-            r'$\epsilon_{\mathrm{2q}}$ & $\epsilon_{\mathrm{1q}}$ & $\epsilon_{\mathrm{ro}}$ & $T_1$ & $T_2$ \\')
-    unit = r' & & & & & & & & ($10^{-3}$) & ($10^{-4}$) & ($10^{-3}$) & ($\mu$s) & ($\mu$s) \\'
-    L = [r'{\tiny\setlength{\tabcolsep}{3pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llllllrrrrrrr}',
+            r'$\epsilon_{\mathrm{2q}}$ & $\epsilon_{\mathrm{1q}}$ & $\epsilon_{\mathrm{ro}}$ & $T_1$ & $T_2$ & ESP \\')
+    unit = r' & & & & & & & & ($10^{-3}$) & ($10^{-4}$) & ($10^{-3}$) & ($\mu$s) & ($\mu$s) & \\'
+    L = [r'{\tiny\setlength{\tabcolsep}{3pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llllllrrrrrrrr}',
          r'\caption{\textbf{Circuit size and device calibration of every hardware run.} $N_{\mathrm{2q}}$ and $D_{\mathrm{2q}}$: '
          r'two-qubit (CZ) gate count and depth of the transpiled circuit; for dLUCJ, of one half-circuit, i.e.\ of each executed '
          r'subexperiment. Error rates and coherence times are the medians over the physical qubits (readout, $\epsilon_{\mathrm{1q}}$ '
          r'of $\sqrt{X}$, $T_1$, $T_2$) and the CZ couplers ($\epsilon_{\mathrm{2q}}$) used by the circuit, from the backend calibration '
-         r'in effect when the job ran (taken 6\,min to 3\,h before execution).} \label{tab:qpu_calibration}\\',
+         r'in effect when the job ran (taken 6\,min to 3\,h before execution). ESP: estimated success probability '
+         r'$\prod_i(1-\epsilon_i)$ over the CZ gates, single-qubit gates ($\sqrt{X}$ and $X$, both with $\epsilon_{\mathrm{1q}}$) and measurements of the '
+         r'circuit, evaluated with the median error rates of the row; for dLUCJ, of one half-circuit.} \label{tab:qpu_calibration}\\',
          r'\toprule', head, unit, r'\midrule', r'\endfirsthead', r'\toprule', head, unit, r'\midrule', r'\endhead', r'\bottomrule', r'\endfoot']
     tex_be = lambda b: r'\texttt{' + b.replace('ibm_', '') + '}'
     n = 0
@@ -257,9 +277,10 @@ def write_qpu_calibration(path='manuscript_data/qpu_calibration.csv'):
                     if stem in cal.index:
                         c = cal.loc[stem]
                         row += [c.run_date[:10], str(n2), str(m.get('two_qubit_depth')), f'{1e3 * c.e2q_median:.2f}',
-                                f'{1e4 * c.e1q_median:.1f}', f'{1e3 * c.readout_median:.1f}', f'{c.t1_median_us:.0f}', f'{c.t2_median_us:.0f}']
+                                f'{1e4 * c.e1q_median:.1f}', f'{1e3 * c.readout_median:.1f}', f'{c.t1_median_us:.0f}', f'{c.t2_median_us:.0f}',
+                                sci_tex(esp(m, method, c))]
                     else:
-                        row += ['--', str(n2), str(m.get('two_qubit_depth'))] + ['--'] * 5
+                        row += ['--', str(n2), str(m.get('two_qubit_depth'))] + ['--'] * 6
                     L.append(' & '.join(row) + r' \\')
                     n += 1
     L += [r'\end{longtable}', '}']
