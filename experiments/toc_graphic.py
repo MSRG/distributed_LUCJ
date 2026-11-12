@@ -1,188 +1,148 @@
 #!/usr/bin/env python3
-"""JCTC TOC graphic (3.25 in x 1.75 in) for the dLUCJ paper, as an Inkscape-editable SVG.
+"""JCTC TOC graphic (3.25 in x 1.75 in) built from the real Fig. 1 source.
 
-Every element is a native SVG shape or text object, grouped into Inkscape layers:
-molecules, circuit, workflow, labels. Colors follow experiments/uoft_style.py.
+    python toc_graphic.py      # writes manuscript_figures/toc_graphic.svg (+ .png preview)
+
+Takes the Fig. 1 panel (group g532) out of GMJ_Figures/overview.svg, the Inkscape source of
+images/diagrams/overview2.png, keeps the circuit/cutting panel and the distributed-execution panel
+(the two device-layout panels are dropped to fit the TOC size), and fills the empty strip under the
+legend with one molecule from each benchmark set, drawn from the geometries in molecules/
+(N2, H10, undecacene). All Fig. 1 elements keep their original ids, styles and fonts, so the file
+opens in Inkscape as editable vector objects.
 """
+import copy
 import math
-import sys
+import subprocess
+import xml.etree.ElementTree as ET
+from pathlib import Path
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else "manuscript_figures/toc_graphic.svg"
-W, H = 1170, 630                    # 360 user units per inch -> 3.25 x 1.75 in
-BLUE, TEAL, PURPLE, RED = '#1E3765', '#007FA3', '#6D247A', '#DC4633'
-INK, GREY, LIGHT = '#1a1a1a', '#6b6b6b', '#d9d9d9'
-FONT = "font-family:Arial,Helvetica,'DejaVu Sans',sans-serif"
+import numpy as np
 
-layers = {k: [] for k in ['molecules', 'circuit', 'workflow', 'labels']}
+HERE = Path(__file__).resolve().parent
+SRC = HERE / 'GMJ_Figures' / 'overview.svg'
+OUT = HERE / 'manuscript_figures' / 'toc_graphic.svg'
+MOL = HERE / 'molecules'
 
+NS = {'svg': 'http://www.w3.org/2000/svg',
+      'inkscape': 'http://www.inkscape.org/namespaces/inkscape',
+      'sodipodi': 'http://inkscape.sourceforge.net/DTD/sodipodi-0.dtd',
+      'xlink': 'http://www.w3.org/1999/xlink'}
+for k, v in NS.items():
+    ET.register_namespace('' if k == 'svg' else k, v)
+S = '{%s}' % NS['svg']
 
-def text(layer, x, y, s, size=22, color=INK, anchor='middle', weight='normal', style=''):
-    layers[layer].append(
-        f'<text x="{x:.1f}" y="{y:.1f}" style="{FONT};font-size:{size}px;fill:{color};'
-        f'font-weight:{weight};text-anchor:{anchor};{style}">{s}</text>')
+# Fig. 1 elements of the two middle (device-layout) panels and their incoming arrows
+DROP = {'rect467', 'g531', 'g530', 'g486', 'g485', 'rect466', 'rect466-3', 'path467',
+        'text823', 'text823-2-0', 'path464-7', 'path464-5-6'}
+# distributed-execution panel, shifted left onto the dropped panels
+SHIFT = ['rect467-0-4', 'g1', 'g2', 'rect466-6-7', 'text823-9-2']
+DX = 396.0 * 0.2645833 - 642.0 * 0.2645833   # px -> mm user units: right panel starts where the middle one did
 
+tree = ET.parse(SRC)
+root = tree.getroot()
+layer = root.find(".//svg:g[@id='layer1']", NS)
+panel = layer.find("svg:g[@id='g532']", NS)
+for child in list(layer):
+    if child is not panel:
+        layer.remove(child)
 
-def sub(s):
-    return f'<tspan style="font-size:70%" baseline-shift="sub">{s}</tspan>'
+for child in list(panel):
+    if child.get('id') in DROP:
+        panel.remove(child)
+shift = ET.SubElement(panel, S + 'g', {'id': 'distributed_panel', 'transform': f'translate({DX:.4f},0)'})
+for eid in SHIFT:
+    el = panel.find(f"*[@id='{eid}']")
+    panel.remove(el)
+    shift.append(el)
 
+back = panel.find("svg:rect[@id='rect820-5']", NS)
+x0, y0 = float(back.get('x')), float(back.get('y'))
+w = float(back.get('width')) + DX
+h = float(back.get('height'))
+back.set('width', f'{w:.4f}')
 
-def sup(s):
-    return f'<tspan style="font-size:70%" baseline-shift="super">{s}</tspan>'
-
-
-def rect(layer, x, y, w, h, fill, rx=6, stroke='none', sw=0, extra=''):
-    layers[layer].append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{rx}" '
-                         f'style="fill:{fill};stroke:{stroke};stroke-width:{sw}{extra}"/>')
-
-
-def line(layer, x1, y1, x2, y2, color=INK, sw=2, extra=''):
-    layers[layer].append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" '
-                         f'style="stroke:{color};stroke-width:{sw}{extra}"/>')
-
-
-def circle(layer, cx, cy, r, fill, stroke='none', sw=0):
-    layers[layer].append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" '
-                         f'style="fill:{fill};stroke:{stroke};stroke-width:{sw}"/>')
-
-
-def arrow(layer, x1, y1, x2, y2, color=INK, sw=3):
-    layers[layer].append(f'<path d="M {x1:.1f},{y1:.1f} L {x2:.1f},{y2:.1f}" '
-                         f'style="fill:none;stroke:{color};stroke-width:{sw};marker-end:url(#arrow)"/>')
-
-
-# ------------------------------------------------------------------ molecules (left column)
-MX = 165
-text('labels', MX, 52, 'Benchmark systems', 24, INK, weight='bold')
-
-# diatomic: N2 (two atoms, triple bond)
-y0 = 120
-ax1, ax2 = MX - 45, MX + 45
-for dy in (-9, 0, 9):
-    line('molecules', ax1, y0 + dy, ax2, y0 + dy, GREY, 3)
-for x in (ax1, ax2):
-    circle('molecules', x, y0, 24, BLUE, '#ffffff', 2)
-    text('molecules', x, y0 + 8, 'N', 22, '#ffffff', weight='bold')
-text('labels', MX, y0 + 58, '35 diatomics', 20, GREY)
-
-# hydrogen chain
-y1 = 255
-n_h, sp = 8, 34
-x_start = MX - sp * (n_h - 1) / 2
-skip = (3, 4)
-for i in range(n_h - 1):
-    if i in (2, 3, 4):
-        continue
-    line('molecules', x_start + i * sp, y1, x_start + (i + 1) * sp, y1, GREY, 3)
-for i in range(n_h):
-    if i in skip:
-        continue
-    circle('molecules', x_start + i * sp, y1, 12, LIGHT, GREY, 2)
-text('molecules', x_start + 3.5 * sp, y1 + 7, '···', 26, GREY, weight='bold')
-text('labels', MX, y1 + 45, 'H' + sub('2') + '–H' + sub('50') + ' chains', 20, GREY)
-
-# polyacene: 5 fused rings with an ellipsis (pointy-top hexagons sharing vertical edges)
-y2 = 410
-r = 21
-dx = math.sqrt(3) * r
-n_ring = 5
-cx0 = MX - dx * (n_ring - 1) / 2
-for k in range(n_ring):
-    cx = cx0 + k * dx
-    pts = ' '.join(f'{cx + r * math.cos(math.radians(90 + 60 * j)):.1f},{y2 + r * math.sin(math.radians(90 + 60 * j)):.1f}'
-                   for j in range(6))
-    style = f'fill:none;stroke:{INK};stroke-width:3;stroke-linejoin:round'
-    if k == 2:
-        style = f'fill:none;stroke:{GREY};stroke-width:3;stroke-dasharray:6,5;stroke-linejoin:round'
-    layers['molecules'].append(f'<polygon points="{pts}" style="{style}"/>')
-text('labels', MX, y2 + 58, '4 polyacenes, C' + sub('46') + '–C' + sub('86'), 20, GREY)
-text('labels', MX, y2 + 88, 'up to 172 qubits', 20, GREY)
-
-# divider
-line('labels', 322, 30, 322, 600, LIGHT, 2)
-
-# ------------------------------------------------------------------ circuit (middle)
-CX0, CX1 = 372, 770
-text('labels', (CX0 + CX1) / 2, 52, 'LUCJ cut at the α–β boundary', 24, INK, weight='bold')
-ya = [105, 140, 175]         # alpha wires
-yb = [335, 370, 405]         # beta wires
-for y in ya + yb:
-    line('circuit', CX0 + 35, y, CX1 - 10, y, INK, 1.5)
-text('circuit', CX0 + 12, 150, 'α', 34, PURPLE, weight='bold')
-text('circuit', CX0 + 12, 380, 'β', 34, TEAL, weight='bold')
+# ---------------------------------------------------------------- molecules under the legend
+BOX = (25.0, 184.0, 22.0, 44.5)  # x, y, w, h in the same units as the legend box (x 25, w 22)
+mol = ET.SubElement(panel, S + 'g', {'id': 'molecules', '{%s}label' % NS['inkscape']: 'molecules'})
+ET.SubElement(mol, S + 'rect', {
+    'id': 'molecule_box', 'x': f'{BOX[0]}', 'y': f'{BOX[1]}', 'width': f'{BOX[2]}', 'height': f'{BOX[3]}',
+    'style': 'fill:#ffffff;fill-opacity:1;stroke:#000000;stroke-width:0.2'})
+TEXT = ("font-size:{size}px;font-family:'Times New Roman';-inkscape-font-specification:'Times New Roman';"
+        "text-anchor:middle;fill:#000000")
+COLORS = {'H': '#ffffff', 'C': '#606060', 'N': '#3050f8'}
+RADII = {'H': 0.55, 'C': 0.45, 'N': 0.95}
 
 
-def gate_col(x, w, label, ys, color):
-    rect('circuit', x, ys[0] - 22, w, ys[-1] - ys[0] + 44, color, rx=5)
-    text('circuit', x + w / 2, (ys[0] + ys[-1]) / 2 + 9, label, 24, '#ffffff')
+def read_xyz(path):
+    lines = path.read_text().split('\n')
+    n = int(lines[0])
+    atoms = [ln.split() for ln in lines[2:2 + n]]
+    return [a[0] for a in atoms], np.array([[float(v) for v in a[1:4]] for a in atoms])
 
 
-gate_col(CX0 + 50, 70, 'e' + sup('K'), ya, PURPLE)
-gate_col(CX0 + 132, 78, 'e' + sup('iJ' + '<tspan style="font-size:80%">αα</tspan>'), ya, PURPLE)
-gate_col(CX0 + 50, 70, 'e' + sup('K'), yb, TEAL)
-gate_col(CX0 + 132, 78, 'e' + sup('iJ' + '<tspan style="font-size:80%">ββ</tspan>'), yb, TEAL)
-gate_col(CX1 - 90, 74, 'e' + sup('−K'), ya, PURPLE)
-gate_col(CX1 - 90, 74, 'e' + sup('−K'), yb, TEAL)
-
-# opposite-spin controlled-phase gates crossing the cut
-for i, x in enumerate([CX0 + 228, CX0 + 258, CX0 + 288]):
-    line('circuit', x, ya[i], x, yb[i], RED, 3)
-    circle('circuit', x, ya[i], 7, RED)
-    circle('circuit', x, yb[i], 7, RED)
-text('circuit', CX0 + 220, 232, 'CP(θ)', 20, RED, anchor='end', weight='bold')
-
-# QPD cut
-line('circuit', CX0 + 20, 272, CX1 - 10, 272, RED, 3, ';stroke-dasharray:12,8')
-text('circuit', CX1 - 10, 262, 'QPD cut', 21, RED, anchor='end', weight='bold')
-
-# chips under the circuit: alpha and beta halves on separate QPUs
+def project(xyz):
+    """2D coordinates in the plane of largest extent (PCA), long axis horizontal."""
+    c = xyz - xyz.mean(0)
+    if len(c) < 3:
+        return np.c_[np.linalg.norm(c, axis=1) * np.sign(c[:, np.argmax(np.abs(c).max(0))]), np.zeros(len(c))]
+    _, _, vt = np.linalg.svd(c, full_matrices=False)
+    return c @ vt[:2].T
 
 
-def chip(x, y, w, h, color, label):
-    for k in range(5):  # pins
-        px = x + 10 + k * (w - 20) / 4
-        line('workflow', px, y - 8, px, y, GREY, 3)
-        line('workflow', px, y + h, px, y + h + 8, GREY, 3)
-    rect('workflow', x, y, w, h, color, rx=8)
-    text('workflow', x + w / 2, y + h / 2 + 8, label, 21, '#ffffff', weight='bold')
+def draw(name, path, cy, width, label, skip_h=False, bond_w=0.3):
+    el, xyz = read_xyz(path)
+    keep = [i for i, e in enumerate(el) if not (skip_h and e == 'H')]
+    el, xyz = [el[i] for i in keep], xyz[keep]
+    p = project(xyz)
+    span = p[:, 0].max() - p[:, 0].min()
+    s = width / span if span > 0 else 1.0
+    cx = BOX[0] + BOX[2] / 2
+    pts = [(cx + (x - (p[:, 0].max() + p[:, 0].min()) / 2) * s, cy - y * s) for x, y in p]
+    g = ET.SubElement(mol, S + 'g', {'id': f'mol_{name}', '{%s}label' % NS['inkscape']: name})
+    cut = 1.75 if el[0] == 'C' else (1.3 if 'H' in el and len(el) > 2 else 1.3)
+    for i in range(len(el)):
+        for j in range(i + 1, len(el)):
+            d = np.linalg.norm(xyz[i] - xyz[j])
+            if d < cut and not (el[i] == 'H' and el[j] == 'H' and len(el) > 2):
+                n_lines = 3 if el[i] == el[j] == 'N' else 1
+                for k in range(n_lines):
+                    off = (k - (n_lines - 1) / 2) * 0.45
+                    ET.SubElement(g, S + 'line', {
+                        'x1': f'{pts[i][0]:.3f}', 'y1': f'{pts[i][1] + off:.3f}',
+                        'x2': f'{pts[j][0]:.3f}', 'y2': f'{pts[j][1] + off:.3f}',
+                        'style': f'stroke:#000000;stroke-width:{bond_w};stroke-linecap:round'})
+    if not skip_h:
+        for (x, y), e in zip(pts, el):
+            ET.SubElement(g, S + 'circle', {'cx': f'{x:.3f}', 'cy': f'{y:.3f}', 'r': f'{RADII[e]}',
+                                             'style': f'fill:{COLORS[e]};stroke:#000000;stroke-width:0.2'})
+    t = ET.SubElement(g, S + 'text', {'x': f'{cx:.3f}', 'y': f'{cy + 5.2:.3f}', 'style': TEXT.format(size=2.6)})
+    t.text = label
+    return g
 
 
-chip(CX0 + 40, 480, 150, 62, PURPLE, 'QPU α')
-chip(CX1 - 190, 480, 150, 62, TEAL, 'QPU β')
-text('labels', (CX0 + CX1) / 2, 590, 'half the qubits per processor', 20, GREY)
+draw('N2', MOL / 'diatomics' / 'NN.xyz', BOX[1] + 5.0, 5.5, 'Diatomics')
+draw('H10', MOL / 'hydrogen_chains' / 'H10.xyz', BOX[1] + 19.5, 18.5, 'Hydrogen chains')
+draw('undecacene', MOL / 'n_acenes' / 'undecacene.xyz', BOX[1] + 34.0, 19.5, 'Polyacenes',
+     skip_h=True, bond_w=0.22)
 
-line('labels', 800, 30, 800, 600, LIGHT, 2)
+# ---------------------------------------------------------------- page: 3.25 x 1.75 in around the panel
+pad_y = 1.0
+vh = h + 2 * pad_y
+vw = vh * 3.25 / 1.75
+vx = x0 + w / 2 - vw / 2
+root.set('width', '3.25in')
+root.set('height', '1.75in')
+root.set('viewBox', f'{vx:.4f} {y0 - pad_y:.4f} {vw:.4f} {vh:.4f}')
+named = root.find('sodipodi:namedview', NS)
+if named is not None:
+    root.remove(named)
+bg = ET.Element(S + 'rect', {'id': 'toc_background', 'x': f'{vx:.4f}', 'y': f'{y0 - pad_y:.4f}',
+                             'width': f'{vw:.4f}', 'height': f'{vh:.4f}', 'style': 'fill:#ffffff'})
+layer.insert(0, bg)
+root.set('{%s}docname' % NS['sodipodi'], OUT.name)
 
-# ------------------------------------------------------------------ workflow (right column)
-RX = 985
-text('labels', RX, 52, 'Recombine and solve', 24, INK, weight='bold')
-
-
-def box(y, h, fill, lines_, color='#ffffff'):
-    rect('workflow', RX - 160, y, 320, h, fill, rx=12)
-    for i, s in enumerate(lines_):
-        text('workflow', RX, y + h / 2 + 8 + (i - (len(lines_) - 1) / 2) * 28, s, 21, color)
-
-
-box(95, 78, LIGHT, ['recombine counts with', 'quasi-probabilities'], INK)
-arrow('workflow', RX, 178, RX, 212)
-box(218, 78, LIGHT, ['configuration recovery'], INK)
-arrow('workflow', RX, 301, RX, 335)
-box(341, 78, BLUE, ['SQD diagonalization', 'on classical HPC'])
-arrow('workflow', RX, 424, RX, 458)
-text('workflow', RX, 505, 'E' + sub('dLUCJ') + ' ≈ E' + sub('LUCJ'), 32, INK, weight='bold')
-text('labels', RX, 560, 'within 0.45 mE' + sub('h') + ' up to 36 qubits,', 20, GREY)
-text('labels', RX, 588, 'a path to multi-QPU chemistry', 20, GREY)
-
-# ------------------------------------------------------------------ assemble
-defs = (f'<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" '
-        f'orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" style="fill:{INK}"/></marker></defs>')
-body = [f'<rect x="0" y="0" width="{W}" height="{H}" style="fill:#ffffff" id="background"/>']
-for name, els in layers.items():
-    body.append(f'<g inkscape:groupmode="layer" inkscape:label="{name}" id="layer_{name}">')
-    body += ['  ' + e for e in els]
-    body.append('</g>')
-svg = (f'<?xml version="1.0" encoding="UTF-8"?>\n'
-       f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" '
-       f'width="3.25in" height="1.75in" viewBox="0 0 {W} {H}">\n{defs}\n' + '\n'.join(body) + '\n</svg>\n')
-open(OUT, 'w').write(svg)
-print('wrote', OUT)
+OUT.parent.mkdir(exist_ok=True)
+tree.write(OUT, xml_declaration=True, encoding='UTF-8')
+subprocess.run(['inkscape', str(OUT), '--export-type=png', '--export-dpi=300',
+                f'--export-filename={OUT.with_suffix(".png")}'], check=True, capture_output=True)
+print('wrote', OUT, 'and', OUT.with_suffix('.png'))
