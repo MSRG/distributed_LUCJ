@@ -29,9 +29,13 @@ from qiskit_addon_sqd.subsampling import postselect_and_subsample
 from qiskit_ibm_runtime.fake_provider import FakeQuebec
 from qiskit_ibm_runtime import QiskitRuntimeService, Batch
 from qiskit_ibm_runtime import SamplerV2 as Sampler
+from qiskit_ibm_runtime import SamplerOptions
 
 from qiskit_addon_cutting import partition_problem, generate_cutting_experiments, reconstruct_expectation_values
 from qiskit_addon_cutting.automated_cut_finding import find_cuts,OptimizationParameters,DeviceConstraints
+
+import mthree
+import json
 
 
 
@@ -59,6 +63,7 @@ class LUCJ:
                  token = None,
                  channel='ibm_quantum',
                  instance='ibm-q/open/main',
+                 account_name=None,
                  # basis_gates = 'real', # GMJ 11/14/25: removed as it's not implemented
                  distributed=False, 
                  backend_name='default',
@@ -71,9 +76,11 @@ class LUCJ:
                  max_cycle = 200,
                  temp_dir="./",
                  clean_temp_dir=False,
-                 n_jobs=None,   
+                 n_jobs=None,
                  savecircuits=True,
-                 verbose=False):
+                 verbose=False,
+                 use_mthree=False,
+                 err_suppression_methods=[]):
                  # shot_scaling=True
                  # fractional_gates=False):# GMJ 11/14/25:removed as it's not implemented
         
@@ -187,6 +194,8 @@ class LUCJ:
         self.spin_sq=spin_sq
         self.charge=charge
         self.save_molden=save_molden
+        self.use_mthree=use_mthree
+        self.err_suppression_methods = err_suppression_methods
           
         if self.spin_sq==0:
             self.open_shell=False
@@ -207,6 +216,7 @@ class LUCJ:
         self.token = token 
         self.channel=channel
         self.instance=instance
+        self.account_name=account_name
         self.distributed=distributed
 
         # Print options
@@ -287,7 +297,8 @@ class LUCJ:
         if self.open_shell:
             scf = pyscf.scf.UHF(mol).run()
         else:
-            if np.sum(mol.nelec)<=30 and len(self.active_space)<=30:
+            #if np.sum(mol.nelec)<=30 and len(self.active_space)<=30:
+            if True:                                                            ## SJW
                 scf = pyscf.scf.RHF(mol).run()
             else:
                 # Increase cycles and remove linear dependence
@@ -599,7 +610,10 @@ class LUCJ:
             self.backend = backend
             
         else:
-            service = QiskitRuntimeService(token = self.token, channel = self.channel, instance=self.instance)
+            if self.account_name is None:
+                service = QiskitRuntimeService(token = self.token, channel = self.channel, instance=self.instance)
+            else:
+                service = QiskitRuntimeService(name = self.account_name)
             
             if self.device == 'real' and self.backend_name == 'default':
                 #print('Default Backend')
@@ -613,7 +627,7 @@ class LUCJ:
                 print(f'Default ({self.backend_name}) Backend')
                 
             else:
-                service = QiskitRuntimeService(token = self.token, channel = self.channel, instance=self.instance)
+                #service = QiskitRuntimeService(token = self.token, channel = self.channel, instance=self.instance)
                 try:
                     backend = service.backend(self.backend_name)
                     self.backend = backend
@@ -771,7 +785,19 @@ class LUCJ:
 
     def RunDevice(self):
         circuit = self.Circuit()
-        circuit = self.Transpile(circuit)        
+        circuit = self.Transpile(circuit)
+
+        if self.use_mthree == True:
+            mit = mthree.M3Mitigation(self.backend)
+
+        sampler_options = SamplerOptions()
+        if "pt" in self.err_suppression_methods:
+            sampler_options.twirling.enable_gates = True
+        if "mt" in self.err_suppression_methods:
+            sampler_options.twirling.enable_measure = True
+        if "dd" in self.err_suppression_methods:
+            sampler_options.dynamical_decoupling.enable = True
+
         if self.distributed:
             if self.device == 'statevector':
                 sampler = StatevectorSampler(default_shots=self.shots, seed=42)
@@ -783,11 +809,14 @@ class LUCJ:
             else:
                 
                 with Batch(backend=self.backend) as batch:
-                    sampler = Sampler(mode=batch)
+                    sampler = Sampler(mode=batch, options=sampler_options)
                     jobs = {
                         label: sampler.run(subsystem_subexpts, shots=self.shots)
                         for label, subsystem_subexpts in circuit.items()
                     }
+                    if self.use_mthree == True:
+                        qubit_mapping = mthree.utils.final_measurement_mapping(circuit[0])
+                        mit.cals_from_system(qubit_mapping, runtime_mode=batch)
                     
                 with open(f"{self.general_name}_jobid.txt",'w') as file:
                     file.write(batch.session_id)
@@ -828,8 +857,12 @@ class LUCJ:
                 job = sampler.run([circuit])
                 
             else:
-                sampler = Sampler(mode=self.backend)
-                job = sampler.run([circuit],shots=self.shots)#,shots=200_000)
+                with Batch(self.backend) as batch:
+                    sampler = Sampler(mode=batch, options=sampler_options)
+                    job = sampler.run([circuit],shots=self.shots)#,shots=200_000)
+                    if self.use_mthree == True:
+                        qubit_mapping = mthree.utils.final_measurement_mapping(circuit)
+                        mit.cals_from_system(qubit_mapping, runtime_mode=batch)                    
                 
             
             with open(f"{self.general_name}_jobid.txt",'w') as file:
@@ -840,8 +873,15 @@ class LUCJ:
 
             np.savez(f'{self.general_name}_counts.npz', bitstring_matrix_full=bitstring_matrix_full, probs_arr_full=probs_arr_full)
 
+            if self.use_mthree == True:
+                mit.cals_to_file(f'{self.general_name}_mthree_cals.json')
+                with open(f'{self.general_name}_qubit_mapping.json', 'w') as f_mapping:
+                    json.dump(qubit_mapping, f_mapping)
+
+
         # Set this so we can postprocess after a run 
         self.bitstring_matrix_full = bitstring_matrix_full
+        self.mit = mit
 
         
     def PostprocessFulqrum(self):
