@@ -61,14 +61,16 @@ for path in sorted(glob.glob('v2_jobs/logs/*/v2_*')):
                      dim_eff=int(n[i]), dim_eff_max=int(n.max()), dE_last=its[-2]['best'] - last['best'],
                      log=os.path.relpath(path)))
 
-df = pd.DataFrame(rows).drop_duplicates(['name', 'basis', 'method', 'backend', 'shots', 'spb', 'maxiter', 'batches'], keep='last')
+df = pd.DataFrame(rows)
 
-# The lowest final-iteration batch energy must be the JSON's final_energy; drop logs that belong to a different run
+# The lowest final-iteration batch energy must be the JSON's final_energy; drop logs that belong to a different run.
+# Done before de-duplicating: the same run was post-processed on several clusters (unseeded, so with different
+# energies; see duplicate_runs/), and only the log of the copy whose JSON was kept may be used.
 ok = []
 for _, r in df.iterrows():
     f = (f"{r['name']}/{r['basis']}/L1/{r['shots']}_{r['name']}_{r['basis']}_L1_real_{r['backend']}_{r['method']}"
          f"_v2_energy_{r['spb']}spb_{r['maxiter']}maxiter_{r['batches']}batches.json")
     ok.append(os.path.exists(f) and abs(json.load(open(f))['final_energy'] - r['E_min']) < 1e-6)
-df = df[ok]
+df = df[ok].drop_duplicates(['name', 'basis', 'method', 'backend', 'shots', 'spb', 'maxiter', 'batches'], keep='last')
 df.to_csv('manuscript_data/v2_log_stats.csv', index=False)
 print('wrote manuscript_data/v2_log_stats.csv', len(df), 'rows')
