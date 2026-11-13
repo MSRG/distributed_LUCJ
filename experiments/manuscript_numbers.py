@@ -159,6 +159,13 @@ big = best[~best.name.isin(['H2', 'H10', 'H18', 'H26'])]
 gap_ = 1e3 * (big.E - big.E_ref)
 put('refgapLo', f'{gap_.min():.0f}')
 put('refgapHi', f'{gap_.max():.0f}')
+# Negative QPD weights of H34 STO-3G dLUCJ (Methods): share of distinct strings with negative weight over the two shot
+# budgets, and share of the total absolute weight on them (set by the QPD coefficients). From qpd_negative_weight.py.
+qn = pd.read_csv('manuscript_data/qpd_negative_weight.csv')
+qn = qn[(qn.name == 'H34') & (qn.basis == 'STO-3G')]
+put('negstrHthreefourLo', f'{qn.neg_strings_pct.min():.0f}')
+put('negstrHthreefourHi', f'{qn.neg_strings_pct.max():.0f}')
+put('negabsHthreefour', f'{qn.neg_abs_weight_pct.mean():.1f}')
 with open('manuscript_tables/numbers.tex', 'w') as f:
     for k, v in M.items():
         f.write(f'\\newcommand{{\\{k}}}{{{v}}}\n')

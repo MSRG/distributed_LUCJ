@@ -198,6 +198,11 @@ NODES = [
     dict(id='g_cd', t='script', label='counts_diagnostics.py', src=E + 'counts_diagnostics.py', run='python counts_diagnostics.py',
          desc='collect() analyses every 8×10⁴-shot counts file (dLUCJ pittsburgh and aachen, LUCJ quebec): valid-shot fraction, excitation levels, '
               'single and same-spin double excitations of the HF determinant found. Also imported as a module for BACKEND and analyze().'),
+    dict(id='g_qnw', t='script', label='qpd_negative_weight.py', src=E + 'qpd_negative_weight.py',
+         run='python qpd_negative_weight.py   # --data <experiments dir> when the counts live in another checkout',
+         desc='Per dLUCJ counts file (chains/acenes 8×10⁴ and 10⁶, diatomics 10⁴): share of distinct strings with negative QPD weight, share of '
+              'the absolute weight on them (the mass PostprocessFulqrum clips), and the same share predicted from the QPD coefficients in the '
+              'meta json. They agree exactly from H₂₆ on and for the polyacenes, where every shot gives a new string.'),
     dict(id='g_ce', t='script', label='compile_energies.py', src=E + 'compile_energies.py', run='python compile_energies.py --write',
          desc='Builds the classical reference sheets from the per-molecule Energy.csv and dmrg_Energy.csv files, and the legacy best_*.xlsx / '
               'updated_*_postprocessed_diatomics.xlsx sheets from the SQD energy files. Dry run without --write.'),
@@ -248,6 +253,9 @@ NODES = [
          desc='Every valid chain/acene SQD energy with its settings (spb, maxiter, batches), E_HF, E_ref, reference source and recovered fraction.'),
     dict(id='d_cdiag', t='data', label='counts_diagnostics.csv', path=E + 'counts_diagnostics.csv', match=r'counts_diagnostics\.csv$',
          desc='Per counts file: valid_shots_pct, valid_random_pct, mean_excitation, singles/doubles found.'),
+    dict(id='d_qnw', t='data', label='qpd_negative_weight.csv', path=E + 'manuscript_data/qpd_negative_weight.csv', match=EXP + r'qpd_negative_weight\.csv$',
+         desc='One row per dLUCJ run: neg_strings_pct, neg_abs_weight_pct, neg_abs_weight_qpd_pct, distinct_per_shot, kappa. '
+              'Source of the H₃₄ STO-3G "45–51% of the distinct strings, 8.3% of the absolute weight" sentence in Methods.'),
     dict(id='d_chains_v2', t='data', label='chains_v2.csv', path=E + 'manuscript_data/chains_v2.csv', match=EXP + r'chains_v2\.csv$',
          desc='chains.csv columns, from the batch-overwrite-fixed (v2) energies; read by Table S7 and the text macros.'),
     dict(id='d_v2stats', t='data', label='v2_log_stats.csv', path=E + 'manuscript_data/v2_log_stats.csv', match=EXP + r'v2_log_stats\.csv$',
@@ -420,6 +428,7 @@ p_dia nb_dmrg; r_c_meta_p g_cd; r_jobid g_cbl; nb_hwd r_jobid; nb_run r_jobid; n
 p_h2n nb_hwd; p_acene nb_hwd; p_dia nb_hwc; p_acene nb_hwc; p_dia nb_hwa; p_h2n nb_hwa
 p_h2n nb_pf; p_acene nb_pf; p_acene g_pdice; p_dia g_pfc; p_dia nb_plf; p_acene nb_plf
 nb_run x_qd; x_qd nb_plf; x_uhf g_ce; x_gmjcsv g_pdice
+r_c_counts_p8 g_qnw; r_c_meta_p g_qnw; r_da_counts g_qnw; r_da_meta g_qnw; g_qnw d_qnw; d_qnw g_mn
 """
 
 # Shown next to the edge in the detail panel.
@@ -442,6 +451,7 @@ nb_hwd r_da_meta; nb_run r_dq_meta; nb_run r_c_meta_q; nb_hwc r_c_meta_p; nb_hwc
 nb_hwd r_jobid; nb_run r_jobid; nb_hwc r_jobid; nb_hwa r_jobid; r_c_meta_p g_cbl; r_jobid g_cbl
 l_cls g_rh; g_rh r_cl_energy; l_cls g_ra; g_ra r_cl_energy
 r_c_counts_p8 g_pfc; r_c_counts_q8 g_pfc; r_c_fcid g_pfc; r_c_counts_q4 g_pdice; r_c_fcid g_pdice
+r_c_meta_p g_qnw; r_da_meta g_qnw
 """
 # Metadata, job ids and FCIDUMPs are written inside dlucj.generallucj.initlucj(); run_hchains.py / run_nacenes.py and the
 # post-processing scripts put their file names inside generated job-script templates, which the scan does not read.
