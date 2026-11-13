@@ -165,7 +165,19 @@ qn = pd.read_csv('manuscript_data/qpd_negative_weight.csv')
 qn = qn[(qn.name == 'H34') & (qn.basis == 'STO-3G')]
 put('negstrHthreefourLo', f'{qn.neg_strings_pct.min():.0f}')
 put('negstrHthreefourHi', f'{qn.neg_strings_pct.max():.0f}')
-put('negabsHthreefour', f'{qn.neg_abs_weight_pct.mean():.1f}')
+# the share is set by the QPD coefficients, so both H34 STO-3G runs give the same value: quote the 8x10^4 run and check
+# that the 10^6 run agrees instead of averaging them
+ref = qn[qn.shots == 80_000].neg_abs_weight_pct.iloc[0]
+assert np.allclose(qn.neg_abs_weight_pct, ref, atol=1e-6), qn.neg_abs_weight_pct.tolist()
+put('negabsHthreefour', f'{ref:.1f}')
+# same share from H26 on (every shot a new string, so it equals the QPD prediction) against the polyacenes, both shot
+# budgets; ranges over runs, no averaging
+qa = pd.read_csv('manuscript_data/qpd_negative_weight.csv')
+qa = qa[qa.group != 'diatomic']
+ch_ = qa[qa.name.isin(['H26', 'H34', 'H42', 'H50'])].neg_abs_weight_pct
+ac_ = qa[qa.group == 'acene'].neg_abs_weight_pct
+put('negabsChainLo', f'{ch_.min():.1f}'); put('negabsChainHi', f'{ch_.max():.1f}')
+put('negabsAceneLo', f'{ac_.min():.0f}'); put('negabsAceneHi', f'{ac_.max():.0f}')
 with open('manuscript_tables/numbers.tex', 'w') as f:
     for k, v in M.items():
         f.write(f'\\newcommand{{\\{k}}}{{{v}}}\n')
