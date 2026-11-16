@@ -37,6 +37,17 @@ ACENES = ["undecacene", "dodecacene", "icosacene", "henicosacene"]
 # Override with SHOTS=1000000 python compile_energies.py to compile the 1M-shot campaign instead.
 SHOTS = os.environ.get("SHOTS", "80000")
 BACKENDS = {"LUCJ": {"ibm_quebec", "ibm_pittsburgh"}, "dLUCJ": {"ibm_pittsburgh", "ibm_aachen"}}
+# 80k LUCJ is ibm_quebec except these systems, which have no 80k ibm_quebec counts (same rule as manuscript_data.py).
+# The 80k ibm_pittsburgh LUCJ reruns of other chains (H34) are a same-device check, not the reported LUCJ run.
+LUCJ_PITTSBURGH = {"H2", "H10", "H18", "undecacene"}
+
+
+def _reported_backend(r):
+    if r["Backend"] not in BACKENDS[r["Distributed"]]:
+        return False
+    if r["Distributed"] == "LUCJ" and SHOTS == "80000":
+        return (r["Backend"] == "ibm_pittsburgh") == (r["Name"] in LUCJ_PITTSBURGH)
+    return True
 
 
 # ---------------------------------------------------------------- classical references
@@ -211,7 +222,7 @@ def _with_dmrg(df, ref):
 def quantum_hchains_v2(ref):
     df = v2_runs(f"H*/*/*/{SHOTS}_*_v2_energy_*.json")
     df = df[~df["Random"] & df["Name"].str.fullmatch(r"H\d+")].copy()
-    df = df[df.apply(lambda r: r["Backend"] in BACKENDS[r["Distributed"]], axis=1)]
+    df = df[df.apply(_reported_backend, axis=1)]
     df["2n"] = [int(n.replace("H", "")) for n in df["Name"]]
     df = df[df["2n"].isin(H2N_CHAINS)].sort_values(by=["2n", "Basis Set", "Distributed", "NumBatches"])
     df = _with_dmrg(df, ref)
@@ -222,7 +233,7 @@ def quantum_hchains_v2(ref):
 def quantum_nacenes_v2(ref):
     df = pd.concat([v2_runs(f"{mol}/*/*/{SHOTS}_*_v2_energy_*.json") for mol in ACENES], ignore_index=True)  # concat drops the None
     df = df[~df["Random"]]
-    df = df[df.apply(lambda r: r["Backend"] in BACKENDS[r["Distributed"]], axis=1)]
+    df = df[df.apply(_reported_backend, axis=1)]
     return _with_dmrg(df, ref).sort_values(by=["Name", "Basis Set", "Distributed", "NumBatches"]).reset_index(drop=True)
 
 
