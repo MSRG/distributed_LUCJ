@@ -127,7 +127,8 @@ put('eroHi', f'{1e3 * cal.readout_median.max():.1f}')
 put('eoneqHi', f'{1e4 * cal.e1q_median.max():.1f}')
 for name in ('H34', 'H42', 'H50'):
     ml = json.load(open(f'{name}/STO-3G/L1/1000000_{name}_STO-3G_L1_real_ibm_pittsburgh_LUCJ_meta.json'))
-    md = json.load(open(f'{name}/STO-3G/L1/80000_{name}_STO-3G_L1_real_ibm_pittsburgh_dLUCJ_meta.json'))
+    # same pair of runs as the esp* macros below: 1e6 evaluations, LUCJ on ibm_pittsburgh, dLUCJ on ibm_aachen
+    md = json.load(open(f'{name}/STO-3G/L1/1000000_{name}_STO-3G_L1_real_ibm_aachen_dLUCJ_meta.json'))
     put(f'ncz{WORD[name]}L', f'{int(ml["two_qubit_count"]):,}')
     put(f'dcz{WORD[name]}L', f'{int(ml["two_qubit_depth"])}')
     put(f'ncz{WORD[name]}D', f'{int(md["two_qubit_count_alpha"]):,}')
