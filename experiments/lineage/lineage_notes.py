@@ -57,7 +57,7 @@ NODES = [
     dict(id='ts3', t='item', k='Table S3', label='Polyacene electronic-structure data', grp='Supplementary', tex='tab:nacenedata · SI.tex', path='SI.tex',
          desc='Active spaces of undecacene, dodecacene, icosacene and henicosacene.', flags=[('hand', 'Printed by LaTexTables.ipynb and pasted by hand.')]),
     dict(id='ts4', t='item', k='Table S4', label='Circuit metadata, diatomics', grp='Supplementary', tex='tab:diatomic_circuits · SI.tex', path='SI.tex',
-         desc='LUCJ (ibm_quebec) qubits, depth, 2Q depth and gates; dLUCJ (ibm_aachen) g_α, κ², QPD subexperiments and shots per subexperiment.'),
+         desc='LUCJ (ibm_quebec) qubits, depth, 2Q depth and gates; dLUCJ (ibm_aachen) g_α/g_β and 2Q depth (maxima over the QPD subexperiments, read from the saved *_alpha/beta.qpy), κ², QPD subexperiments and shots per subexperiment.'),
     dict(id='ts5', t='item', k='Table S5', label='Circuit metadata, chains and polyacenes', grp='Supplementary', tex='tab:chain_circuits · SI.tex', path='SI.tex',
          desc='LUCJ (8×10⁴ ibm_quebec run, else 8×10⁴ ibm_pittsburgh run) and dLUCJ (ibm_pittsburgh, 8×10⁴) circuit statistics.'),
     dict(id='ts_rc', t='item', k='SI table', label='Hardware vs random bitstrings, chains and polyacenes', grp='Supplementary', tex='tab:random_chains · SI.tex', path='SI.tex',

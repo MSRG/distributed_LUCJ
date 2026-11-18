@@ -40,9 +40,37 @@ def diatomic_rows():
         l = load(f'{mol}/{basis}/{L}/{mol}_{basis}_{L}_real_ibm_quebec_LUCJ_meta.json')
         if d is None or l is None:
             continue
+        ga, gb, dd = subexperiment_max(f)
         rows.append((mol, ORDER[basis], basis, int(L[1:]), l['n_qubits'], l['depth'], l['two_qubit_depth'], l['two_qubit_count'],
-                     d['two_qubit_count_alpha'], d['two_qubit_count_beta'], d['two_qubit_depth'], d['overhead'], len(d['coefficients']), d['shots_per_subcircuit']))
-    return sorted(rows, key=lambda r: (r[0], r[1], r[3]))
+                     ga, gb, dd, d['overhead'], len(d['coefficients']), d['shots_per_subcircuit']))
+    # printed order: formula, case-insensitive (B2, BBe, BC, Be2, BeC, ...)
+    return sorted(rows, key=lambda r: (diatomic_name(r[0]).replace('$_', '').replace('$', '').lower(), r[1], r[3]))
+
+
+def subexperiment_max(meta_path):
+    """Two-qubit gate counts (alpha, beta) and two-qubit depth, each the maximum over the QPD subexperiments
+    (the depth also over both spin sectors, as printed in the Overleaf SI under the D_alpha header).
+
+    The meta JSON stores subexperiment 0 only. The subexperiment in which every cut gate is replaced by its identity
+    term can compile to far fewer gates, so the SI quotes the maximum, read from the saved ISA circuits (*_alpha/beta.qpy).
+    """
+    from qiskit import qpy
+    out, depth = [], 0
+    for s in ('alpha', 'beta'):
+        with open(meta_path.replace('_meta.json', f'_{s}.qpy'), 'rb') as fh:
+            circs = qpy.load(fh)
+        out.append(max(sum(n for g, n in c.count_ops().items() if g in ('cz', 'ecr', 'cx')) for c in circs))
+        depth = max(depth, max(c.depth(lambda i: i.operation.num_qubits == 2) for c in circs))
+    return out[0], out[1], depth
+
+
+def diatomic_name(mol):
+    """Directory name -> printed formula: homonuclear X_2, hydrides as XH (HLi -> LiH)."""
+    import re
+    a, b = re.fullmatch(r'([A-Z][a-z]?)([A-Z][a-z]?)', mol).groups()
+    if a == b:
+        return f'{a}$_2$'
+    return f'{b}H' if a == 'H' else mol
 
 
 def chain_rows():
@@ -63,12 +91,12 @@ def chain_rows():
 def write_diatomics():
     r = diatomic_rows()
     L = [r'{\scriptsize\setlength{\tabcolsep}{2.5pt}', r'\begin{longtable}{llrrrrrrrrrr}', r'\caption{\textbf{Circuit metadata of the diatomic runs.} LUCJ (\texttt{ibm\_quebec}): qubits, depth, two-qubit depth and two-qubit gate count of the transpiled circuit. '
-         r'dLUCJ (\texttt{ibm\_aachen}): two-qubit gates of the $\alpha$ and $\beta$ spin-sector circuits ($g_{\alpha}/g_{\beta}$; they differ for open shells and unequal sector sizes) and two-qubit depth of the spin-sector circuit ($D_{\alpha}$), sampling overhead $\kappa^{2}$, number of QPD subexperiments $Q$ and shots per subexperiment for $10^{4}$ nominal evaluations.} \label{tab:diatomic_circuits}\\',
+         r'dLUCJ (\texttt{ibm\_aachen}): two-qubit gates of the $\alpha$ and $\beta$ spin-sector circuits ($g_{\alpha}/g_{\beta}$, which differ for open shells and unequal sector sizes) and two-qubit depth of the spin-sector circuits ($D_{\alpha}$), each the maximum over the QPD subexperiments, because the subexperiment in which every cut gate is replaced by its identity term can compile to far fewer gates (for OH in STO-3G with $L=3$, 14 instead of up to 56), sampling overhead $\kappa^{2}$, number of QPD subexperiments $Q$ and shots per subexperiment for $10^{4}$ nominal evaluations.} \label{tab:diatomic_circuits}\\',
          r'\toprule', r'Name & Basis & $L$ & $N_{\mathrm{q}}$ & Depth & 2Q depth & 2Q gates & $g_{\alpha}/g_{\beta}$ & $D_{\alpha}$ & $\kappa^{2}$ & $Q$ & Shots per subexp. \\', r'\midrule', r'\endfirsthead',
          r'\toprule', r'Name & Basis & $L$ & $N_{\mathrm{q}}$ & Depth & 2Q depth & 2Q gates & $g_{\alpha}/g_{\beta}$ & $D_{\alpha}$ & $\kappa^{2}$ & $Q$ & Shots per subexp. \\', r'\midrule', r'\endhead',
          r'\bottomrule', r'\endfoot']
     for mol, _, basis, layers, nq, depth, d2, g2, ga, gb, dd, k2, Q, sh in r:
-        L.append(f'{mol} & {basis} & {layers} & {nq} & {depth} & {d2} & {g2} & {ga}/{gb} & {dd} & {k2:.2f} & {Q} & {sh:,} \\\\')
+        L.append(f'{diatomic_name(mol)} & {basis} & {layers} & {nq} & {depth} & {d2} & {g2} & {ga}/{gb} & {dd} & {k2:.2f} & {Q} & {sh:,} \\\\')
     L.append(r'\end{longtable}')
     L.append('}')
     open(f'{OUT}/tab_diatomic_circuits.tex', 'w').write('\n'.join(L) + '\n')
@@ -80,7 +108,7 @@ def write_chains():
     head = r'Name & Basis & LUCJ $N_{\mathrm{q}}$ & LUCJ 2Q gates & dLUCJ $g_{\alpha}$ & $\kappa^{2}$ & Cuts $n_{\mathrm{cut}}$ & $Q$ & Shots per subexp. & $p^{\ast}_{\mathrm{tel}}$ \\'
     L = [r'{\scriptsize\setlength{\tabcolsep}{3pt}', r'\begin{longtable}{llrrrrrrrr}', r'\caption{\textbf{Circuit metadata of the hydrogen-chain and polyacene runs} ($L=1$, $8\times10^{4}$ nominal evaluations). LUCJ (\texttt{ibm\_quebec}; \texttt{ibm\_pittsburgh} for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene) where a monolithic circuit exists; '
          r'dLUCJ (\texttt{ibm\_pittsburgh}): two-qubit gates per spin-sector circuit, sampling overhead $\kappa^{2}$, number of cuts $n_{\mathrm{cut}}$, QPD subexperiments $Q$, shots per subexperiment, '
-         r'and the runtime break-even Bell-pair success probability $p^{\ast}_{\mathrm{tel}}=\kappa^{-2/n_{\mathrm{cut}}}$ of gate teleportation (Supplementary Section~\ref{section:teleportation}).} \label{tab:chain_circuits}\\',
+         r'and the runtime break-even Bell-pair success probability $p^{\ast}_{\mathrm{tel}}=\kappa^{-2/n_{\mathrm{cut}}}$ of gate teleportation (Section~\ref{section:teleportation}).} \label{tab:chain_circuits}\\',
          r'\toprule', head, r'\midrule', r'\endfirsthead',
          r'\toprule', head, r'\midrule', r'\endhead',
          r'\bottomrule', r'\endfoot']
@@ -105,7 +133,7 @@ def write_energies():
     ch = ch.merge(stats[key + ['E_mean', 'E_std']], on=key, how='left')
     best = ch.loc[ch.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
     head = (r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{CASCI}}$ & $E_{\mathrm{HCI}}$ & $E_{\mathrm{DMRG}}$ & Shots & LUCJ & dLUCJ \\',)
-    L = [r'{\tiny\setlength{\tabcolsep}{2pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llrrrrlll}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Classical energies in $E_{\mathrm{h}}$ (CASCI only where exact diagonalization of the active space is tractable); the asterisk marks $E_{\mathrm{ref}}$. Each LUCJ and dLUCJ entry is $E-E_{\mathrm{ref}}$ in m$E_{\mathrm{h}}$ for the lowest batch energy over all batch counts $n_{\mathrm{b}}$ of the run set, followed in parentheses by the mean $\pm$ standard deviation of the $n_{\mathrm{b}}$ batch energies in the final SQD iteration of that run (omitted where the job log of the run is not available). All runs use 10 SQD iterations, and the run sets repeated with 20 iterations are listed separately in Table~\ref{tab:chain_energies_20iter}. $E_{\mathrm{ref}}$ is the lowest of the CASCI, HCI and DMRG energies '
+    L = [r'{\tiny\setlength{\tabcolsep}{2pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llrrrrlll}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Classical energies in $E_{\mathrm{h}}$ (CASCI only where exact diagonalization of the active space is tractable); the asterisk marks $E_{\mathrm{ref}}$. Each LUCJ and dLUCJ entry is $E-E_{\mathrm{ref}}$ in m$E_{\mathrm{h}}$ for the lowest batch energy over all batch counts $n_{\mathrm{b}}$ of the run set, followed in parentheses by the mean $\pm$ standard deviation of the $n_{\mathrm{b}}$ batch energies in the final SQD iteration of that run (omitted where the job log of the run is not available). All runs use 10 SQD iterations, and the run sets repeated with 20 iterations are listed separately in Table~\ref{tab:chain_energies_20iter}. SQD is variational only within its own subspace, which need not contain the HF determinant, so an entry can lie slightly above HF (LUCJ for H$_{50}$ in cc-pVDZ, 0.1\,m$E_{\mathrm{h}}$). $E_{\mathrm{ref}}$ is the lowest of the CASCI, HCI and DMRG energies '
          r'available; -- marks systems without a monolithic LUCJ circuit. With $8\times10^{4}$ shots, LUCJ ran on \texttt{ibm\_quebec} except for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene (\texttt{ibm\_pittsburgh}), and dLUCJ on \texttt{ibm\_pittsburgh}. With $10^{6}$ shots, LUCJ ran on \texttt{ibm\_pittsburgh}, and dLUCJ on \texttt{ibm\_aachen} for H$_{34}$, H$_{42}$, H$_{50}$ and icosacene and on \texttt{ibm\_pittsburgh} otherwise. Blank entries are still being post-processed.} \label{tab:chain_energies}\\',
          r'\toprule', *head, r'\midrule', r'\endfirsthead',
          r'\toprule', *head, r'\midrule', r'\endhead',
