@@ -32,7 +32,7 @@ NODES = [
          flags=[('hand', 'Uploaded to Overleaf images/gmj/ by hand after rerunning PlotsDiatomics.ipynb.')]),
     dict(id='fig3', t='item', k='Fig. 3', label='Hydrogen chains vs classical references', grp='Main text', tex='fig:chains_parity · MANUSCRIPT.tex',
          path='images/gmj/dlucjlucjVSclassical_Hchains.png',
-         desc='Bars: LUCJ and dLUCJ (L=1, 8×10⁴) deviation from HF, CASCI (H₂, H₁₀), HCI and DMRG per chain and basis; bottom row dLUCJ − LUCJ.',
+         desc='Bars: LUCJ and dLUCJ (L=1, 8×10⁴) deviation from HF, the best classical energy, HCI (lowest over thresholds) and DMRG per chain and basis (classical_refs.csv, since 2026-11-19); bottom row dLUCJ − LUCJ.',
          flags=[('hand', 'Uploaded to Overleaf images/gmj/ by hand after rerunning PlotsHchains.ipynb.')]),
     dict(id='fig4', t='item', k='Fig. 4 (dropped)', label='What the raw samples contain', grp='Main text', tex='fig:counts · MANUSCRIPT.tex', path='images/final/fig4_counts.pdf',
          desc='STO-3G chains H₂₆–H₅₀. a: single excitations of the HF determinant found. b: mean excitation level relative to random. '
@@ -71,7 +71,9 @@ NODES = [
          flags=[('hand', 'circuit_tables.py writes only the table rows (tab_diatomic_control_rows.tex); the caption and header in SI.tex are '
                          'hand-written. The exact-FCI fix of 25 Sep 2026 (commit 8248e4c) changed the Ceiling column (all: 96 → 85), so re-paste the rows.')]),
     dict(id='ts7', t='item', k='Table S7', label='Energies of the chains and polyacenes', grp='Supplementary', tex='tab:chain_energies · SI.tex', path='SI.tex',
-         desc='E_HF, E_ref (source) and recovered fraction for LUCJ and dLUCJ, both 8×10⁴ shots.'),
+         desc='E_HF, E_CASCI, E_HCI (lowest over the 5e-4/1e-5/1e-6 scan, threshold marked), E_DMRG (M=1000, M=4000 for undecacene/dodecacene) and E - E_ref (best classical) for LUCJ and dLUCJ, both shot budgets.'),
+    dict(id='ts7b', t='item', k='Table S7b', label='Chains and polyacenes against each classical reference', grp='Supplementary', tex='tab:chain_refgaps · SI.tex', path='SI.tex',
+         desc='E - E_best, E - E_HCI and E - E_DMRG (mEh) for the run sets of tab:chain_energies (added 2026-11-19).'),
     dict(id='ts8', t='item', k='Table S8', label='Diagnostics of the raw counts', grp='Supplementary', tex='tab:diag · SI.tex', path='SI.tex',
          desc='Valid-shot fraction, random baseline, mean excitation level and single and same-spin double excitations of the HF determinant found, STO-3G, 8×10⁴ shots.'),
     dict(id='ts10', t='item', k='Table S9', label='Gate counts of alternative ansätze', grp='Supplementary', tex='tab:ansatz · SI.tex', path='SI.tex',
@@ -135,6 +137,9 @@ NODES = [
     dict(id='o_tdc', t='out', label='tab_diatomic_circuits.tex', path=E + 'manuscript_tables/tab_diatomic_circuits.tex', match=r'tab_diatomic_circuits\.tex$'),
     dict(id='o_tcc', t='out', label='tab_chain_circuits.tex', path=E + 'manuscript_tables/tab_chain_circuits.tex', match=r'tab_chain_circuits\.tex$'),
     dict(id='o_tce', t='out', label='tab_chain_energies.tex', path=E + 'manuscript_tables/tab_chain_energies.tex', match=r'tab_chain_energies\.tex$'),
+    dict(id='o_trg', t='out', label='tab_chain_refgaps.tex', path=E + 'manuscript_tables/tab_chain_refgaps.tex', match=r'tab_chain_refgaps\.tex$'),
+    dict(id='d_crefs', t='data', label='classical_refs.csv', path=E + 'manuscript_data/classical_refs.csv', match=r'classical_refs\.csv$',
+         desc='Per system: E_HF, E_CASCI, E_HCI (lowest over the threshold scan, hci_thr), E_HCI_default, E_DMRG (largest M, dmrg_M), E_DMRG_M1000, the extrapolated DMRG estimate, and E_best (lowest of CASCI/HCI/DMRG) with its source. Written by manuscript_data.py.'),
     dict(id='o_tce20', t='out', label='tab_chain_energies_20iter.tex', path=E + 'manuscript_tables/tab_chain_energies_20iter.tex', match=r'tab_chain_energies_20iter\.tex$'),
     dict(id='o_trc', t='out', label='tab_random_chains.tex', path=E + 'manuscript_tables/tab_random_chains.tex', match=r'tab_random_chains\.tex$'),
     dict(id='o_tctl', t='out', label='tab_diatomic_control_rows.tex', path=E + 'manuscript_tables/tab_diatomic_control_rows.tex', match=r'tab_diatomic_control_rows\.tex$',
@@ -163,6 +168,7 @@ NODES = [
     dict(id='g_ct_ctl', t='script', label='circuit_tables.py · write_diatomic_control()', src=E + 'circuit_tables.py', fn='write_diatomic_control',
          run='python circuit_tables.py'),
     dict(id='g_ct_en', t='script', label='circuit_tables.py · write_energies()', src=E + 'circuit_tables.py', fn='write_energies', run='python circuit_tables.py'),
+    dict(id='g_ct_rg', t='script', label='circuit_tables.py · write_refgaps()', src=E + 'circuit_tables.py', fn='write_refgaps', run='python circuit_tables.py'),
     dict(id='g_ct_en20', t='script', label='circuit_tables.py · write_energies_20iter()', src=E + 'circuit_tables.py', fn='write_energies_20iter', run='python circuit_tables.py',
          desc='Runs repeated with 20 SQD iterations next to their 10-iteration value (tab:chain_energies_20iter, SI only).'),
     dict(id='m_circ', t='mem', label='circ (circuit statistics)', src=E + 'resource_scaling_tables.py', fn='meta', anchor=r'^# -+ circuits',
@@ -182,7 +188,7 @@ NODES = [
          desc='Parses the v2 Fulqrum job logs: per run, the minimum, mean and standard deviation of the K final-iteration batch energies and the '
               'number of determinants RAMPS selected for diagonalization; checks the minimum against the v2 JSON.'),
     dict(id='g_md', t='script', label='manuscript_data.py', src=E + 'manuscript_data.py', run='python manuscript_data.py',
-         desc='Collects the SQD energy files of the valid runs, attaches E_HF and E_ref (lowest of DMRG, CASCI, HCI) and computes the recovered '
+         desc='Collects the SQD energy files of the valid runs, attaches E_HF and the three references from classical_refs.csv (E_ref = best classical, lowest of CASCI, HCI over all thresholds, DMRG at the largest M; E_HCI; E_DMRG) and computes the recovered '
               'fraction, for two shot-count campaigns side by side (chains.csv keeps both, tagged by the shots column): the original 8×10⁴-shot '
               'baseline (LUCJ ibm_quebec, or ibm_pittsburgh for H₂/H₁₀/H₁₈/undecacene; dLUCJ ibm_pittsburgh), and a 1×10⁶-shot campaign added '
               '2026-10 (LUCJ ibm_pittsburgh for every system; dLUCJ ibm_pittsburgh or ibm_aachen) run to push batch-count/subspace-size further '
@@ -388,7 +394,8 @@ r_v2logs g_v2ls; r_c_energy_v2 g_v2ls; g_v2ls d_v2stats
 r_c_meta_p g_omc; g_omc d_omc; d_omc text
 r_da_meta g_ct_dia; r_dq_meta g_ct_dia; g_ct_dia o_tdc; o_tdc ts4
 r_c_meta_p g_ct_ch; r_c_meta_q g_ct_ch; r_c_meta_pl g_ct_ch; g_ct_ch o_tcc; o_tcc ts5
-d_chains g_ct_en; d_chains_v2 g_ct_en; d_v2stats g_ct_en; g_ct_en o_tce; o_tce ts7
+d_chains g_ct_en; d_chains_v2 g_ct_en; d_v2stats g_ct_en; d_crefs g_ct_en; g_ct_en o_tce; o_tce ts7
+g_md d_crefs; d_chains_v2 g_ct_rg; d_crefs g_ct_rg; g_ct_rg o_trg; o_trg ts7b; d_crefs fig3
 d_chains_v2 g_ct_en20; d_v2stats g_ct_en20; g_ct_en20 o_tce20; o_tce20 ts7
 d_dia g_ct_ctl; g_ct_ctl o_tctl; o_tctl ts6; d_rc2 g_ct_rc; d_chains g_ct_rc; g_ct_rc o_trc; o_trc ts_rc
 g_qinv d_qinv; d_qinv g_qcal; g_qcal d_qcal; d_qcal g_ct_qc; r_c_meta_q g_ct_qc; r_c_meta_p g_ct_qc; g_ct_qc o_tqc; o_tqc ts_qc; d_qcal g_mn; r_c_meta_pl g_mn; r_c_meta_p g_mn

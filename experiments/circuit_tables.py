@@ -122,19 +122,22 @@ def write_chains():
     return len(rows)
 
 
+HCI_MARK = {1e-5: '\\dagger', 1e-6: '\\ddagger'}
+
+
 def write_energies():
     """Batch-overwrite-fixed (v2) SQD energies. Per run set (system, basis, method, shots) the lowest batch energy over
     all K, and for that run the mean and standard deviation over its K batches (from v2_log_stats.csv)."""
     ch = pd.read_csv('manuscript_data/chains_v2.csv')
     ch = ch[ch.maxiter == 10]          # 20-iteration runs are not comparable; reported separately (write_energies_20iter)
-    refs = pd.read_csv('manuscript_data/chains.csv').drop_duplicates(['name', 'basis']).set_index(['name', 'basis'])
+    refs = pd.read_csv('manuscript_data/classical_refs.csv').set_index(['name', 'basis'])
     stats = pd.read_csv('manuscript_data/v2_log_stats.csv')
     key = ['name', 'basis', 'method', 'shots', 'spb', 'maxiter', 'batches']
     ch = ch.merge(stats[key + ['E_mean', 'E_std']], on=key, how='left')
     best = ch.loc[ch.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
     head = (r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{CASCI}}$ & $E_{\mathrm{HCI}}$ & $E_{\mathrm{DMRG}}$ & Shots & LUCJ & dLUCJ \\',)
-    L = [r'{\tiny\setlength{\tabcolsep}{2pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llrrrrlll}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Classical energies in $E_{\mathrm{h}}$ (CASCI only where exact diagonalization of the active space is tractable); the asterisk marks $E_{\mathrm{ref}}$. Each LUCJ and dLUCJ entry is $E-E_{\mathrm{ref}}$ in m$E_{\mathrm{h}}$ for the lowest batch energy over all batch counts $n_{\mathrm{b}}$ of the run set, followed in parentheses by the mean $\pm$ standard deviation of the $n_{\mathrm{b}}$ batch energies in the final SQD iteration of that run (omitted where the job log of the run is not available). All runs use 10 SQD iterations, and the run sets repeated with 20 iterations are listed separately in Table~\ref{tab:chain_energies_20iter}. SQD is variational only within its own subspace, which need not contain the HF determinant, so an entry can lie slightly above HF (LUCJ for H$_{50}$ in cc-pVDZ, 0.1\,m$E_{\mathrm{h}}$). $E_{\mathrm{ref}}$ is the lowest of the CASCI, HCI and DMRG energies '
-         r'available; -- marks systems without a monolithic LUCJ circuit. With $8\times10^{4}$ shots, LUCJ ran on \texttt{ibm\_quebec} except for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene (\texttt{ibm\_pittsburgh}), and dLUCJ on \texttt{ibm\_pittsburgh}. With $10^{6}$ shots, LUCJ ran on \texttt{ibm\_pittsburgh}, and dLUCJ on \texttt{ibm\_aachen} for H$_{34}$, H$_{42}$, H$_{50}$ and icosacene and on \texttt{ibm\_pittsburgh} otherwise. Blank entries are still being post-processed.} \label{tab:chain_energies}\\',
+    L = [r'{\tiny\setlength{\tabcolsep}{2pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llrrrrlll}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Classical energies in $E_{\mathrm{h}}$ (CASCI only where exact diagonalization of the active space is tractable); the asterisk marks the best classical energy $E_{\mathrm{ref}}$, the lowest of the CASCI, HCI and DMRG energies. $E_{\mathrm{HCI}}$ is the lowest variational HCI energy over the selection thresholds that completed ($5\times10^{-4}$ unmarked, $^{\dagger}10^{-5}$, $^{\ddagger}10^{-6}$), and $E_{\mathrm{DMRG}}$ is the DMRG energy at bond dimension $M=1000$ ($^{\S}M=4000$). The deviations from $E_{\mathrm{HCI}}$ and $E_{\mathrm{DMRG}}$ are listed in Table~\ref{tab:chain_refgaps}. Each LUCJ and dLUCJ entry is $E-E_{\mathrm{ref}}$ in m$E_{\mathrm{h}}$ for the lowest batch energy over all batch counts $n_{\mathrm{b}}$ of the run set, followed in parentheses by the mean $\pm$ standard deviation of the $n_{\mathrm{b}}$ batch energies in the final SQD iteration of that run (omitted where the job log of the run is not available). All runs use 10 SQD iterations, and the run sets repeated with 20 iterations are listed separately in Table~\ref{tab:chain_energies_20iter}. SQD is variational only within its own subspace, which need not contain the HF determinant, so an entry can lie slightly above HF (LUCJ for H$_{50}$ in cc-pVDZ, 0.1\,m$E_{\mathrm{h}}$). '
+         r'-- marks systems without a monolithic LUCJ circuit. With $8\times10^{4}$ shots, LUCJ ran on \texttt{ibm\_quebec} except for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene (\texttt{ibm\_pittsburgh}), and dLUCJ on \texttt{ibm\_pittsburgh}. With $10^{6}$ shots, LUCJ ran on \texttt{ibm\_pittsburgh}, and dLUCJ on \texttt{ibm\_aachen} for H$_{34}$, H$_{42}$, H$_{50}$ and icosacene and on \texttt{ibm\_pittsburgh} otherwise. Blank entries are still being post-processed.} \label{tab:chain_energies}\\',
          r'\toprule', *head, r'\midrule', r'\endfirsthead',
          r'\toprule', *head, r'\midrule', r'\endhead',
          r'\bottomrule', r'\endfoot']
@@ -156,18 +159,61 @@ def write_energies():
                 if pd.notna(x.E_mean):
                     out += f' ({1e3 * (x.E_mean - x.E_ref):.1f}$\\pm${1e3 * x.E_std:.1f})'
                 return out
-            def ref(kind, e):
+            def ref(kind, e, mark=''):
                 if pd.isna(e):
                     return '--'
-                return f'${e:.4f}' + ('^{\\ast}$' if r0.ref == kind else '$')
-            casci = r0.E_ref if r0.ref == 'CASCI' else float('nan')
-            L.append(f"{latex_name(name)} & {basis} & ${r0.E_HF:.4f}$ & {ref('CASCI', casci)} & {ref('HCI', r0.E_HCI)} & {ref('DMRG', r0.E_DMRG)} & "
+                sup = mark + ('\\ast' if r0.ref == kind else '')
+                return f'${e:.4f}' + (f'^{{{sup}}}$' if sup else '$')
+            hmark = HCI_MARK.get(r0.hci_thr, '')
+            dmark = '\\S' if r0.dmrg_M == 4000 else ''
+            L.append(f"{latex_name(name)} & {basis} & ${r0.E_HF:.4f}$ & {ref('CASCI', r0.E_CASCI)} & {ref('HCI', r0.E_HCI, hmark)} & {ref('DMRG', r0.E_DMRG, dmark)} & "
                      f"$8\\times10^{{4}}$ & {cell('LUCJ', 80000)} & {cell('dLUCJ', 80000)} \\\\")
             if name in big:
                 L.append(f" & & & & & & $10^{{6}}$ & {cell('LUCJ', 1000000)} & {cell('dLUCJ', 1000000)} \\\\")
     L.append(r'\end{longtable}')
     L.append('}')
     open(f'{OUT}/tab_chain_energies.tex', 'w').write('\n'.join(L) + '\n')
+
+
+def write_refgaps():
+    """SI Table tab:chain_refgaps: the run set of tab:chain_energies (lowest batch energy over n_b, 10 iterations) against
+    each of the three classical references: E - E_best, E - E_HCI and E - E_DMRG in mEh (classical_refs.csv)."""
+    ch = pd.read_csv('manuscript_data/chains_v2.csv')
+    ch = ch[ch.maxiter == 10]
+    best = ch.loc[ch.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
+    refs = pd.read_csv('manuscript_data/classical_refs.csv').set_index(['name', 'basis'])
+    names = ['H2', 'H10', 'H18', 'H26', 'H34', 'H42', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene']
+    head = (r'& & & \multicolumn{3}{c}{LUCJ} & \multicolumn{3}{c}{dLUCJ} \\', r'\cmidrule(lr){4-6}\cmidrule(lr){7-9}',
+            r'System & Basis & Shots & Best & HCI & DMRG & Best & HCI & DMRG \\')
+    L = [r'{\small\setlength{\tabcolsep}{4pt}', r'\begin{longtable}{lllrrrrrr}',
+         r'\caption{\textbf{Hydrogen chains and polyacenes against each classical reference.} $E-E_{\mathrm{X}}$ in m$E_{\mathrm{h}}$ '
+         r'for the run sets of Table~\ref{tab:chain_energies} (lowest batch energy over all $n_{\mathrm{b}}$, 10 SQD iterations), with '
+         r'$E_{\mathrm{X}}$ the best classical energy (the lowest of CASCI, HCI and DMRG), the lowest HCI energy over the selection '
+         r'thresholds, or the DMRG energy (all listed in Table~\ref{tab:chain_energies}). Negative entries lie below that reference. '
+         r'-- marks systems without a monolithic LUCJ circuit or without that reference.} \label{tab:chain_refgaps}\\',
+         r'\toprule', *head, r'\midrule', r'\endfirsthead', r'\toprule', *head, r'\midrule', r'\endhead', r'\bottomrule', r'\endfoot']
+    fmt = lambda v: '--' if pd.isna(v) else f'{0.0 if abs(v) < 0.05 else v:.1f}'
+    n = 0
+    for name in names:
+        for basis in ('STO-3G', 'cc-pVDZ', 'cc-pVTZ'):
+            if (name, basis) not in refs.index:
+                continue
+            r0 = refs.loc[(name, basis)]
+            s = best[(best.name == name) & (best.basis == basis)]
+            for shots in (80000, 1000000):
+                if s[s.shots == shots].empty:
+                    continue
+                cells = []
+                for method in ('LUCJ', 'dLUCJ'):
+                    x = s[(s.shots == shots) & (s.method == method)]
+                    e = np.nan if x.empty else x.E.iloc[0]
+                    cells += [fmt(1e3 * (e - r0[k])) for k in ('E_best', 'E_HCI', 'E_DMRG')]
+                sh = '$8\\times10^{4}$' if shots == 80000 else '$10^{6}$'
+                L.append(f"{latex_name(name)} & {basis} & {sh} & " + ' & '.join(cells) + ' \\\\')
+                n += 1
+    L += [r'\end{longtable}', '}']
+    open(f'{OUT}/tab_chain_refgaps.tex', 'w').write('\n'.join(L) + '\n')
+    return n
 
 
 def write_energies_20iter():
@@ -218,7 +264,7 @@ def write_random_chains(path='random_control_v2.xlsx'):
     per run set the hardware run with the lowest energy and its paired random run (same n_b)."""
     r = pd.read_excel(path, index_col=0)
     r = r[r.MaxIter == 10]             # same run selection as tab:chain_energies
-    refs = pd.read_csv('manuscript_data/chains.csv').drop_duplicates(['name', 'basis']).set_index(['name', 'basis'])
+    refs = pd.read_csv('manuscript_data/classical_refs.csv').set_index(['name', 'basis']).rename(columns={'E_best': 'E_ref'})
     names = ['H26', 'H34', 'H42', 'H50', 'undecacene', 'dodecacene', 'icosacene', 'henicosacene']
     head = r'System & Basis & Shots & Method & $n_{\mathrm{b}}$ & Hardware (\%) & Random (\%) \\'
     L = [r'\begin{tabular}{llllrrr}', r'\toprule', head, r'\midrule']
@@ -319,6 +365,7 @@ def write_qpu_calibration(path='manuscript_data/qpu_calibration.csv'):
 if __name__ == '__main__':
     print('diatomic rows:', write_diatomics(), '| chain rows:', write_chains())
     write_energies()
+    print('reference-gap rows:', write_refgaps())
     print('20-iteration rows:', write_energies_20iter())
     write_diatomic_control()
     write_random_chains()

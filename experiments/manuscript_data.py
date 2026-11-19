@@ -10,9 +10,10 @@ Two shot-count campaigns, both valid, kept side by side (the 'shots' column dist
   not here.
 The 10^4-shot runs (files without a shot prefix) and the 80k ibm_quebec dLUCJ runs (shot scaling applied incorrectly) are not used.
 
-Reference energy: the lowest of the classical energies available (DMRG, CASCI where it exists, HCI). All of them are variational
-upper bounds, so the lowest is the best reference; HCI is variational-only and not converged for these systems.
-Recovered fraction of correlation energy = (E_HF - E) / (E_HF - E_ref).
+Reference energies (classical_refs.csv, see classical_refs()): three comparisons, each a variational upper bound.
+  E_best ('best classical', E_ref below): the lowest of CASCI, HCI (any selection threshold) and DMRG (largest bond dimension).
+  E_HCI: the lowest variational HCI energy over the threshold scan (hci_thr).  E_DMRG: the lowest variational DMRG energy (dmrg_M).
+Recovered fraction of correlation energy = (E_HF - E) / (E_HF - E_ref); frac_corr_hci_pct / frac_corr_dmrg_pct use E_HCI / E_DMRG.
 
 chains_v2.csv: the same table from the batch-overwrite-fixed reprocessing (repostprocess_v2.py, *_v2_energy_*.json). Every
 pre-fix energy in chains.csv is affected by that bug; chains.csv stays the input of the figures until the v2 campaign is complete.
@@ -41,20 +42,73 @@ for _, r in ref.iterrows():
     REF.setdefault((r['Name'], r['Basis Set']), {})[r['Method']] = r['Energy']
 
 
-def read_energy(f):
-    lines = open(f).read().split('\n')
-    return int(float(lines[4])), float(re.findall(r'-?\d+\.\d+(?:e[-+]?\d+)?', lines[5])[0])
+def classical_dir(name, basis):
+    return f'../classical_data/nacenes/{basis}/{name}' if name in ACENES else f'../classical_data/hchains/{basis}/{name}'
 
 
-def reference(name, basis):
+def classical_refs(name, basis):
+    """All classical energies of one system, and the three references the manuscript compares against.
+
+    HCI: every variational HCI run (Dice, no PT2) at any selection threshold; energies.xlsx holds the first run at the
+    default threshold 5e-4, Energy_hci_<thr>.csv the threshold scan. E_HCI is the lowest of them, hci_thr its threshold.
+    DMRG: energies.xlsx holds the M=1000 runs (all systems); for undecacene and dodecacene dmrg_extrap_M4000.csv adds a
+    reverse sweep from M=4000 down to M=1000. E_DMRG is the lowest variational DMRG energy (the M=4000 point where it
+    exists), dmrg_M its bond dimension. The zero-discarded-weight extrapolation is an estimate, not a variational bound,
+    and is kept only for the text (E_DMRG_extrap +/- E_DMRG_extrap_unc).
+    E_best ('best classical'): the lowest of CASCI, E_HCI and E_DMRG. All three are variational upper bounds."""
     d = REF.get((name, basis), {})
-    cands = {k: v for k, v in d.items() if k in ('DMRG', 'CASCI', 'SCI') and pd.notna(v)}
-    if 'HF' not in d or not cands:
+    if 'HF' not in d:
+        return None
+    out = dict(name=name, basis=basis, E_HF=d['HF'], E_CASCI=d.get('CASCI', np.nan))
+    hci = {5e-4: d['SCI']} if pd.notna(d.get('SCI', np.nan)) else {}
+    hci_default = hci.get(5e-4, np.nan)
+    for f in glob.glob(f'{classical_dir(name, basis)}/Energy_hci_*.csv'):
+        thr = float(re.search(r'Energy_hci_(.+)\.csv$', f).group(1))
+        t = pd.read_csv(f)
+        e = t[t.Method == 'SCI'].Energy.iloc[0]
+        hci[thr] = min(e, hci.get(thr, np.inf))
+    if hci:
+        thr = min(hci, key=hci.get)
+        out.update(E_HCI=hci[thr], hci_thr=thr, E_HCI_default=min(hci_default, hci.get(5e-4, np.inf)))
+    else:
+        out.update(E_HCI=np.nan, hci_thr=np.nan, E_HCI_default=np.nan)
+    out.update(E_DMRG=d.get('DMRG', np.nan), dmrg_M=1000 if pd.notna(d.get('DMRG', np.nan)) else np.nan,
+               E_DMRG_M1000=d.get('DMRG', np.nan), E_DMRG_extrap=np.nan, E_DMRG_extrap_unc=np.nan)
+    fx = f'{classical_dir(name, basis)}/dmrg_extrap_M4000.csv'
+    if os.path.exists(fx):
+        t = pd.read_csv(fx)
+        sw = t[t.stage == 'reverse']
+        top = sw.loc[sw.M.idxmax()]
+        if top.energy < out['E_DMRG']:
+            out.update(E_DMRG=top.energy, dmrg_M=int(top.M))
+        ex = t[t.stage == 'extrapolated'].iloc[0]
+        out.update(E_DMRG_extrap=ex.energy, E_DMRG_extrap_unc=ex.uncertainty)
+    cands = {k: out[e] for k, e in (('CASCI', 'E_CASCI'), ('HCI', 'E_HCI'), ('DMRG', 'E_DMRG')) if pd.notna(out[e])}
+    if not cands:
         return None
     k = min(cands, key=cands.get)
     if 'CASCI' in cands and cands['CASCI'] - cands[k] < 1e-6:   # exact within the active space: label ties as CASCI
         k = 'CASCI'
-    return d['HF'], cands[k], {'SCI': 'HCI'}.get(k, k), d.get('SCI'), d.get('DMRG')
+    out.update(E_best=cands[k], ref=k)
+    return out
+
+
+REFS = {}
+for (n, b) in REF:
+    if n in CHAINS + ACENES and b in BASES:
+        r = classical_refs(n, b)
+        if r is not None:
+            REFS[(n, b)] = r
+
+
+def reference(name, basis):
+    r = REFS.get((name, basis))
+    return None if r is None else (r['E_HF'], r['E_best'], r['ref'], r['E_HCI'], r['E_DMRG'])
+
+
+def read_energy(f):
+    lines = open(f).read().split('\n')
+    return int(float(lines[4])), float(re.findall(r'-?\d+\.\d+(?:e[-+]?\d+)?', lines[5])[0])
 
 
 def read_energy_v2(f):
@@ -94,11 +148,15 @@ def collect(v2=False):
                     rows.append(dict(name=name, basis=basis, method=method, backend=be, shots=shots, spb=int(m.group(1)),
                                      maxiter=int(m.group(2)), batches=int(m.group(3)), subspace=dim, E=e, E_HF=hf, E_ref=eref,
                                      ref=refname, E_HCI=hci, E_DMRG=dmrg,
-                                     frac_corr_pct=100 * (hf - e) / (hf - eref) if hf != eref else np.nan))
+                                     frac_corr_pct=100 * (hf - e) / (hf - eref) if hf != eref else np.nan,
+                                     frac_corr_hci_pct=100 * (hf - e) / (hf - hci) if pd.notna(hci) and hf != hci else np.nan,
+                                     frac_corr_dmrg_pct=100 * (hf - e) / (hf - dmrg) if pd.notna(dmrg) and hf != dmrg else np.nan))
     return pd.DataFrame(rows)
 
 
 if __name__ == '__main__':
+    pd.DataFrame(REFS.values()).to_csv(f'{OUT}/classical_refs.csv', index=False)
+    print('wrote', f'{OUT}/classical_refs.csv', len(REFS), 'rows')
     for fn, v2 in (('chains.csv', False), ('chains_v2.csv', True)):
         df = collect(v2)
         df.to_csv(f'{OUT}/{fn}', index=False)
