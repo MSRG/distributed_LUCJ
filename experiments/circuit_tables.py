@@ -309,7 +309,7 @@ def write_qpu_calibration(path='manuscript_data/qpu_calibration.csv'):
     """SI Table tab:qpu_calibration: per hardware run, the circuit size (from *_meta.json) next to the backend calibration in
     effect at execution time (qpu_calibration.py: backend.properties(datetime=job creation) on the physical qubits and
     two-qubit edges of the transpiled circuits). dLUCJ counts are per half-circuit (one QPD subexperiment). ibm_quebec runs:
-    the jobs are not visible from our current IBM Quantum instances, so only the circuit size is listed."""
+    calibration retrieved through the PINQ2 account (IBM_QUANTUM_TOKEN_QC), job times from manuscript_data/quebec_job_times.csv."""
     cal = pd.read_csv(path).set_index('file')
     names = [f'H{n}' for n in (2, 10, 18, 26, 34, 42, 50)] + ['undecacene', 'dodecacene', 'icosacene', 'henicosacene']
     head = (r'System & Basis & Shots & Method & Backend & Date & $N_{\mathrm{2q}}$ & $D_{\mathrm{2q}}$ & '
@@ -331,32 +331,33 @@ def write_qpu_calibration(path='manuscript_data/qpu_calibration.csv'):
             d = f'{name}/{basis}/L1'
             for shots in (80000, 1000000):
                 for method in ('LUCJ', 'dLUCJ'):
-                    stem = None
-                    for be in ('ibm_pittsburgh', 'ibm_aachen'):
-                        f = f'{shots}_{name}_{basis}_L1_real_{be}_{method}'
-                        if f in cal.index:
-                            stem, backend = f, be
-                    if stem is None and shots == 80000 and method == 'LUCJ':      # 8x10^4 LUCJ on ibm_quebec
+                    found = []
+                    # 8x10^4 LUCJ is reported on ibm_quebec from H26 on (not undecacene); list it first, followed by any
+                    # ibm_pittsburgh rerun of the same circuits (the H34 same-device check)
+                    if shots == 80000 and method == 'LUCJ' and name not in ('H2', 'H10', 'H18', 'undecacene'):
                         for be in ('ibm_quebec', 'default'):
                             f = f'{shots}_{name}_{basis}_L1_real_{be}_{method}'
                             if os.path.exists(f'{d}/{f}_meta.json'):
-                                stem, backend = f, 'ibm_quebec'
+                                found.append((f, 'ibm_quebec'))
                                 break
-                    if stem is None:
-                        continue
-                    m = load(f'{d}/{stem}_meta.json') or {}
-                    n2 = m.get('two_qubit_count_alpha') or m.get('two_qubit_count')
-                    sh = '$8\\times10^{4}$' if shots == 80000 else '$10^{6}$'
-                    row = [latex_name(name), basis, sh, method, tex_be(backend)]
-                    if stem in cal.index:
-                        c = cal.loc[stem]
-                        row += [c.run_date[:10], str(n2), str(m.get('two_qubit_depth')), f'{1e3 * c.e2q_median:.2f}',
-                                f'{1e4 * c.e1q_median:.1f}', f'{1e3 * c.readout_median:.1f}', f'{c.t1_median_us:.0f}', f'{c.t2_median_us:.0f}',
-                                sci_tex(esp(m, method, c))]
-                    else:
-                        row += ['--', str(n2), str(m.get('two_qubit_depth'))] + ['--'] * 6
-                    L.append(' & '.join(row) + r' \\')
-                    n += 1
+                    for be in ('ibm_pittsburgh', 'ibm_aachen'):
+                        f = f'{shots}_{name}_{basis}_L1_real_{be}_{method}'
+                        if f in cal.index:
+                            found.append((f, be))
+                    for stem, backend in found:
+                        m = load(f'{d}/{stem}_meta.json') or {}
+                        n2 = m.get('two_qubit_count_alpha') or m.get('two_qubit_count')
+                        sh = '$8\\times10^{4}$' if shots == 80000 else '$10^{6}$'
+                        row = [latex_name(name), basis, sh, method, tex_be(backend)]
+                        if stem in cal.index:
+                            c = cal.loc[stem]
+                            row += [c.run_date[:10], str(n2), str(m.get('two_qubit_depth')), f'{1e3 * c.e2q_median:.2f}',
+                                    f'{1e4 * c.e1q_median:.1f}', f'{1e3 * c.readout_median:.1f}', f'{c.t1_median_us:.0f}', f'{c.t2_median_us:.0f}',
+                                    sci_tex(esp(m, method, c))]
+                        else:
+                            row += ['--', str(n2), str(m.get('two_qubit_depth'))] + ['--'] * 6
+                        L.append(' & '.join(row) + r' \\')
+                        n += 1
     L += [r'\end{longtable}', '}']
     open(f'{OUT}/tab_qpu_calibration.tex', 'w').write('\n'.join(L) + '\n')
     return n

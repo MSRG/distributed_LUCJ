@@ -115,16 +115,26 @@ for name in ('H26', 'H34', 'H42'):
         put(f'ndblN{WORD[name]}', f'{int(r.n_doubles):,}')
 
 # measured device calibration at execution time (qpu_calibration.py -> manuscript_data/qpu_calibration.csv); medians over the
-# qubits / CZ couplers each circuit used. ibm_quebec jobs are not accessible, so only pittsburgh/aachen runs enter.
+# qubits / CZ couplers each circuit used. The Base/Mil ranges cover the ibm_pittsburgh/ibm_aachen runs; the ibm_quebec LUCJ runs with
+# 8x10^4 evaluations (H26 on, retrieved 11-23 through the PINQ2 account) get their own Quebec range.
 cal = pd.read_csv('manuscript_data/qpu_calibration.csv')
+cal = cal[cal.file.str.match(r'^\d+_')]                      # campaign runs only (the unprefixed Oct-2025 quebec tests are not in the paper)
 cal['shots'] = cal.file.str.split('_').str[0].astype(int)
+q = cal[(cal.backend == 'ibm_quebec') & (cal.shots == 80_000) & cal.file.str.endswith('_LUCJ')]
+put('etwoqQuebeclo', f'{1e3 * q.e2q_median.min():.1f}')
+put('etwoqQuebechi', f'{1e3 * q.e2q_median.max():.1f}')
+cal = cal[cal.backend.isin(['ibm_pittsburgh', 'ibm_aachen'])]
+ml = cal[(cal.shots == 1_000_000) & cal.file.str.endswith('_LUCJ')]   # LUCJ with 1e6 evaluations (ibm_pittsburgh)
+put('etwoqMilLlo', f'{1e3 * ml.e2q_median.min():.1f}')
+put('etwoqMilLhi', f'{1e3 * ml.e2q_median.max():.1f}')
 for shots, tag in ((80_000, 'Base'), (1_000_000, 'Mil')):
     c = cal[cal.shots == shots]
     put(f'etwoq{tag}lo', f'{1e3 * c.e2q_median.min():.1f}')
     put(f'etwoq{tag}hi', f'{1e3 * c.e2q_median.max():.1f}')
-put('eroLo', f'{1e3 * cal.readout_median.min():.1f}')
-put('eroHi', f'{1e3 * cal.readout_median.max():.1f}')
-put('eoneqHi', f'{1e4 * cal.e1q_median.max():.1f}')
+calq = pd.concat([cal, q])
+put('eroLo', f'{1e3 * calq.readout_median.min():.1f}')
+put('eroHi', f'{1e3 * calq.readout_median.max():.1f}')
+put('eoneqHi', f'{1e4 * calq.e1q_median.max():.1f}')
 for name in ('H34', 'H42', 'H50'):
     ml = json.load(open(f'{name}/STO-3G/L1/1000000_{name}_STO-3G_L1_real_ibm_pittsburgh_LUCJ_meta.json'))
     # same pair of runs as the esp* macros below: 1e6 evaluations, LUCJ on ibm_pittsburgh, dLUCJ on ibm_aachen

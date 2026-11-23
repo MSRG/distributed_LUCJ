@@ -5,7 +5,7 @@ import numpy as np, pandas as pd
 from qiskit import qpy
 from qiskit_ibm_runtime import QiskitRuntimeService as S
 os.chdir('/Users/grierjones/distributed_LUCJ/experiments')
-svc = {'env'+s: S(channel='ibm_quantum_platform', token=os.environ['IBM_QUANTUM_TOKEN'+s], instance=os.environ['IBM_QUANTUM_INSTANCE'+s]) for s in ('', '_NA', '_EU')}
+svc = {'env'+s: S(channel='ibm_quantum_platform', token=os.environ['IBM_QUANTUM_TOKEN'+s], instance=os.environ['IBM_QUANTUM_INSTANCE'+s]) for s in ('', '_NA', '_EU', '_QC')}
 inv = json.load(open('manuscript_data/qpu_job_inventory.json'))
 bk = {}
 rows = []
@@ -15,8 +15,12 @@ for r in inv:
     qf = sorted(glob.glob(stem + '*.qpy'))
     if not qf: print('no qpy', stem); continue
     used_q, used_e, ncz = set(), set(), 0
-    for f in qf:
-        for c in qpy.load(open(f, 'rb')):
+    try:
+        circs = [c for f in qf for c in qpy.load(open(f, 'rb'))]
+    except Exception as e:                       # e.g. QPY written by a newer Qiskit than this environment reads
+        print('qpy unreadable', stem, str(e)[:80]); continue
+    for c in circs:
+        if True:
             for ins in c.data:
                 q = tuple(c.find_bit(b).index for b in ins.qubits)
                 if ins.operation.name in ('cz', 'ecr', 'cx'):
