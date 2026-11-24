@@ -80,7 +80,10 @@ def chain_rows():
         for basis in ('STO-3G', 'cc-pVDZ', 'cc-pVTZ'):
             d = load(f'{name}/{basis}/L1/80000_{name}_{basis}_L1_real_ibm_pittsburgh_dLUCJ_meta.json')
             # the ibm_quebec LUCJ run of H26 STO-3G was saved under backend name 'default'
-            l = next((m for be in ('ibm_quebec', 'default', 'ibm_pittsburgh')
+            # undecacene LUCJ is reported from its ibm_pittsburgh run (as in the energy and calibration tables), so its
+            # circuit must come from that run too, not from the unreported ibm_quebec run (Arno round 4, S8)
+            bes = ('ibm_pittsburgh',) if name == 'undecacene' else ('ibm_quebec', 'default', 'ibm_pittsburgh')
+            l = next((m for be in bes
                       if (m := load(f'{name}/{basis}/L1/80000_{name}_{basis}_L1_real_{be}_LUCJ_meta.json'))), None)
             if d is None:
                 continue
@@ -293,9 +296,21 @@ def esp(m, method, c):
     """Estimated success probability (Nishio et al., ACM JETC 16(3), 2020, Eq. 2): ESP = prod_i (1 - eps_i) over the gates
     and measurements of the executed circuit, here with the median CZ, sqrt(X) and readout errors of the qubits/couplers the
     circuit used (qpu_calibration.csv). X gates are given the sqrt(X) error; rz is virtual. dLUCJ: one half-circuit."""
-    g = m.get('gatecounts_alpha' if method == 'dLUCJ' else 'gatecounts') or {}
+    return esp_counts(m.get('gatecounts_alpha' if method == 'dLUCJ' else 'gatecounts') or {}, c)
+
+
+def esp_counts(g, c):
     n1 = g.get('sx', 0) + g.get('x', 0)
     return ((1 - c.e2q_median) ** g.get('cz', 0) * (1 - c.e1q_median) ** n1 * (1 - c.readout_median) ** g.get('measure', 0))
+
+
+def esp_product(m, c):
+    """dLUCJ: ESP of one alpha half-circuit times that of one beta half-circuit (independent executions), the probability
+    that both halves behind one sampled determinant are error-free (Arno round 4, S11). Falls back to alpha^2 when the
+    beta counts were not saved (closed shells: the two halves are the same circuit up to layout)."""
+    ga = m.get('gatecounts_alpha') or {}
+    gb = m.get('gatecounts_beta') or ga
+    return esp_counts(ga, c) * esp_counts(gb, c)
 
 
 def sci_tex(x):
@@ -313,16 +328,21 @@ def write_qpu_calibration(path='manuscript_data/qpu_calibration.csv'):
     cal = pd.read_csv(path).set_index('file')
     names = [f'H{n}' for n in (2, 10, 18, 26, 34, 42, 50)] + ['undecacene', 'dodecacene', 'icosacene', 'henicosacene']
     head = (r'System & Basis & Shots & Method & Backend & Date & $N_{\mathrm{2q}}$ & $D_{\mathrm{2q}}$ & '
-            r'$\epsilon_{\mathrm{2q}}$ & $\epsilon_{\mathrm{1q}}$ & $\epsilon_{\mathrm{ro}}$ & $T_1$ & $T_2$ & ESP \\')
-    unit = r' & & & & & & & & ($10^{-3}$) & ($10^{-4}$) & ($10^{-3}$) & ($\mu$s) & ($\mu$s) & \\'
-    L = [r'{\tiny\setlength{\tabcolsep}{3pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llllllrrrrrrrr}',
+            r'$\epsilon_{\mathrm{2q}}$ & $\epsilon_{\mathrm{1q}}$ & $\epsilon_{\mathrm{ro}}$ & $T_1$ & $T_2$ & ESP & ESP$_{\alpha}$ESP$_{\beta}$ \\')
+    unit = r' & & & & & & & & ($10^{-3}$) & ($10^{-4}$) & ($10^{-3}$) & ($\mu$s) & ($\mu$s) & & \\'
+    L = [r'{\tiny\setlength{\tabcolsep}{3pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llllllrrrrrrrrr}',
          r'\caption{\textbf{Circuit size and device calibration of every hardware run.} $N_{\mathrm{2q}}$ and $D_{\mathrm{2q}}$: '
          r'two-qubit (CZ) gate count and depth of the transpiled circuit; for dLUCJ, of one half-circuit, i.e.\ of each executed '
          r'subexperiment. Error rates and coherence times are the medians over the physical qubits (readout, $\epsilon_{\mathrm{1q}}$ '
          r'of $\sqrt{X}$, $T_1$, $T_2$) and the CZ couplers ($\epsilon_{\mathrm{2q}}$) used by the circuit, from the backend calibration '
          r'in effect when the job ran (taken 6\,min to 3\,h before execution). ESP: estimated success probability '
          r'$\prod_i(1-\epsilon_i)$ over the CZ gates, single-qubit gates ($\sqrt{X}$ and $X$, both with $\epsilon_{\mathrm{1q}}$) and measurements of the '
-         r'circuit, evaluated with the median error rates of the row; for dLUCJ, of one half-circuit.} \label{tab:qpu_calibration}\\',
+         r'circuit, evaluated with the median error rates of the row; for dLUCJ, of one half-circuit. '
+         r'ESP$_{\alpha}$ESP$_{\beta}$ (dLUCJ only): product of the ESPs of the $\alpha$ and $\beta$ half-circuits, the probability '
+         r'that both independently executed halves that form one sampled bitstring are error-free, to be compared with the ESP of the '
+         r'monolithic LUCJ circuit. The calibration of the H$_{26}$ STO-3G LUCJ run on \texttt{ibm\_quebec} is not available, because '
+         r'its job identifier is not returned by any of the IBM Quantum accounts used in this work, so the date of the run is unknown.} '
+         r'\label{tab:qpu_calibration}\\',
          r'\toprule', head, unit, r'\midrule', r'\endfirsthead', r'\toprule', head, unit, r'\midrule', r'\endhead', r'\bottomrule', r'\endfoot']
     tex_be = lambda b: r'\texttt{' + b.replace('ibm_', '') + '}'
     n = 0
@@ -353,9 +373,9 @@ def write_qpu_calibration(path='manuscript_data/qpu_calibration.csv'):
                             c = cal.loc[stem]
                             row += [c.run_date[:10], str(n2), str(m.get('two_qubit_depth')), f'{1e3 * c.e2q_median:.2f}',
                                     f'{1e4 * c.e1q_median:.1f}', f'{1e3 * c.readout_median:.1f}', f'{c.t1_median_us:.0f}', f'{c.t2_median_us:.0f}',
-                                    sci_tex(esp(m, method, c))]
+                                    sci_tex(esp(m, method, c)), sci_tex(esp_product(m, c)) if method == 'dLUCJ' else '']
                         else:
-                            row += ['--', str(n2), str(m.get('two_qubit_depth'))] + ['--'] * 6
+                            row += ['--', str(n2), str(m.get('two_qubit_depth'))] + ['--'] * 6 + ['']
                         L.append(' & '.join(row) + r' \\')
                         n += 1
     L += [r'\end{longtable}', '}']
