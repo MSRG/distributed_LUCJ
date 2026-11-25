@@ -208,7 +208,8 @@ def _read_v2_json(path):
 
 
 def v2_runs(pattern):
-    rows = [_read_v2_json(i) for i in glob(pattern)]
+    # skip one-off controls such as marginal_control.py's *_MARGINAL<seed>_v2_energy_*.json
+    rows = [_read_v2_json(i) for i in glob(pattern) if "_MARGINAL" not in os.path.basename(i)]
     return pd.DataFrame(rows, columns=V2_COLUMNS).astype({"Random": bool}) if rows else None
 
 
