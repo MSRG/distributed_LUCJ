@@ -28,6 +28,10 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(BASE)
 CSV = 'manuscript_data/config_counts.csv'
 FIGDIR = 'GMJ_Figures/configs'
+PAIRS = 'manuscript_data/config_counts_pairs.csv'
+if '--out' in sys.argv:                           # write csvs and figures to one folder, e.g. GMJ_Figures/configs_v2_20261125
+    FIGDIR = sys.argv[sys.argv.index('--out') + 1]
+    CSV, PAIRS = f'{FIGDIR}/config_counts.csv', f'{FIGDIR}/config_counts_pairs.csv'
 
 PAT = re.compile(r'(?:(\d+)_)?([A-Za-z0-9]+)_([A-Za-z0-9-]+)_L(\d)_real_(ibm_[a-z]+)_(d?LUCJ)_counts\.npz$')
 ACENES = ['undecacene', 'dodecacene', 'icosacene', 'henicosacene']
@@ -40,6 +44,8 @@ def dataset(name):
 
 
 def valid_run(prefix, name, backend, method):
+    if prefix == '1000000':                      # the plots only label 10^4 and 8x10^4 shots
+        return False
     if dataset(name) == 'Diatomics':
         return (method, backend, prefix) in {('LUCJ', 'ibm_quebec', None), ('dLUCJ', 'ibm_aachen', '10000')}
     return (method, backend) in {('LUCJ', 'ibm_quebec'), ('LUCJ', 'ibm_pittsburgh'), ('dLUCJ', 'ibm_pittsburgh')} \
@@ -208,7 +214,7 @@ def plot(df):
                                        + ('$10^4$' if lu.shots == 10_000 else r'$8{\times}10^4$')
                                        + (f', L{key[3]}' if key[0] == 'Diatomics' else '')))
     p = pd.DataFrame(pairs)
-    p.to_csv('manuscript_data/config_counts_pairs.csv', index=False)
+    p.to_csv(PAIRS, index=False)
     p['panel'] = p.dataset.map({'Diatomics': 'Diatomics ($10^4$ shots)', 'H chains': r'H chains + polyacenes ($8{\times}10^4$ shots)',
                                 'Polyacenes': r'H chains + polyacenes ($8{\times}10^4$ shots)'})
     p.loc[p.dataset == 'Polyacenes', 'basis'] = 'polyacene STO-3G'

@@ -394,10 +394,10 @@ r_v2logs g_v2ls; r_c_energy_v2 g_v2ls; g_v2ls d_v2stats
 r_c_meta_p g_omc; g_omc d_omc; d_omc text
 r_da_meta g_ct_dia; r_dq_meta g_ct_dia; g_ct_dia o_tdc; o_tdc ts4
 r_c_meta_p g_ct_ch; r_c_meta_q g_ct_ch; r_c_meta_pl g_ct_ch; g_ct_ch o_tcc; o_tcc ts5
-d_chains g_ct_en; d_chains_v2 g_ct_en; d_v2stats g_ct_en; d_crefs g_ct_en; g_ct_en o_tce; o_tce ts7
+d_chains_v2 g_ct_en; d_v2stats g_ct_en; d_crefs g_ct_en; g_ct_en o_tce; o_tce ts7
 g_md d_crefs; d_chains_v2 g_ct_rg; d_crefs g_ct_rg; g_ct_rg o_trg; o_trg ts7b; d_crefs fig3
 d_chains_v2 g_ct_en20; d_v2stats g_ct_en20; g_ct_en20 o_tce20; o_tce20 ts7
-d_dia g_ct_ctl; g_ct_ctl o_tctl; o_tctl ts6; d_rc2 g_ct_rc; d_chains g_ct_rc; g_ct_rc o_trc; o_trc ts_rc
+d_dia g_ct_ctl; g_ct_ctl o_tctl; o_tctl ts6; d_rc2 g_ct_rc; d_crefs g_ct_rc; d_crefs nb_ph; g_ct_rc o_trc; o_trc ts_rc
 g_qinv d_qinv; d_qinv g_qcal; g_qcal d_qcal; d_qcal g_ct_qc; r_c_meta_q g_ct_qc; r_c_meta_p g_ct_qc; g_ct_qc o_tqc; o_tqc ts_qc; d_qcal g_mn; r_c_meta_pl g_mn; r_c_meta_p g_mn
 r_c_meta_p m_circ; r_c_meta_q m_circ; g_cd m_circ
 d_cdiag g_rst_diag; g_cd g_rst_diag; g_rst_diag o_tdiag; o_tdiag ts8
