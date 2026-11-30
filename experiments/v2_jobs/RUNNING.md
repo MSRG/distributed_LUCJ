@@ -7,7 +7,7 @@ Each row is one result. A row is done when its JSON is on the laptop. Once that 
 | Result | Copies (cluster job, memory, state on 11-30) |
 |---|---|
 | H26 cc-pVDZ 8e4 quebec LUCJ, 10 it, K15 | Fir 4694618 (1100G, pending) · Nibi 29120010 (1500G, pending) |
-| H34 STO-3G 1e6 pittsburgh LUCJ, 10 it, K30 | Rorqual 25451945 (520G, running since 11-26) · Nibi 29120011 (1000G, pending) |
+| H34 STO-3G 1e6 pittsburgh LUCJ, 10 it, K30 | Rorqual 25451945 (520G, 64 cores, running since 11-26, iteration 6 of 10 on 11-30, likely to hit the 7-day limit) · Nibi 29120011 (1000G, pending) · Fir 7361104 (192 cores, 740G, pending; full-node test of whether more cores finish it inside 7 days) |
 | H34 cc-pVTZ 1e6 pittsburgh LUCJ, 10 it, K30 | Rorqual 25451949 (520G, running since 11-26) · Fir 6363959 (750G, running since 11-29) |
 
 ## SI Table S12 (20 iterations)
