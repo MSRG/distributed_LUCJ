@@ -70,6 +70,9 @@ NODES = [
          desc='Cases, ceiling = FCI, and within 1.6 mEh / within 1 µEh / full subspace for LUCJ, dLUCJ and random strings, by singlet/doublet/triplet.',
          flags=[('hand', 'circuit_tables.py writes only the table rows (tab_diatomic_control_rows.tex); the caption and header in SI.tex are '
                          'hand-written. The exact-FCI fix of 25 Sep 2026 (commit 8248e4c) changed the Ceiling column (all: 96 → 85), so re-paste the rows.')]),
+    dict(id='ts_nw', t='item', k='SI table', label='Weighting of the signed dLUCJ quasi-probabilities', grp='Supplementary', tex='tab:negative_weight_modes · SI.tex', path='SI.tex',
+         desc='Median E - E_FCI and paired E - E_clip for uniform/clip/nearest/abs weights; 9 diatomics (3 per spin), 4 bases, L1/L3, spb 10/20/50, 3 seeds.',
+         flags=[('hand', 'Body pasted from tab_negative_weight_modes.tex into SI.tex; the section text quotes kept-string shares and median subspace sizes from negative_weight_modes.csv.')]),
     dict(id='ts7', t='item', k='Table S7', label='Energies of the chains and polyacenes', grp='Supplementary', tex='tab:chain_energies · SI.tex', path='SI.tex',
          desc='E_HF, E_CASCI, E_HCI (lowest over the 5e-4/1e-5/1e-6 scan, threshold marked), E_DMRG (M=1000, M=4000 for undecacene/dodecacene) and E - E_ref (best classical) for LUCJ and dLUCJ, both shot budgets.'),
     dict(id='ts7b', t='item', k='Table S7b', label='Chains and polyacenes against each classical reference', grp='Supplementary', tex='tab:chain_refgaps · SI.tex', path='SI.tex',
@@ -204,6 +207,9 @@ NODES = [
     dict(id='g_cd', t='script', label='counts_diagnostics.py', src=E + 'counts_diagnostics.py', run='python counts_diagnostics.py',
          desc='collect() analyses every 8×10⁴-shot counts file (dLUCJ pittsburgh and aachen, LUCJ quebec): valid-shot fraction, excitation levels, '
               'single and same-spin double excitations of the HF determinant found. Also imported as a module for BACKEND and analyze().'),
+    dict(id='g_nwm', t='script', label='negative_weight_modes.py', src=E + 'negative_weight_modes.py',
+         run='OMP_NUM_THREADS=1 python negative_weight_modes.py --spb 10 20 50 --seeds 0 1 2 --jobs 8   # --data <checkout> when the counts live elsewhere',
+         desc='SQD (qiskit-addon-sqd loop, PySCF solver) on the signed diatomic dLUCJ counts with each negative-weight mapping of generallucj.quasi_to_probabilities plus uniform weights.'),
     dict(id='g_qnw', t='script', label='qpd_negative_weight.py', src=E + 'qpd_negative_weight.py',
          run='python qpd_negative_weight.py   # --data <experiments dir> when the counts live in another checkout',
          desc='Per dLUCJ counts file (chains/acenes 8×10⁴ and 10⁶, diatomics 10⁴): share of distinct strings with negative QPD weight, share of '
@@ -261,6 +267,9 @@ NODES = [
          desc='Every valid chain/acene SQD energy with its settings (spb, maxiter, batches), E_HF, E_ref, reference source and recovered fraction.'),
     dict(id='d_cdiag', t='data', label='counts_diagnostics.csv', path=E + 'counts_diagnostics.csv', match=r'counts_diagnostics\.csv$',
          desc='Per counts file: valid_shots_pct, valid_random_pct, mean_excitation, singles/doubles found.'),
+    dict(id='d_nwm', t='data', label='negative_weight_modes.csv', path=E + 'manuscript_data/negative_weight_modes.csv', match=EXP + r'negative_weight_modes\.csv$',
+         desc='One row per molecule/basis/L/spb/seed/mode: E, E_FCI, E_ceiling, err_mEh, dim, fci_dim, strings measured/kept.'),
+    dict(id='o_tnw', t='out', label='tab_negative_weight_modes.tex', path=E + 'manuscript_tables/tab_negative_weight_modes.tex', match=r'tab_negative_weight_modes\.tex$'),
     dict(id='d_qnw', t='data', label='qpd_negative_weight.csv', path=E + 'manuscript_data/qpd_negative_weight.csv', match=EXP + r'qpd_negative_weight\.csv$',
          desc='One row per dLUCJ run: neg_strings_pct, neg_abs_weight_pct, neg_abs_weight_qpd_pct, distinct_per_shot, kappa. '
               'Source of the H₃₄ STO-3G "45–51% of the distinct strings, 8.3% of the absolute weight" sentence in Methods.'),
@@ -384,6 +393,7 @@ NODES = [
 ]
 
 EDGES = """
+d_dia g_nwm; l_gen g_nwm; g_nwm d_nwm; g_nwm o_tnw; d_nwm o_tnw; o_tnw ts_nw
 g_fig1 o_fig1; g_fig2 o_fig2; g_fig3 o_fig3; nb_pd o_gmj_dia; o_gmj_dia fig2; x_updia nb_pd; x_uhf nb_pd; x_dref nb_pd; d_dia nb_pd; d_helpers nb_pd; p_dia nb_pd; r_v2logs nb_pd; g_ce d_bestH2; g_ce d_bestA2; g_ce d_updia2; g_ce d_rc2; d_bestH2 nb_ph; d_rc2 nb_ph; d_ref_h nb_ph; d_helpers nb_ph; nb_ph o_gmj_h2n; nb_ph o_gmj_hsh; o_gmj_h2n sfig_chpar; nb_ph o_gmj_hvr; o_gmj_hvr fig3; nb_ph d_hvr; g_fig4 o_fig4; o_fig4 fig4
 g_ed2 o_ed2; o_ed2 ed2; g_sfig o_sfig; nb_pd o_gmj_sfig; o_gmj_sfig sfig; d_dsol nb_pd; nb_pd o_gmj_dpar; o_gmj_dpar sfig_par; nb_pso o_gmj_ohd; o_gmj_ohd sfig_ohd; nb_pso o_gmj_ohs; o_gmj_ohs sfig_ohs; r_sacct g_rcost; g_rcost d_rcost; d_rcost nb_ph; nb_ph o_gmj_ecd; r_da_meta nb_pso; r_c_meta_p nb_pso; nb_pso x_so
 l_style g_fig1; l_style g_fig2; l_style g_fig3; l_style g_fig4; l_style g_ed2; l_style g_sfig
