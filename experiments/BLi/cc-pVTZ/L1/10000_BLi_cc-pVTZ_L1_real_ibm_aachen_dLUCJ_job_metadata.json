@@ -1,0 +1,88 @@
+{
+  "general_name": "10000_BLi_cc-pVTZ_L1_real_ibm_aachen_dLUCJ",
+  "method": "dLUCJ",
+  "system": "BLi",
+  "basis": "cc-pVTZ",
+  "layers": 1,
+  "device": "real",
+  "backend_name": "ibm_aachen",
+  "num_orbitals": 8,
+  "original_shots": 10000,
+  "shots_per_subexperiment": 1029,
+  "number_of_subexperiments": 10,
+  "qpd_num_samples": 1000,
+  "sampling_overhead": 1.0292540448555945,
+  "cuts": [
+    [
+      "Gate Cut",
+      67
+    ],
+    [
+      "Gate Cut",
+      102
+    ]
+  ],
+  "coefficients": [
+    0.9999934575194422,
+    0.0018086496415397665,
+    -0.0018086496415397665,
+    0.0018086496415397665,
+    -0.0018086496415397665,
+    0.0018086496415397658,
+    -0.0018086496415397658,
+    0.0018086496415397658,
+    -0.0018086496415397658,
+    5.892957185474768e-05
+  ],
+  "coefficient_types": null,
+  "subcircuit_qubits": {
+    "alpha (label 0)": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "beta (label 1)": [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ]
+  },
+  "bitstring_layout": "beta|alpha: alpha bits are the rightmost num_orbitals characters (ffsim order)",
+  "batch_session_id": "b3628d9b-857c-4710-bc59-610b0e8fbb5d",
+  "jobs": {
+    "alpha": {
+      "partition_label": 0,
+      "job_id": "da89voq1fh3s73djhjmg",
+      "creation_date": "2026-08-27 16:36:51.359786-04:00"
+    },
+    "beta": {
+      "partition_label": 1,
+      "job_id": "da89voug9das73c8cdr0",
+      "creation_date": "2026-08-27 16:36:51.920358-04:00"
+    }
+  },
+  "alpha_beta_assignment": "earlier-created job of the batch = alpha (RunDevice submits label 0 first)",
+  "ibm_account_token_suffix": "_EU (no instance)",
+  "enable_measure_twirling": null,
+  "package_versions": null,
+  "dlucj_repo_commit": null,
+  "status": "completed",
+  "source": "reconstructed 2026-12-01 by experiments/export_dlucj_run_records.py from registers fetched read-only from IBM (~/dLUCJ_qpd_raw/fetch.py) and this run's _meta.json",
+  "files": {
+    "raw_registers_alpha": "10000_BLi_cc-pVTZ_L1_real_ibm_aachen_dLUCJ_raw_registers_alpha.npz",
+    "raw_registers_beta": "10000_BLi_cc-pVTZ_L1_real_ibm_aachen_dLUCJ_raw_registers_beta.npz",
+    "signed_counts (SQD input)": null,
+    "unsigned_counts (legacy, not for SQD)": "10000_BLi_cc-pVTZ_L1_real_ibm_aachen_dLUCJ_counts.npz",
+    "transpile_meta": "10000_BLi_cc-pVTZ_L1_real_ibm_aachen_dLUCJ_meta.json"
+  }
+}
