@@ -247,7 +247,9 @@ NODES = [
     # ---------------------------------------------------------------- libraries
     dict(id='l_style', t='lib', label='uoft_style.py', src=E + 'uoft_style.py', desc='UofT palette, Nature column widths, rcParams and save() used by every manuscript figure.'),
     dict(id='l_gen', t='lib', label='dlucj/generallucj.py', src='dlucj/generallucj.py',
-         desc='initlucj(): builds the (d)LUCJ circuits, submits them, and writes <run>_FCIDUMP, _meta.json and _counts.npz; also the SQD post-processing entry point.'),
+         desc='LUCJ class: builds the (d)LUCJ circuits, submits them, and writes <run>_FCIDUMP, _meta.json, _job_metadata.json (labelled job ids, settings, versions) and _counts.npz. '
+              'Since 2026-12-01 dLUCJ runs also write _raw_registers_alpha/_beta.npz (observable + qpd bits per subexperiment) and _signed_counts.npz '
+              '(per-shot QPD sign restored; the SQD input). dLUCJ _counts.npz stays the legacy unsigned recombination. Also the SQD post-processing entry point.'),
     dict(id='l_cls', t='lib', label='dlucj/classical.py', src='dlucj/classical.py', desc='Classical reference methods (HF, CASCI, HCI, DMRG) used by the classical_data scripts.'),
 
     # ---------------------------------------------------------------- derived data

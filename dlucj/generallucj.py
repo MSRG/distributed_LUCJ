@@ -1,45 +1,199 @@
 import os
+import datetime
+import subprocess
+import importlib.metadata
 import numpy as np
-import networkx as nx
 import pyscf
 import pyscf.cc
 import pyscf.mcscf
 from pyscf.tools import molden
 import ffsim
-import jax
-import matplotlib.pyplot as plt
 import json
-from joblib import Parallel, delayed
 from functools import partial
 
-from qiskit import QuantumCircuit, QuantumRegister, qpy
-from qiskit.primitives import StatevectorSampler, BitArray
+from qiskit import QuantumCircuit, QuantumRegister, qpy, transpile
+from qiskit.primitives import BitArray
 from qiskit.converters import circuit_to_dag, dag_to_circuit
 from qiskit.quantum_info import SparsePauliOp
 from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
-from qiskit.visualization import plot_coupling_map, plot_circuit_layout
+from qiskit.visualization import plot_circuit_layout
 
 from qiskit_aer import AerSimulator
+from qiskit_aer.primitives import SamplerV2 as AerSampler
 
-from qiskit_addon_sqd.counts import counts_to_arrays, bit_array_to_arrays
-from qiskit_addon_sqd.configuration_recovery import recover_configurations
-from qiskit_addon_sqd.fermion import solve_fermion,SCIResult,diagonalize_fermionic_hamiltonian,solve_sci_batch
-from qiskit_addon_sqd.subsampling import postselect_and_subsample
+from qiskit_addon_sqd.counts import bit_array_to_arrays
+from qiskit_addon_sqd.fermion import SCIResult, diagonalize_fermionic_hamiltonian
 
 from qiskit_ibm_runtime.fake_provider import FakeQuebec
 from qiskit_ibm_runtime import QiskitRuntimeService, Batch
 from qiskit_ibm_runtime import SamplerV2 as Sampler
 
-from qiskit_addon_cutting import partition_problem, generate_cutting_experiments, reconstruct_expectation_values
+from qiskit_addon_cutting import partition_problem, generate_cutting_experiments
 from qiskit_addon_cutting.automated_cut_finding import find_cuts,OptimizationParameters,DeviceConstraints
+from qiskit_addon_cutting.qpd import TwoQubitQPDGate
 
 
 
 from .ibm_layout_finder import get_zigzag_physical_layout, get_linear_physical_layout
 
 
+# Classical registers that qiskit-addon-cutting (>= 0.5) puts on every subexperiment.
+OBS_REGISTER = "observable_measurements"
+QPD_REGISTER = "qpd_measurements"
+
+# How negative recombined weights are turned into SQD sampling weights (PostprocessFulqrum).
+NEGATIVE_WEIGHT_MODES = ("clip", "nearest", "abs")
+
+
+def _register_bits(data, name):
+    """BitArray of classical register `name` from a SamplerV2 DataBin, or None if absent."""
+    return data[name] if name in data.keys() else None
+
+
+def qpd_parity_sign(qpd_bits, num_shots):
+    """Per-shot QPD sign (-1)**parity(qpd bits), as qiskit-addon-cutting's
+    reconstruct_expectation_values applies it (its `qpd_factor`). +1 for every shot of a
+    subexperiment that has no QPD measurements."""
+    if qpd_bits is None or qpd_bits.num_bits == 0:
+        return np.ones(num_shots, dtype=np.int64)
+    parity = qpd_bits.to_bool_array().sum(axis=-1) % 2
+    return 1 - 2 * parity.astype(np.int64)
+
+
+def _accumulate_rows(rows, weights):
+    """Sum `weights` over identical rows of a packed (n_shots, n_bytes) uint8 array."""
+    rows = np.ascontiguousarray(rows)
+    view = rows.view(np.dtype((np.void, rows.shape[1]))).ravel()
+    uniq, inv = np.unique(view, return_inverse=True)
+    summed = np.bincount(inv.ravel(), weights=weights, minlength=len(uniq))
+    return uniq.view(np.uint8).reshape(len(uniq), rows.shape[1]), summed
+
+
+def recombine_qpd_subexperiments(alpha_results, beta_results, coefficients, signed=True):
+    """Recombine gate-cut alpha/beta subexperiment results into one weighted bitstring set for SQD.
+
+    Shot j of the alpha subexperiment i is joined with shot j of the beta subexperiment i
+    (per-shot concatenation, see combine_subsystem_counts). The joined string gets the weight
+
+        w = c_i * (-1)**(parity(alpha qpd bits) + parity(beta qpd bits))
+
+    which is the per-shot weight qiskit-addon-cutting uses in reconstruct_expectation_values
+    (c_i is the signed QPD coefficient, the parity factor is its `qpd_factor`). Because every
+    projector |x><x| is a sum of Z strings, the same weight gives an unbiased quasi-probability
+    estimate of the uncut circuit's distribution. Weights are summed over identical strings and
+    normalised to sum 1, so individual entries can be negative.
+
+    signed=False drops the parity factor. That is the recombination RunDevice used before
+    2026-12-01 (equivalent to the circuit with the cut gates deleted, see the 11-27 exact tests);
+    it is kept only so old counts files can be reproduced.
+
+    Returns (bitstring_matrix, weights): a bool matrix in the counts_to_arrays layout (leftmost
+    character first, beta|alpha with alpha on the right as in ffsim) and the normalised weights.
+    """
+    if not (len(alpha_results) == len(beta_results) == len(coefficients)):
+        raise ValueError(f"{len(alpha_results)} alpha, {len(beta_results)} beta results "
+                         f"and {len(coefficients)} coefficients")
+    all_rows, all_w = [], []
+    num_bits = None
+    for i, c in enumerate(coefficients):
+        a, b = alpha_results[i].data, beta_results[i].data
+        joined = BitArray.concatenate_bits([a[OBS_REGISTER], b[OBS_REGISTER]])
+        shots = joined.num_shots
+        if num_bits is None:
+            num_bits = joined.num_bits
+        if signed:
+            sign = (qpd_parity_sign(_register_bits(a, QPD_REGISTER), shots)
+                    * qpd_parity_sign(_register_bits(b, QPD_REGISTER), shots))
+        else:
+            sign = np.ones(shots, dtype=np.int64)
+        rows, w = _accumulate_rows(joined.array.reshape(shots, -1), float(c) * sign)
+        all_rows.append(rows)
+        all_w.append(w)
+    uniq, weights = _accumulate_rows(np.concatenate(all_rows), np.concatenate(all_w))
+    total = weights.sum()
+    if not total > 0:
+        raise ValueError(f"recombined weights sum to {total}; cannot normalise")
+    bitstring_matrix = np.unpackbits(uniq, axis=1)[:, -num_bits:].astype(bool)
+    return bitstring_matrix, weights / total
+
+
+def quasi_to_probabilities(weights, mode="clip"):
+    """Turn recombined QPD weights (may be negative) into a probability vector for SQD sampling.
+
+    mode
+      'clip'    : set negative weights to zero and renormalise (the behaviour before 2026-12-01).
+      'nearest' : closest probability vector in the 2-norm (Smolin, Gambetta & Smith,
+                  PRL 108, 070502 (2012); the same algorithm as qiskit's
+                  QuasiDistribution.nearest_probability_distribution). It zeroes the most negative
+                  entries and subtracts their total mass evenly from the rest, so the ordering of
+                  the survivors is unchanged and some small positive entries are also zeroed.
+      'abs'     : |w| / sum |w|. Keeps every measured string, weighted by magnitude.
+    """
+    w = np.asarray(weights, dtype=float)
+    if mode == "clip":
+        p = np.clip(w, 0, None)
+    elif mode == "abs":
+        p = np.abs(w)
+    elif mode == "nearest":
+        q = w / w.sum()
+        order = np.argsort(q, kind="stable")
+        qs = q[order]
+        n = len(qs)
+        # beta_k = total mass of the k smallest entries; entry k survives once
+        # qs[k] + beta_k / (n - k) >= 0 (and so does every larger entry).
+        beta = np.concatenate(([0.0], np.cumsum(qs)[:-1]))
+        keep = qs + beta / (n - np.arange(n)) >= 0
+        k = int(np.argmax(keep)) if keep.any() else n
+        ps = np.zeros(n)
+        if k < n:
+            ps[k:] = qs[k:] + beta[k] / (n - k)
+        p = np.empty(n)
+        p[order] = ps
+    else:
+        raise ValueError(f"negative_weights must be one of {NEGATIVE_WEIGHT_MODES}, got {mode!r}")
+    return p / p.sum()
+
+
+def _package_versions():
+    names = ["qiskit", "qiskit-addon-cutting", "qiskit-addon-sqd", "qiskit-ibm-runtime",
+             "qiskit-aer", "ffsim", "pyscf", "numpy"]
+    out = {}
+    for n in names:
+        try:
+            out[n] = importlib.metadata.version(n)
+        except importlib.metadata.PackageNotFoundError:
+            out[n] = None
+    return out
+
+
+def _repo_commit():
+    try:
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=os.path.dirname(os.path.abspath(__file__)),
+                              capture_output=True, text=True, timeout=10).stdout.strip() or None
+    except Exception:
+        return None
+
+
+def _job_info(job):
+    info = {"job_id": None, "creation_date": None}
+    try:
+        info["job_id"] = job.job_id()
+    except Exception:
+        pass
+    try:
+        cd = job.creation_date
+        info["creation_date"] = cd.isoformat() if hasattr(cd, "isoformat") else (str(cd) if cd else None)
+    except Exception:
+        pass
+    return info
+
+
 def combine_subsystem_counts(alpha_bits, beta_bits):
     """Correctly recombine one subexperiment's alpha/beta subsystem BitArrays into joint counts.
+
+    NOTE (2026-12-01): these are unweighted counts of the observable register only. They carry
+    neither the QPD coefficient nor the per-shot QPD sign; RunDevice now uses
+    recombine_qpd_subexperiments for that.
 
     alpha_bits and beta_bits come from two INDEPENDENT circuit executions (the cut severs the
     circuit, so there is no shot-by-shot correlation between them) with the same number of shots.
@@ -96,6 +250,7 @@ class LUCJ:
                  savecircuits=True,
                  enable_measure_twirling=False,
                  transpile_num_processes=None,
+                 negative_weights='clip',
                  verbose=False):
                  # shot_scaling=True
                  # fractional_gates=False):# GMJ 11/14/25:removed as it's not implemented
@@ -205,6 +360,12 @@ class LUCJ:
             default (one per physical core). Each worker holds a full copy of a large circuit,
             so lower this for large active spaces to avoid running out of memory.
 
+        negative_weights: str (default = 'clip')
+            dLUCJ only, Fulqrum path. How the negative entries of the recombined QPD
+            quasi-probability are handled before SQD sampling: 'clip' (zero and renormalise,
+            the original behaviour), 'nearest' (closest probability vector, Smolin et al. 2012)
+            or 'abs' (|w| renormalised). See quasi_to_probabilities().
+
         verbose: bool (default = False)
             Printing option
         """
@@ -250,6 +411,13 @@ class LUCJ:
         # Error mitigation
         self.enable_measure_twirling = enable_measure_twirling
         self.transpile_num_processes = transpile_num_processes
+
+        if negative_weights not in NEGATIVE_WEIGHT_MODES:
+            raise ValueError(f"negative_weights must be one of {NEGATIVE_WEIGHT_MODES}, got {negative_weights!r}")
+        self.negative_weights = negative_weights
+        # Number of QPD samples drawn by generate_cutting_experiments. Finite (1,000) for hardware
+        # runs; exact (noiseless, all-terms) tests need np.inf.
+        self.qpd_num_samples = 1_000
         
 
             
@@ -325,7 +493,8 @@ class LUCJ:
         if self.open_shell:
             scf = pyscf.scf.UHF(mol).run()
         else:
-            if np.sum(mol.nelec)<=30 and len(self.active_space)<=30:
+            n_active = len(self.active_space) if self.active_space is not None else mol.nao_nr() - self.n_froz
+            if np.sum(mol.nelec)<=30 and n_active<=30:
                 scf = pyscf.scf.RHF(mol).run()
             else:
                 # Increase cycles and remove linear dependence
@@ -550,6 +719,33 @@ class LUCJ:
         
         return result
     
+    def _check_alpha_beta_partition(self, cut_circuit):
+        """RunDevice joins the two halves as beta|alpha, which is only right if find_cuts split the
+        circuit into exactly the alpha qubits 0..norb-1 (partition label 0, since
+        qiskit-addon-cutting orders partitions by lowest qubit index) and the beta qubits
+        norb..2norb-1, with gate cuts only (no wire cuts adding qubits)."""
+        n = self.num_orbitals
+        if cut_circuit.num_qubits != 2 * n:
+            raise RuntimeError(f"cut circuit has {cut_circuit.num_qubits} qubits, expected {2*n} (wire cut?)")
+        parent = list(range(cut_circuit.num_qubits))
+        def find(q):
+            while parent[q] != q:
+                parent[q] = parent[parent[q]]
+                q = parent[q]
+            return q
+        for instr in cut_circuit.data:
+            if isinstance(instr.operation, TwoQubitQPDGate):
+                continue
+            qs = [cut_circuit.find_bit(q).index for q in instr.qubits]
+            for q in qs[1:]:
+                parent[find(q)] = find(qs[0])
+        groups = {}
+        for q in range(cut_circuit.num_qubits):
+            groups.setdefault(find(q), set()).add(q)
+        parts = sorted((sorted(g) for g in groups.values()), key=min)
+        if parts != [list(range(n)), list(range(n, 2 * n))]:
+            raise RuntimeError(f"find_cuts did not split the circuit into alpha|beta halves: {parts}")
+
     def cutcircuit(self, circuit):
         # Specify settings for the cut-finding optimizer
         if self.verbose:
@@ -579,6 +775,7 @@ class LUCJ:
         if self.verbose:
             print("Partitioning")
             
+        self._check_alpha_beta_partition(cut_circuit)
         partitioned_problem = partition_problem(circuit=cut_circuit,
                                                 observables=observable.paulis)        
         subcircuits = partitioned_problem.subcircuits
@@ -587,13 +784,16 @@ class LUCJ:
         if self.verbose:
             print("Generating cutting experiments")
         subexperiments, coefficients = generate_cutting_experiments(
-            circuits=subcircuits, observables=subobservables, num_samples=1_000
+            circuits=subcircuits, observables=subobservables, num_samples=self.qpd_num_samples
         )
 
         # Save these all to file somehow
         self.cuts = metadata['cuts']
         self.lowest_cost = metadata['minimum_reached']
-        self.coefficients = coefficients
+        # generate_cutting_experiments returns (weight, WeightType) pairs. Keep the signed weight
+        # as a float (what RunDevice and _meta.json use) and the type for the run metadata.
+        self.coefficients = [float(c[0]) for c in coefficients]
+        self.coefficient_types = [getattr(c[1], 'name', str(c[1])) for c in coefficients]
         self.overhead = metadata['sampling_overhead']
         #GMJ 5/13/26: add number of subcircuits len(subcircuits) + self.shots original number shots
         
@@ -669,8 +869,7 @@ class LUCJ:
                     print(f'Specific ({self.backend_name}) Backend')
                     
                 except Exception as e:
-                   print(f'Invalid Backend: {self.backend_name}')
-                   return False
+                   raise ValueError(f'Invalid Backend: {self.backend_name}') from e
         
   
         if self.verbose:
@@ -739,13 +938,6 @@ class LUCJ:
             self.two_qubit_count = self.two_qubit_count_alpha + self.two_qubit_count_beta            
             self.gatecounts = self._combine_dicts(self.gatecounts_alpha, self.gatecounts_beta)
 
-            coefficients = list[tuple[float]](self.coefficients)
-            
-            for i in range(len(coefficients)):
-                coefficients[i] = float(coefficients[i][0])
-
-            self.coefficients = coefficients
-                
             savemeta = {'coefficients': self.coefficients,
                         'gatecounts': self.gatecounts,
                         'gatecounts_alpha': self.gatecounts_alpha,
@@ -816,55 +1008,171 @@ class LUCJ:
                           }, file)          
             return isa_circuit
 
+    def _write_job_metadata(self, extra):
+        """Write <general_name>_job_metadata.json (job ids, labels, settings, versions).
+
+        Called once right after submission, so the job ids are on disk even if result() fails,
+        and again after the results are in."""
+        path = f"{self.general_name}_job_metadata.json"
+        meta = {}
+        if os.path.exists(path):
+            with open(path) as f:
+                meta = json.load(f)
+        meta.update(extra)
+        with open(path, 'w') as f:
+            json.dump(meta, f, indent=2, default=str)
+
+    def _base_run_metadata(self):
+        meta = {
+            'general_name': self.general_name,
+            'method': 'dLUCJ' if self.distributed else 'LUCJ',
+            'system': self.name,
+            'basis': self.basisset,
+            'layers': self.layers,
+            'pattern': self.pattern,
+            'device': self.device,
+            'backend_name': self.backend_name,
+            'num_orbitals': self.num_orbitals,
+            'nelec': [self.num_elec_a, self.num_elec_b],
+            'original_shots': self.original_shots,
+            'optimization_level': self.optimization_level,
+            'enable_measure_twirling': self.enable_measure_twirling,
+            'submitted_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            'package_versions': _package_versions(),
+            'dlucj_repo_commit': _repo_commit(),
+        }
+        if self.distributed:
+            meta.update({
+                'shots_per_subexperiment': self.shots,
+                'number_of_subexperiments': len(self.coefficients),
+                'qpd_num_samples': self.qpd_num_samples,
+                'sampling_overhead': self.overhead,
+                'cuts': self.cuts,
+                'coefficients': self.coefficients,
+                'coefficient_types': self.coefficient_types,
+                'subcircuit_qubits': {'alpha (label 0)': list(range(self.num_orbitals)),
+                                      'beta (label 1)': list(range(self.num_orbitals, 2 * self.num_orbitals))},
+                'bitstring_layout': 'beta|alpha: alpha bits are the rightmost num_orbitals characters (ffsim order)',
+            })
+        return meta
+
+    def _save_raw_registers(self, label, half, results):
+        """Save every classical register of one half's subexperiments, unprocessed.
+
+        <general_name>_raw_registers_alpha.npz / _beta.npz, keys per subexperiment i:
+          subexp{i:04d}_observable_measurements           packed uint8 (shots, bytes), BitArray layout
+          subexp{i:04d}_observable_measurements_num_bits
+          subexp{i:04d}_qpd_measurements                  (empty with num_bits 0 if the subexperiment has none)
+          subexp{i:04d}_qpd_measurements_num_bits
+        plus coefficients, coefficient_types, half, partition_label, qubits and job_id.
+        Rebuild a register with qiskit.primitives.BitArray(arr, num_bits)."""
+        arrays = {}
+        for i, pub in enumerate(results):
+            for reg in (OBS_REGISTER, QPD_REGISTER):
+                bits = _register_bits(pub.data, reg)
+                if bits is None:
+                    arrays[f'subexp{i:04d}_{reg}'] = np.zeros((0, 0), dtype=np.uint8)
+                    arrays[f'subexp{i:04d}_{reg}_num_bits'] = np.int64(0)
+                else:
+                    arrays[f'subexp{i:04d}_{reg}'] = bits.array
+                    arrays[f'subexp{i:04d}_{reg}_num_bits'] = np.int64(bits.num_bits)
+        n = self.num_orbitals
+        qubits = range(n) if label == 0 else range(n, 2 * n)
+        path = f"{self.general_name}_raw_registers_{half}.npz"
+        np.savez_compressed(path,
+                            half=np.array(half), partition_label=np.int64(label),
+                            qubits=np.array(list(qubits)),
+                            job_id=np.array(str(self._jobs_info[half]['job_id'])),
+                            coefficients=np.array(self.coefficients),
+                            coefficient_types=np.array(self.coefficient_types),
+                            num_subexperiments=np.int64(len(results)),
+                            **arrays)
+        return path
+
     def RunDevice(self):
         circuit = self.Circuit()
-        circuit = self.Transpile(circuit)        
+        circuit = self.Transpile(circuit)
         if self.distributed:
+            halves = {0: 'alpha', 1: 'beta'}
+            if set(circuit.keys()) != {0, 1}:
+                raise RuntimeError(f"expected partition labels 0 (alpha) and 1 (beta), got {sorted(circuit.keys())}")
+            session_id = None
             if self.device == 'statevector':
-                sampler = StatevectorSampler(default_shots=self.shots, seed=42)
-                jobs = {
-                    label: sampler.run(subsystem_subexpts, shots=self.shots)
-                    for label, subsystem_subexpts in circuit.items()
-                }    
+                # StatevectorSampler raises "cannot handle mid-circuit measurements" on the QPD
+                # subexperiments, so sample them with Aer's statevector method. The two halves get
+                # different seeds: their shots must be independent, since they are paired by index.
+                sim = AerSimulator(method='statevector')
+                jobs = {}
+                for label in (0, 1):
+                    sampler = AerSampler(default_shots=self.shots, seed=42 + 1_000_003 * label,
+                                         options=dict(backend_options=dict(method='statevector')))
+                    jobs[label] = sampler.run(transpile(list(circuit[label]), sim, optimization_level=0),
+                                              shots=self.shots)
 
             else:
-                
+
                 with Batch(backend=self.backend) as batch:
                     sampler = Sampler(mode=batch)
                     if self.enable_measure_twirling:
                         sampler.options.twirling.enable_measure = True
+                    # Submit alpha (label 0) before beta (label 1).
                     jobs = {
-                        label: sampler.run(subsystem_subexpts, shots=self.shots)
-                        for label, subsystem_subexpts in circuit.items()
+                        label: sampler.run(circuit[label], shots=self.shots)
+                        for label in (0, 1)
                     }
-                    
-                with open(f"{self.general_name}_jobid.txt",'w') as file:
-                    file.write(batch.session_id)
+                session_id = batch.session_id
 
+                # Batch session id (kept for the existing retrieval scripts). In local
+                # (fake-backend) mode there is no session id.
+                if session_id is not None:
+                    with open(f"{self.general_name}_jobid.txt",'w') as file:
+                        file.write(str(session_id))
 
-                        
-            # Regardless of device, compile the counts + SQD to file
+            # Job ids with their alpha/beta labels, on disk before waiting for results.
+            # (service.jobs(session_id=...) lists newest first, so never infer alpha from position.)
+            self._jobs_info = {halves[label]: dict(partition_label=label, **_job_info(job))
+                               for label, job in jobs.items()}
+            self._write_job_metadata({**self._base_run_metadata(),
+                                      'batch_session_id': session_id,
+                                      'jobs': self._jobs_info,
+                                      'status': 'submitted'})
+
             a_res = jobs[0].result()
             b_res = jobs[1].result()
 
-            counts = []
-            for a,b in zip(a_res,b_res):
-                ab_count = combine_subsystem_counts(a.data['observable_measurements'], b.data['observable_measurements'])
-                counts.append(ab_count)
+            raw_files = {half: self._save_raw_registers(label, half, res)
+                         for label, half, res in ((0, 'alpha', a_res), (1, 'beta', b_res))}
 
-            counts_compiled = {}
-            
-            for i, coeff in enumerate(self.coefficients):
-                for key, value in counts[i].items():
-                    if key in counts_compiled.keys():
-                        counts_compiled[key] += coeff*value
-                    else:
-                        counts_compiled[key] = coeff*value
-    
-            bitstring_matrix_full, probs_arr_full = counts_to_arrays(counts_compiled)                    
+            # Corrected recombination: c_i times the per-shot QPD sign. This is the SQD input.
+            bitstring_matrix_full, probs_arr_full = recombine_qpd_subexperiments(
+                a_res, b_res, self.coefficients, signed=True)
+            np.savez(f'{self.general_name}_signed_counts.npz',
+                     bitstring_matrix_full=bitstring_matrix_full, probs_arr_full=probs_arr_full,
+                     recombination=np.array('signed: weight c_i*(-1)^parity(qpd_alpha+qpd_beta), summed and normalised; entries can be negative'))
 
-            np.savez(f'{self.general_name}_counts.npz', bitstring_matrix_full=bitstring_matrix_full, probs_arr_full=probs_arr_full)
-            
+            # Legacy recombination (c_i only, no QPD sign), written under the old file name so that
+            # <name>_counts.npz means the same thing for every dLUCJ run, old and new, and the
+            # drivers that test for it still see the run as done. Do not use it for SQD.
+            bm_unsigned, p_unsigned = recombine_qpd_subexperiments(
+                a_res, b_res, self.coefficients, signed=False)
+            np.savez(f'{self.general_name}_counts.npz',
+                     bitstring_matrix_full=bm_unsigned, probs_arr_full=p_unsigned,
+                     recombination=np.array('unsigned legacy: weight c_i only, QPD sign omitted; do not use for SQD, see _signed_counts.npz'))
+
+            self._write_job_metadata({
+                'status': 'completed',
+                'completed_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                'files': {'raw_registers_alpha': os.path.basename(raw_files['alpha']),
+                          'raw_registers_beta': os.path.basename(raw_files['beta']),
+                          'signed_counts (SQD input)': f'{self.general_name}_signed_counts.npz',
+                          'unsigned_counts (legacy, not for SQD)': f'{self.general_name}_counts.npz',
+                          # _meta.json (gate counts) is written by Transpile for fake/real devices only
+                          'transpile_meta': (f'{self.general_name}_meta.json'
+                                             if os.path.exists(f'{self.general_name}_meta.json') else None)},
+                'distinct_bitstrings': int(len(probs_arr_full)),
+                'negative_weight_fraction_signed': float(np.mean(probs_arr_full < 0)),
+            })
+
         else:
             if self.device == 'statevector':
                 # Initialize ffsim Sampler
@@ -872,26 +1180,39 @@ class LUCJ:
                 sampler = ffsim.qiskit.FfsimSampler(default_shots=self.shots, seed=42)
                 # Form PUB, submit job, retrieve job result, and extract first (and only) PUB result
                 job = sampler.run([circuit])
-                
+
             else:
                 sampler = Sampler(mode=self.backend)
                 if self.enable_measure_twirling:
                     sampler.options.twirling.enable_measure = True
                 job = sampler.run([circuit],shots=self.shots)#,shots=200_000)
-                
-            
-            with open(f"{self.general_name}_jobid.txt",'w') as file:
-                file.write(job.job_id())
-                
 
-            bitstring_matrix_full, probs_arr_full = bit_array_to_arrays(job.result()[0].data.meas)   
+
+            with open(f"{self.general_name}_jobid.txt",'w') as file:
+                file.write(str(job.job_id()))
+            self._write_job_metadata({**self._base_run_metadata(),
+                                      'shots': self.shots,
+                                      'job': _job_info(job),
+                                      'status': 'submitted'})
+
+
+            bitstring_matrix_full, probs_arr_full = bit_array_to_arrays(job.result()[0].data.meas)
 
             np.savez(f'{self.general_name}_counts.npz', bitstring_matrix_full=bitstring_matrix_full, probs_arr_full=probs_arr_full)
+            self._write_job_metadata({
+                'status': 'completed',
+                'completed_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                'files': {'counts': f'{self.general_name}_counts.npz',
+                          'transpile_meta': (f'{self.general_name}_meta.json'
+                                             if os.path.exists(f'{self.general_name}_meta.json') else None)},
+                'distinct_bitstrings': int(len(probs_arr_full)),
+            })
 
-        # Set this so we can postprocess after a run 
+        # Set these so we can postprocess right after a run (PostprocessFulqrum needs both)
         self.bitstring_matrix_full = bitstring_matrix_full
+        self.probs_arr_full = probs_arr_full
 
-        
+
     def PostprocessFulqrum(self):
         """
         Use Fulqrum
@@ -911,12 +1232,12 @@ class LUCJ:
         occ_b[:self.num_elec_b] = np.ones(self.num_elec_b,dtype=int)
         current_occupancies = [occ_a,occ_b]
         
-        # Some probabilities equal to zero somehow?
+        # dLUCJ weights are a QPD quasi-probability and can be negative; LUCJ weights are not.
+        # self.negative_weights picks how they become sampling weights ('clip' = original behaviour).
         probs_arr_full = self.probs_arr_full
         bitstring_matrix_full = self.bitstring_matrix_full
         
-        probs_arr_full = np.clip(probs_arr_full, 0, None)
-        probs_arr_full = probs_arr_full / probs_arr_full.sum()
+        probs_arr_full = quasi_to_probabilities(probs_arr_full, mode=self.negative_weights)
         bitstring_matrix_full = [''.join(row.astype(int).astype(str)) for row in bitstring_matrix_full]
         
         sqd_result = diagonalize_fermionic_hamiltonian(
@@ -955,8 +1276,7 @@ class LUCJ:
         if self.bitarraypath is not None:
             counts = np.load(self.bitarraypath,allow_pickle=True)
             self.bitstring_matrix_full = counts['bitstring_matrix_full']
-            probs_arr_full = counts['probs_arr_full']
-            
+            # The PySCF/Dice path builds the BitArray from the strings only; weights are not used.
             
         self.bit_array = BitArray.from_bool_array(self.bitstring_matrix_full)
     
@@ -1020,11 +1340,14 @@ class LUCJ:
         except ValueError as e:
             print(f"ValueError {e}")
             # if the above fails, give the HF wave function as an initial guess
+            # qiskit-addon-sqd occupancies are indexed by orbital (orbital 0 first, like
+            # SCIResult.orbital_occupancies), so HF occupies the FIRST n orbitals. This used
+            # occ[-n:] (the highest orbitals) until 2026-12-01.
             # Always pass the initial occupancy, just in case
             occ_a = np.zeros(self.num_orbitals,dtype=int)
-            occ_a[-self.num_elec_a:] = np.ones(self.num_elec_a,dtype=int)
+            occ_a[:self.num_elec_a] = np.ones(self.num_elec_a,dtype=int)
             occ_b = np.zeros(self.num_orbitals,dtype=int)
-            occ_b[-self.num_elec_b:] = np.ones(self.num_elec_b,dtype=int)            
+            occ_b[:self.num_elec_b] = np.ones(self.num_elec_b,dtype=int)            
             
             self.result = diagonalize_fermionic_hamiltonian(
                 self.hcore,
