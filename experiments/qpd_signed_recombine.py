@@ -33,7 +33,7 @@ SUMMARY = os.path.join(REPO, 'experiments', 'manuscript_data', 'qpd_signed_summa
 
 
 def find_run_dir(general_name):
-    hits = glob.glob(os.path.join(REPO, 'experiments', '*', '*', 'L1', general_name + '_meta.json'))
+    hits = glob.glob(os.path.join(REPO, 'experiments', '*', '*', 'L*', general_name + '_meta.json'))
     if len(hits) != 1:
         raise RuntimeError(f'{general_name}: {len(hits)} meta.json matches')
     return os.path.dirname(hits[0])
