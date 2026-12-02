@@ -42,6 +42,27 @@ import json
 from .ibm_layout_finder import get_zigzag_physical_layout, get_linear_physical_layout
 
 
+def combine_subsystem_counts(alpha_bits, beta_bits):
+    """Correctly recombine one subexperiment's alpha/beta subsystem BitArrays into joint counts.
+
+    alpha_bits and beta_bits come from two INDEPENDENT circuit executions (the cut severs the
+    circuit, so there is no shot-by-shot correlation between them) with the same number of shots.
+    The only valid way to pair them into joint "beta+alpha" bitstrings is by shot index -- i.e.
+    per-shot concatenation, which is exactly what qiskit's BitArray.concatenate_bits does (its own
+    docstring: "equivalent to per-shot bitstring concatenation").
+
+    This replaces the previous `{bk+ak: (av+bv)//2 for (ak,av),(bk,bv) in
+    zip(a_count.items(), b_count.items())}` pattern, which called .get_counts() first (collapsing
+    away per-shot order, leaving only a dict keyed by distinct bitstring in insertion order) and
+    then zipped the two dicts positionally -- pairing dict entries that have no correspondence to
+    each other, and silently truncating to min(len(a_count), len(b_count)), dropping any bitstrings
+    beyond that length. Averaging two independent marginal counts as if they were one joint count
+    has no statistical basis either way; per-shot concatenation is what the sampling-based
+    reconstruction actually calls for.
+    """
+    combined = BitArray.concatenate_bits([alpha_bits, beta_bits])
+    return combined.get_counts()
+
 
 class LUCJ:
     def __init__(self, 
@@ -78,9 +99,11 @@ class LUCJ:
                  clean_temp_dir=False,
                  n_jobs=None,
                  savecircuits=True,
-                 verbose=False,
                  use_mthree=False,
-                 err_suppression_methods=[]):
+                 err_suppression_methods=[],
+                 enable_measure_twirling=False,
+                 transpile_num_processes=None,
+                 verbose=False):
                  # shot_scaling=True
                  # fractional_gates=False):# GMJ 11/14/25:removed as it's not implemented
         
@@ -177,8 +200,19 @@ class LUCJ:
 
         savecircuits: bool (default = True)
             Save the ISA circuits to a qpy file and a png of the circuit on the physical hardware
-        
-        verbose: bool (default = False)             
+
+        enable_measure_twirling: bool (default = False)
+            Error mitigation: sets `sampler.options.twirling.enable_measure = True` on the
+            qiskit-ibm-runtime SamplerV2 used for real/fake device runs. No effect on the
+            statevector device (StatevectorSampler/FfsimSampler have no twirling option).
+
+        transpile_num_processes: int (default = None)
+            Number of worker processes Qiskit uses when transpiling the list of cut
+            subexperiments (`PassManager.run(..., num_processes=...)`). None uses Qiskit's
+            default (one per physical core). Each worker holds a full copy of a large circuit,
+            so lower this for large active spaces to avoid running out of memory.
+
+        verbose: bool (default = False)
             Printing option
         """
                  
@@ -222,6 +256,10 @@ class LUCJ:
         # Print options
         self.savecircuits = savecircuits
         self.verbose = verbose
+
+        # Error mitigation
+        self.enable_measure_twirling = enable_measure_twirling
+        self.transpile_num_processes = transpile_num_processes
         
 
             
@@ -390,28 +428,37 @@ class LUCJ:
             print("Invalid options")
             
         
-        # Get CCSD t2 amplitudes for initializing the ansatz
-        if self.verbose:
-            print("Getting t2 amplitudes (CCSD)")
-        if self.open_shell:
-            try:
-                ccsd = pyscf.cc.UCCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).run()
-            except np.linalg.LinAlgError:
-                print("DIIS failed, retrying with DIIS disabled.")
-                ccsd = pyscf.cc.UCCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).set(diis=False).run()                    
-        else:
-            try:
-                ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(scf.mo_coeff.shape[1]) if i not in active_space]).run()
-                # ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).run()
-            except np.linalg.LinAlgError:
-                print("DIIS failed, retrying with DIIS disabled.")
-                ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(scf.mo_coeff.shape[1]) if i not in active_space]).set(diis=False).run()
-                # ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).set(diis=False).run()
+        # Get CCSD t2 amplitudes for initializing the ansatz. Only Circuit() (called from
+        # RunDevice()) consumes t1/t2, and RunDevice() only runs when self.runjobs is True and
+        # bitarraypath is None -- a postprocess-only call (runjobs=False, bitarraypath=counts)
+        # never touches them, so skip the CCSD solve entirely in that case. For large active
+        # spaces this was the dominant cost of a postprocess-only run (hours, vs. the SQD
+        # diagonalization itself).
+        if self.runjobs and self.bitarraypath is None:
+            if self.verbose:
+                print("Getting t2 amplitudes (CCSD)")
+            if self.open_shell:
+                try:
+                    ccsd = pyscf.cc.UCCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).run()
+                except np.linalg.LinAlgError:
+                    print("DIIS failed, retrying with DIIS disabled.")
+                    ccsd = pyscf.cc.UCCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).set(diis=False).run()
+            else:
+                try:
+                    ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(scf.mo_coeff.shape[1]) if i not in active_space]).run()
+                    # ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).run()
+                except np.linalg.LinAlgError:
+                    print("DIIS failed, retrying with DIIS disabled.")
+                    ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(scf.mo_coeff.shape[1]) if i not in active_space]).set(diis=False).run()
+                    # ccsd = pyscf.cc.CCSD(scf, frozen=[i for i in range(mol.nao_nr()) if i not in active_space]).set(diis=False).run()
 
-                
-        # P.S. for reproducibility you can easily regenerate the amplitudes using the FCIDUMP data...
-        self.t1 = ccsd.t1
-        self.t2 = ccsd.t2
+
+            # P.S. for reproducibility you can easily regenerate the amplitudes using the FCIDUMP data...
+            self.t1 = ccsd.t1
+            self.t2 = ccsd.t2
+        else:
+            self.t1 = None
+            self.t2 = None
 
     def Circuit(self):        
         """
@@ -530,7 +577,7 @@ class LUCJ:
         if self.verbose:
             print("Removing global phase")
         
-        CircuitRGP = self.remove_global_phase(circuit.decompose(reps=2))
+        CircuitRGP = self.remove_global_phase(circuit.decompose(reps=2))            # SJW: Hack to get global phase and circuit cutting to work?
         
         if self.verbose:
             print("Finding cuts")
@@ -673,11 +720,11 @@ class LUCJ:
                     print("Pass complete")
                 for label, partition_subexpts in circuit.items():
                     print(f"Running {label} with {len(partition_subexpts)} circuits")
-                    isa_subexperiments[label] = pass_managers[label].run(partition_subexpts)
+                    isa_subexperiments[label] = pass_managers[label].run(partition_subexpts, num_processes=self.transpile_num_processes)
                     #isa_subexperiments[label] = pass_managers[label].run(partition_subexpts, callback=callback_fn)
             else:
                 
-                isa_subexperiments = {label: pass_managers[label].run(partition_subexpts)
+                isa_subexperiments = {label: pass_managers[label].run(partition_subexpts, num_processes=self.transpile_num_processes)
                     for label, partition_subexpts in circuit.items()
                 }
                 
@@ -829,10 +876,7 @@ class LUCJ:
 
             counts = []
             for a,b in zip(a_res,b_res):
-                a_count = a.data['observable_measurements'].get_counts()
-                b_count = b.data['observable_measurements'].get_counts()
-            
-                ab_count = {bk+ak:(av+bv)//2 for (ak,av),(bk,bv) in zip(a_count.items(),b_count.items())}
+                ab_count = combine_subsystem_counts(a.data['observable_measurements'], b.data['observable_measurements'])
                 counts.append(ab_count)
 
             counts_compiled = {}
@@ -894,10 +938,13 @@ class LUCJ:
             self.bitstring_matrix_full = counts['bitstring_matrix_full']
             self.probs_arr_full = counts['probs_arr_full']
             
+        # Fulqrum's own orbital-index convention has orbital 0 first: Subspace.get_orbital_occupancies()
+        # on the HF bitstring "0"*(N-k)+"1"*k returns orbitals 0..k-1 occupied, not the last k. The initial
+        # prior here must match that, or the very first recover_configurations() call is graded backwards.
         occ_a = np.zeros(self.num_orbitals,dtype=int)
-        occ_a[-self.num_elec_a:] = np.ones(self.num_elec_a,dtype=int)
+        occ_a[:self.num_elec_a] = np.ones(self.num_elec_a,dtype=int)
         occ_b = np.zeros(self.num_orbitals,dtype=int)
-        occ_b[-self.num_elec_b:] = np.ones(self.num_elec_b,dtype=int)     
+        occ_b[:self.num_elec_b] = np.ones(self.num_elec_b,dtype=int)
         current_occupancies = [occ_a,occ_b]
         
         # Some probabilities equal to zero somehow?
@@ -908,11 +955,11 @@ class LUCJ:
         probs_arr_full = probs_arr_full / probs_arr_full.sum()
         bitstring_matrix_full = [''.join(row.astype(int).astype(str)) for row in bitstring_matrix_full]
         
-        total_energy, subspace_dimension = diagonalize_fermionic_hamiltonian(
+        sqd_result = diagonalize_fermionic_hamiltonian(
             self.nuclear_repulsion_energy,
             self.hcore,
             self.eri,
-            bitstring_matrix_full, 
+            bitstring_matrix_full,
             probs_arr_full,
             current_occupancies=current_occupancies,
             samples_per_batch=self.samples_per_batch,
@@ -921,9 +968,21 @@ class LUCJ:
             num_batches=self.num_batches,
             max_iterations=self.max_iterations,
             carryover_threshold=self.carryover_threshold
-        )        
+        )
 
-        self.total_energy, self.subspace_dimension = total_energy, subspace_dimension
+        # self.total_energy/self.subspace_dimension keep their existing meaning (the final
+        # iteration's result) so every existing caller of __call__ is unaffected. The fuller
+        # min/mean/std/max-subspace stats are exposed as new attributes for callers that want them.
+        self.sqd_result = sqd_result
+        self.total_energy, self.subspace_dimension = sqd_result.final_energy, sqd_result.final_subspace_dimension
+        self.min_energy, self.min_subspace_dimension = sqd_result.min_energy, sqd_result.min_subspace_dimension
+        self.mean_energy, self.std_energy = sqd_result.mean_energy, sqd_result.std_energy
+        self.max_subspace_dimension = sqd_result.max_subspace_dimension
+        # Sparse CI state for the final iteration's winning batch (see FulqrumCIState -- NOT a
+        # dense alpha x beta grid like qiskit's SCIState, since RAMPS keeps a general subset of
+        # (alpha, beta) pairs). Exposed as .sci_state so callers can save it the same way as the
+        # PySCF/Dice SCIResult.sci_state, i.e. self.sci_state.save(path).
+        self.sci_state = sqd_result.final_ci_state
             
     def Postprocess(self):
         """
@@ -959,6 +1018,8 @@ class LUCJ:
         else:
             print("Using DICE")
             from qiskit_addon_dice_solver import solve_sci_batch
+            from dlucj.dice_launcher import install as install_dice_launcher
+            install_dice_launcher()
             sci_solver = partial(solve_sci_batch, spin_sq=total_spin, mpirun_options= ["-np", f"{self.n_jobs}"],temp_dir=self.temp_dir,clean_temp_dir=self.clean_temp_dir)
             print(f"Running in {self.temp_dir}")
         # List to capture intermediate results

@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 BACKEND = {'dLUCJ': 'ibm_pittsburgh', 'LUCJ': 'ibm_quebec'}          # backend of the main analysis, per method
-BACKENDS = [('dLUCJ', 'ibm_pittsburgh'), ('dLUCJ', 'ibm_aachen'), ('LUCJ', 'ibm_quebec')]   # everything that is collected
+BACKENDS = [('dLUCJ', 'ibm_pittsburgh'), ('dLUCJ', 'ibm_aachen'), ('LUCJ', 'ibm_quebec'), ('LUCJ', 'ibm_pittsburgh')]   # everything that is collected
 SYSTEMS = ([(f'H{c}', b) for c in (18, 26, 34, 42, 50) for b in ('STO-3G', 'cc-pVDZ', 'cc-pVTZ')]
            + [(a, 'STO-3G') for a in ('undecacene', 'dodecacene', 'icosacene', 'henicosacene')])
 
@@ -58,8 +58,17 @@ def analyze(f):
     _, lo, ex = best
     e_all = np.concatenate([ex[0][valid], ex[1][valid]])
     out['mean_excitation'] = float(e_all.mean()) if len(e_all) else np.nan
+    out['mean_excitation_se'] = float(e_all.std(ddof=1) / np.sqrt(len(e_all))) if len(e_all) > 1 else np.nan
+    # closest sampled determinant to HF: total excitation level (alpha + beta) of the valid strings. 'pos' restricts to
+    # strings with positive weight, i.e. those that keep a nonzero weight after the dLUCJ quasi-probabilities are clipped
+    # at zero before configuration recovery and batch sampling (generallucj.PostprocessFulqrum).
+    tot = ex[0] + ex[1]
+    out['min_excitation'] = int(tot[valid].min()) if valid.any() else -1
+    pos = valid & (p > 0)
+    out['min_excitation_pos'] = int(tot[pos].min()) if pos.any() else -1
+    out['n_within4'] = int((tot[valid] <= 4).sum())
     out['mean_excitation_random'] = k * (n - k) / n
-    # unique valid half-strings (alpha and beta pooled) and how many HF singles / doubles they contain
+    # unique valid half-strings (alpha and beta pooled) and how many single / double excitations of the HF determinant they contain
     S = np.unique(np.concatenate([np.packbits(h[valid], axis=1) for h in H]), axis=0)
     U = np.unpackbits(S, axis=1)[:, :n].astype(bool)
     exu = k - (U[:, :k] if lo else U[:, n - k:]).sum(1)
@@ -69,7 +78,7 @@ def analyze(f):
     out['singles_found'] = int((exu == 1).sum())
     out['doubles_found'] = int((exu == 2).sum())
     out['singles_cov_pct'] = 100 * out['singles_found'] / out['n_singles']
-    out['doubles_cov_pct'] = 100 * out['doubles_found'] / out['n_doubles']
+    out['doubles_cov_pct'] = 100 * out['doubles_found'] / out['n_doubles'] if out['n_doubles'] else np.nan   # H2 has no doubles
     return out
 
 
@@ -120,5 +129,6 @@ def gate_table(shots=80000):
 
 
 if __name__ == '__main__':
-    collect().to_csv('counts_diagnostics.csv', index=False)
+    # 8x10^4-shot baseline and the 10^6-shot campaign (LUCJ ibm_pittsburgh, dLUCJ ibm_pittsburgh or ibm_aachen)
+    pd.concat([collect(80000), collect(1000000)]).to_csv('counts_diagnostics.csv', index=False)
     print('wrote counts_diagnostics.csv')

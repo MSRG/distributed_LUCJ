@@ -131,9 +131,10 @@ initlucj = LUCJ(structure,
 print(name, basis, distributed, layers)
 if os.path.exists(counts) is True:
     out, general_name = initlucj(runjobs=False, postprocess=True, bitarraypath=counts)
-    finalE = initlucj.nuclear_repulsion_energy + out[-1][-1].energy
-    subspace_dimension = out[-1][-1].sci_state.ci_strs_a.size * out[-1][-1].sci_state.ci_strs_b.size
-    out[-1][-1].sci_state.save(save_SCI)
+    best_last_iter = min(out[-1], key=lambda r: r.energy)
+    finalE = initlucj.nuclear_repulsion_energy + best_last_iter.energy
+    subspace_dimension = best_last_iter.sci_state.ci_strs_a.size * best_last_iter.sci_state.ci_strs_b.size
+    best_last_iter.sci_state.save(save_SCI)
     with open(save_energy, 'w') as f:
         for i in name, basis, distributed, layers,subspace_dimension, finalE:
             f.writelines(f"{{i}}\\n")"""

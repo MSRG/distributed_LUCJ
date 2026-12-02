@@ -6,7 +6,8 @@ For every diatomic (35 molecules x 4 basis sets x L = 1, 3) it collects
   * E_LUCJ  : LUCJ on ibm_quebec  (10^4 shots; no shot scaling, so valid),
   * E_dLUCJ : dLUCJ on ibm_aachen (10^4 nominal shots, correctly shot-scaled; the ibm_quebec dLUCJ runs are not used),
 both post-processed with the PySCF solver (10000 samples per batch, 10 iterations, 15 batches),
-  * E_FCI   : the exact spin-adapted ground state of the very FCIDUMP the circuits were built from (the active spaces
+  * E_FCI   : the exact target-spin ground state of the FCIDUMP written by the hardware run (the circuits are built on
+              the fly; the FCIDUMP records their active-space Hamiltonian for reproducibility; the active spaces
               have at most 4,900 determinants), which removes the orbital mismatch that put open-shell SQD energies "below CASCI",
   * E_random: a control in which the hardware bitstrings are replaced by uniformly random bitstrings (same number of unique
               strings) and pushed through the identical SQD call.
@@ -33,18 +34,27 @@ def read_energy(path):
 
 
 def exact_fci(fcidump):
-    """Lowest state of the FCIDUMP Hamiltonian with the target total spin (spin-adapted)."""
+    """Lowest state of the FCIDUMP Hamiltonian with the target total spin.
+
+    Solves for the lowest Ms = S roots and keeps the lowest one with <S^2> = S(S+1). The spin-penalty method
+    (fix_spin_) used before converged to an excited state in 15 open-shell combinations (1.2-73 mEh too high);
+    this matches SU(2) DMRG on the same FCIDUMP (classical_data/diatomics/dmrg_fcidump_rerun.py) to 1e-6 Eh.
+    """
     from pyscf import fci
     from pyscf.tools import fcidump as fd
     d = fd.read(fcidump)
     norb, nelec, ms2 = d['NORB'], d['NELEC'], d['MS2']
     na, nb = (nelec + ms2) // 2, (nelec - ms2) // 2
-    solver = fci.direct_spin1.FCI()
     s = ms2 / 2
-    solver = fci.addons.fix_spin_(solver, ss=s * (s + 1))
+    ndet = fci.cistring.num_strings(norb, na) * fci.cistring.num_strings(norb, nb)
+    solver = fci.direct_spin1.FCI()
     solver.max_cycle, solver.conv_tol = 500, 1e-12
-    e, _ = solver.kernel(d['H1'], d['H2'], norb, (na, nb), ecore=d['ECORE'], nroots=1)
-    return float(e), d
+    es, cs = solver.kernel(d['H1'], d['H2'], norb, (na, nb), ecore=d['ECORE'], nroots=min(40, ndet))
+    es, cs = np.atleast_1d(es), cs if isinstance(cs, list) else [cs]
+    match = [e for e, c in zip(es, cs) if abs(fci.spin_op.spin_square(c, norb, (na, nb))[0] - s * (s + 1)) < 1e-4]
+    if not match:
+        raise RuntimeError(f'no S={s} state among the lowest {len(es)} roots of {fcidump}')
+    return float(min(match)), d
 
 
 def solver_ceiling(fcidump_dict):

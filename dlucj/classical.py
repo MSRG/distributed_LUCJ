@@ -19,6 +19,8 @@ except ModuleNotFoundError as e:
 
 try:
     from qiskit_addon_dice_solver import solve_hci
+    from dlucj.dice_launcher import install as install_dice_launcher
+    install_dice_launcher()
 except ModuleNotFoundError as e:
     print(f'{e} not found using PySCF')
     from qiskit_addon_sqd.fermion import solve_sci
@@ -130,9 +132,12 @@ def run_dice_addon(structure,
                   n_froz,
                   n_jobs = None,
                   select_cutoff = None,
-                  max_iter = None
+                  max_iter = None,
+                  casci = True
                  ):
     """HCI reference through qiskit-addon-dice-solver.
+
+    casci=False skips the CASCI reference (used when rerunning HCI at other selection cutoffs).
 
     select_cutoff / max_iter default to the addon's (5e-4 and 10 at the time of writing); the addon hard-codes nPTiter 0,
     so the energy is variational only (no PT2 correction). Converge select_cutoff (and check that max_iter is not what
@@ -200,7 +205,7 @@ def run_dice_addon(structure,
     
     cas = pyscf.mcscf.CASCI(scf, num_orbitals, n_electrons)
     mo = cas.sort_mo(active_space, base=0)
-    if np.sum(nelec)<=20 and num_orbitals<=20:
+    if casci and np.sum(nelec)<=20 and num_orbitals<=20:
         cas.kernel(mo)
         cas_e = cas.e_tot  # run with the same reordered MOs
     else:     
@@ -266,7 +271,7 @@ def run_dice_addon(structure,
     print(f"SCF Energy {scf.e_tot:.6f} Eh") 
     print(f"HCI Energy {dice_sci_e:.6f} Eh") 
     name = os.path.basename(structure).replace(".xyz","")
-    if np.sum(nelec)<=20 and num_orbitals<=20:
+    if casci and np.sum(nelec)<=20 and num_orbitals<=20:
         data_dict = {"HF":scf.e_tot,'CASCI':cas_e,"SCI":dice_sci_e}
         
     else:     
@@ -339,12 +344,8 @@ def _call_dice(dice_dir: Path,
     
     dice_path = os.path.join(exec_dir, "bin", "Dice")
     dice_log_path = os.path.join(dice_dir, "dice_solver_logfile.log")
-    if mpirun_options:
-        if isinstance(mpirun_options, str):
-            mpirun_options = mpirun_options.split()
-        dice_call = ["mpirun"] + list(mpirun_options) + [dice_path]
-    else:
-        dice_call = ["mpirun", dice_path]
+    from dlucj.dice_launcher import dice_command
+    dice_call = dice_command(dice_path, mpirun_options)
 
     with open(dice_log_path, "w") as logfile:
         process = subprocess.run(

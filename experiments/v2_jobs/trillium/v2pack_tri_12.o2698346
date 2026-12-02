@@ -1,0 +1,43 @@
+All packed jobs finished.
+
+scontrol show job 2698346
+JobId=2698346 JobName=v2pack_tri_12
+   UserId=gjones(3135537) GroupId=gjones(3135537) MCS_label=N/A
+   Priority=2403669 Nice=0 Account=def-jacobsen QOS=normal
+   JobState=COMPLETING Reason=None Dependency=(null)
+   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0
+   RunTime=08:57:01 TimeLimit=1-00:00:00 TimeMin=N/A
+   SubmitTime=2026-10-29T16:15:44 EligibleTime=2026-10-29T16:15:44
+   AccrueTime=2026-10-29T16:15:44
+   StartTime=2026-10-29T16:18:49 EndTime=2026-10-30T01:15:50 Deadline=N/A
+   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-10-29T16:18:49 Scheduler=Main
+   Partition=compute AllocNode:Sid=tri-login01:2130973
+   ReqNodeList=(null) ExcNodeList=(null)
+   NodeList=tri0808
+   BatchHost=tri0808
+   NumNodes=1 NumCPUs=192 NumTasks=1 CPUs/Task=192 ReqB:S:C:T=0:0:*:*
+   ReqTRES=cpu=192,mem=767000M,node=1,billing=192
+   AllocTRES=cpu=192,mem=767000M,node=1,billing=192
+   Socks/Node=* NtasksPerN:B:S:C=1:0:*:* CoreSpec=*
+   MinCPUsNode=192 MinMemoryNode=0 MinTmpDiskNode=0
+   Features=(null) DelayBoot=00:00:00
+   OverSubscribe=NO Contiguous=0 Licenses=(null) LicensesAlloc=(null) Network=(null)
+   Command=/scratch/gjones/distributed_LUCJ/experiments/v2_jobs/trillium/v2pack_tri_12.sh
+   SubmitLine=SBATCH --comment /opt/slurm/bin/sbatch --export=NONE --get-user-env --parsable v2_jobs/trillium/v2pack_tri_12.sh --export=NONE --get-user-env --parsable v2_jobs/trillium/v2pack_tri_12.sh
+   WorkDir=/scratch/gjones/distributed_LUCJ/experiments
+   Comment=/opt/slurm/bin/sbatch --export=NONE --get-user-env --parsable v2_jobs/trillium/v2pack_tri_12.sh
+   StdErr=
+   StdIn=/dev/null
+   StdOut=/scratch/gjones/distributed_LUCJ/experiments/v2_jobs/trillium/v2pack_tri_12.o2698346
+   TresPerTask=cpu=192
+
+sacct -j 2698346
+JobID           JobName    Account    Elapsed  MaxVMSize     MaxRSS  SystemCPU    UserCPU ExitCode 
+------------ ---------- ---------- ---------- ---------- ---------- ---------- ---------- -------- 
+2698346      v2pack_tr+ def-jacob+   08:57:01                        58:10.823   22:35:50      0:0 
+2698346.bat+      batch def-jacob+   08:57:01                         00:00:00   00:00:00      0:0 
+2698346.ext+     extern def-jacob+   08:57:01                         00:00:00   00:00:00      0:0 
+2698346.0        python def-jacob+   08:52:36          0 135400644K  29:23.001   11:25:58      0:0 
+2698346.1        python def-jacob+   08:44:46          0 133943156K  28:47.822   11:09:52      0:0 
+2698346.2        python def-jacob+   08:56:57                         00:00:00   00:00:00      0:0 
+

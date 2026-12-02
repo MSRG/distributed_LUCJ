@@ -1,0 +1,4922 @@
+About to run python file
+TEMP DIR: /localscratch/gjones.25981762.0
+Running in directory: /home/gjones/scratch/distributed_LUCJ/experiments
+Building molecule
+
+WARN: Unable to to identify input symmetry using original axes.
+Different symmetry axes will be used.
+
+Running Hartree-Fock
+Applying remove_linear_dep_ on SCF object.
+Using canonical orthogonalization with threshold 1e-08
+
+
+******** <class 'pyscf.scf.hf_symm.SymAdaptedRHF'> ********
+method = SymAdaptedRHF
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = /tmp/tmpbn7dyssr
+max_memory 4000 MB (current use 494 MB)
+Freeze 0 electrons in irreps []
+    50 free electrons in irreps A1g E1gx E1gy A1u E1uy E1ux E2gx E2gy E2uy E2ux
+
+WARN: Singularity detected in overlap matrix (condition number = 1.17e+11). SCF may be inaccurate and hard to converge.
+
+Set gradient conv threshold to 3.16228e-05
+Initial guess from minao.
+init E= -26.4022070064396
+HOMO (A1g) = -0.0016287324688864  LUMO (A1u) = 0.0605527656581153
+cycle= 1 E= -25.5643966608322  delta_E= 0.838  |g|= 0.367  |ddm|= 4.99e+04
+HOMO (A1g) = -0.0903554937226221  LUMO (A1u) = 0.0516977318196543
+cycle= 2 E= -25.6363308297396  delta_E= -0.0719  |g|= 0.106  |ddm|=  561
+HOMO (A1g) = -0.0789350025538382  LUMO (A1u) = 0.0897058029931337
+cycle= 3 E= -25.6496987716553  delta_E= -0.0134  |g|= 0.0559  |ddm|=  132
+HOMO (A1g) = -0.0929793215587723  LUMO (A1u) = 0.0966098282522745
+cycle= 4 E= -25.6547811769638  delta_E= -0.00508  |g|= 0.0338  |ddm|= 83.9
+HOMO (A1g) = -0.103400103099959  LUMO (A1u) = 0.111447651436171
+cycle= 5 E= -25.6572835204008  delta_E= -0.0025  |g|= 0.00718  |ddm|= 79.8
+HOMO (A1g) = -0.104841322197408  LUMO (A1u) = 0.113132548585731
+cycle= 6 E= -25.657351564276  delta_E= -6.8e-05  |g|= 0.00226  |ddm|= 7.02
+HOMO (A1g) = -0.104989273462595  LUMO (A1u) = 0.113298508232248
+cycle= 7 E= -25.6573569081544  delta_E= -5.34e-06  |g|= 0.00075  |ddm|= 1.51
+HOMO (A1g) = -0.105244071464251  LUMO (A1u) = 0.113444277706121
+cycle= 8 E= -25.6573577328352  delta_E= -8.25e-07  |g|= 0.000153  |ddm|= 0.609
+HOMO (A1g) = -0.105277959285668  LUMO (A1u) = 0.113453850804895
+cycle= 9 E= -25.6573577601245  delta_E= -2.73e-08  |g|= 4.45e-05  |ddm|= 0.236
+HOMO (A1g) = -0.105281657688493  LUMO (A1u) = 0.113450428210265
+cycle= 10 E= -25.6573577622614  delta_E= -2.14e-09  |g|= 1.79e-05  |ddm|= 0.0569
+HOMO (A1g) = -0.105286758977263  LUMO (A1u) = 0.113448113889622
+cycle= 11 E= -25.6573577626456  delta_E= -3.84e-10  |g|= 6.12e-06  |ddm|= 0.0123
+HOMO (A1g) = -0.105287319039591  LUMO (A1u) = 0.113447234824911
+Extra cycle  E= -25.6573577626923  delta_E= -4.67e-11  |g|= 3.43e-06  |ddm|= 0.00101
+converged SCF energy = -25.6573577626923
+Sanity check
+Number of frozen: 0
+Active space: range(0, 50)
+Number of active electrons: None
+Number of active orbitals: None
+Saving orbitals to a molden file
+Getting CAS information (from CASCI)
+CAS(50,50)
+alpha=25
+beta=25
+Dumping FCIDUMP in this directory, be careful!
+
+WARN: FCIDUMP does not support point group symmetry Dooh. Converting to its subgroup D2h.
+
+ITERATION 0
+>>BATCH 0
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0610 seconds
+  Subspace construction took: 236.080930 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.1374 seconds
+RAMPS num selected bitstrings: 2
+  SubspaceHamiltonian construction took: 7.8395 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.663545 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=2
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.0580 seconds
+  Electronic Energy: [-150.77228316]
+  Total Energy: -25.657437120252965
+  num carryover full strs: 2
+>>BATCH 1
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0812 seconds
+  Subspace construction took: 316.913601 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.3741 seconds
+RAMPS num selected bitstrings: 6
+  SubspaceHamiltonian construction took: 7.7692 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.138680 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=6
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.0434 seconds
+  Electronic Energy: [-150.77228322]
+  Total Energy: -25.657437185156923
+  num carryover full strs: 4
+>>BATCH 2
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0747 seconds
+  Subspace construction took: 252.204379 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.1849 seconds
+RAMPS num selected bitstrings: 5
+  SubspaceHamiltonian construction took: 8.0837 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.456756 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=5
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.0488 seconds
+  Electronic Energy: [-150.77228399]
+  Total Energy: -25.657437955013776
+  num carryover full strs: 5
+>>BATCH 3
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0736 seconds
+  Subspace construction took: 284.892367 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.2338 seconds
+RAMPS num selected bitstrings: 5
+  SubspaceHamiltonian construction took: 7.2815 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.668678 seconds
+  Initial guess vector v0 construction took: 0.0003 seconds
+n=5
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.0394 seconds
+  Electronic Energy: [-150.77228399]
+  Total Energy: -25.657437955013776
+  num carryover full strs: 5
+>>BATCH 4
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0759 seconds
+  Subspace construction took: 255.996724 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.2111 seconds
+RAMPS num selected bitstrings: 5
+  SubspaceHamiltonian construction took: 8.0684 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.399624 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=5
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.0601 seconds
+  Electronic Energy: [-150.77228399]
+  Total Energy: -25.657437955013776
+  num carryover full strs: 5
+>>BATCH 5
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0811 seconds
+  Subspace construction took: 310.665834 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.2316 seconds
+RAMPS num selected bitstrings: 5
+  SubspaceHamiltonian construction took: 7.8948 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.293878 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=5
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.0801 seconds
+  Electronic Energy: [-150.77228399]
+  Total Energy: -25.657437955013776
+  num carryover full strs: 5
+>>BATCH 6
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0792 seconds
+  Subspace construction took: 262.397626 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.1933 seconds
+RAMPS num selected bitstrings: 5
+  SubspaceHamiltonian construction took: 7.4300 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.777998 seconds
+  Initial guess vector v0 construction took: 0.0003 seconds
+n=5
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.0542 seconds
+  Electronic Energy: [-150.77228399]
+  Total Energy: -25.657437955013776
+  num carryover full strs: 5
+>>BATCH 7
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0788 seconds
+  Subspace construction took: 319.250091 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.2160 seconds
+RAMPS num selected bitstrings: 5
+  SubspaceHamiltonian construction took: 8.7154 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 10.088306 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=5
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.0495 seconds
+  Electronic Energy: [-150.77228399]
+  Total Energy: -25.657437955013776
+  num carryover full strs: 5
+>>BATCH 8
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0762 seconds
+  Subspace construction took: 257.768426 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.2143 seconds
+RAMPS num selected bitstrings: 5
+  SubspaceHamiltonian construction took: 8.0506 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.433828 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=5
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.0793 seconds
+  Electronic Energy: [-150.77228399]
+  Total Energy: -25.657437955013776
+  num carryover full strs: 5
+>>BATCH 9
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0860 seconds
+  Subspace construction took: 263.171812 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.2911 seconds
+RAMPS num selected bitstrings: 7
+  SubspaceHamiltonian construction took: 7.6159 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.936256 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=7
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.0325 seconds
+  Electronic Energy: [-150.77228401]
+  Total Energy: -25.65743796851025
+  num carryover full strs: 5
+>>BATCH 10
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0752 seconds
+  Subspace construction took: 258.184777 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.3095 seconds
+RAMPS num selected bitstrings: 7
+  SubspaceHamiltonian construction took: 7.8329 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.229541 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=7
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.0672 seconds
+  Electronic Energy: [-150.77228401]
+  Total Energy: -25.65743796851025
+  num carryover full strs: 5
+>>BATCH 11
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0800 seconds
+  Subspace construction took: 260.416672 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.2183 seconds
+RAMPS num selected bitstrings: 5
+  SubspaceHamiltonian construction took: 8.3704 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.694568 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=5
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.0878 seconds
+  Electronic Energy: [-150.77228399]
+  Total Energy: -25.657437955013776
+  num carryover full strs: 5
+>>BATCH 12
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0816 seconds
+  Subspace construction took: 316.858013 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.4292 seconds
+RAMPS num selected bitstrings: 7
+  SubspaceHamiltonian construction took: 9.0276 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 10.420818 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=7
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.0691 seconds
+  Electronic Energy: [-150.772284]
+  Total Energy: -25.657437959298775
+  num carryover full strs: 5
+>>BATCH 13
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0818 seconds
+  Subspace construction took: 264.105430 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.2269 seconds
+RAMPS num selected bitstrings: 5
+  SubspaceHamiltonian construction took: 7.8305 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.149885 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=5
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.0614 seconds
+  Electronic Energy: [-150.77228399]
+  Total Energy: -25.657437955013776
+  num carryover full strs: 5
+>>BATCH 14
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0832 seconds
+  Subspace construction took: 322.953084 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.4045 seconds
+RAMPS num selected bitstrings: 5
+  SubspaceHamiltonian construction took: 8.0096 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.332118 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=5
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.0643 seconds
+  Electronic Energy: [-150.77228399]
+  Total Energy: -25.657437955013776
+  num carryover full strs: 5
+>>BATCH 15
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0795 seconds
+  Subspace construction took: 252.965468 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.3059 seconds
+RAMPS num selected bitstrings: 7
+  SubspaceHamiltonian construction took: 7.5384 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.847930 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=7
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.0398 seconds
+  Electronic Energy: [-150.77228401]
+  Total Energy: -25.65743796851025
+  num carryover full strs: 5
+>>BATCH 16
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0738 seconds
+  Subspace construction took: 318.844421 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.4087 seconds
+RAMPS num selected bitstrings: 5
+  SubspaceHamiltonian construction took: 7.4934 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.909389 seconds
+  Initial guess vector v0 construction took: 0.0003 seconds
+n=5
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.0669 seconds
+  Electronic Energy: [-150.77228399]
+  Total Energy: -25.657437955013776
+  num carryover full strs: 5
+>>BATCH 17
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0753 seconds
+  Subspace construction took: 251.710980 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.1980 seconds
+RAMPS num selected bitstrings: 5
+  SubspaceHamiltonian construction took: 8.1841 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.561130 seconds
+  Initial guess vector v0 construction took: 0.0003 seconds
+n=5
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.0284 seconds
+  Electronic Energy: [-150.77228399]
+  Total Energy: -25.657437955013776
+  num carryover full strs: 5
+>>BATCH 18
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0733 seconds
+  Subspace construction took: 318.324694 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.4795 seconds
+RAMPS num selected bitstrings: 7
+  SubspaceHamiltonian construction took: 7.9239 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.342902 seconds
+  Initial guess vector v0 construction took: 0.0003 seconds
+n=7
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.1556 seconds
+  Electronic Energy: [-150.77228401]
+  Total Energy: -25.65743796851025
+  num carryover full strs: 5
+>>BATCH 19
+  num total half strs:  111631
+  num selected half strs:  20000
+  Half strs construction took: 0.0749 seconds
+  Subspace construction took: 251.112385 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.2057 seconds
+RAMPS num selected bitstrings: 5
+  SubspaceHamiltonian construction took: 7.2909 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.719040 seconds
+  Initial guess vector v0 construction took: 0.0003 seconds
+n=5
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.1075 seconds
+  Electronic Energy: [-150.77228399]
+  Total Energy: -25.657437955013776
+  num carryover full strs: 5
+  Best of 20 batches this iteration: -25.65743796851025
+Iter 0 took: 6013.1105 seconds
+
+ITERATION 1
+>>BATCH 0
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0708 seconds
+  Subspace construction took: 326.316977 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.5492 seconds
+RAMPS num selected bitstrings: 7
+  SubspaceHamiltonian construction took: 7.4189 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.795057 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=7
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.1439 seconds
+  Electronic Energy: [-150.772284]
+  Total Energy: -25.657437957192045
+  num carryover full strs: 5
+>>BATCH 1
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0840 seconds
+  Subspace construction took: 254.200536 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.4211 seconds
+RAMPS num selected bitstrings: 10
+  SubspaceHamiltonian construction took: 7.9586 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.390360 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=10
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.7488 seconds
+  Electronic Energy: [-150.77228483]
+  Total Energy: -25.65743878634582
+  num carryover full strs: 8
+>>BATCH 2
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0832 seconds
+  Subspace construction took: 332.803885 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.7153 seconds
+RAMPS num selected bitstrings: 10
+  SubspaceHamiltonian construction took: 7.4856 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.932366 seconds
+  Initial guess vector v0 construction took: 0.0003 seconds
+n=10
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6424 seconds
+  Electronic Energy: [-150.77228483]
+  Total Energy: -25.65743878634582
+  num carryover full strs: 8
+>>BATCH 3
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0739 seconds
+  Subspace construction took: 261.750670 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.3815 seconds
+RAMPS num selected bitstrings: 10
+  SubspaceHamiltonian construction took: 7.8214 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.208625 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=10
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6451 seconds
+  Electronic Energy: [-150.77228483]
+  Total Energy: -25.65743878634582
+  num carryover full strs: 8
+>>BATCH 4
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0729 seconds
+  Subspace construction took: 322.533332 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.6722 seconds
+RAMPS num selected bitstrings: 10
+  SubspaceHamiltonian construction took: 7.9212 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.243307 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=10
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6140 seconds
+  Electronic Energy: [-150.77228483]
+  Total Energy: -25.65743878634582
+  num carryover full strs: 8
+>>BATCH 5
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0769 seconds
+  Subspace construction took: 257.362412 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.4950 seconds
+RAMPS num selected bitstrings: 12
+  SubspaceHamiltonian construction took: 7.0471 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.431832 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=12
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.5955 seconds
+  Electronic Energy: [-150.77228483]
+  Total Energy: -25.657438788524118
+  num carryover full strs: 8
+>>BATCH 6
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0778 seconds
+  Subspace construction took: 313.281120 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.7989 seconds
+RAMPS num selected bitstrings: 12
+  SubspaceHamiltonian construction took: 7.9298 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.355434 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=12
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6142 seconds
+  Electronic Energy: [-150.77228483]
+  Total Energy: -25.657438788524118
+  num carryover full strs: 8
+>>BATCH 7
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0706 seconds
+  Subspace construction took: 253.856782 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.3851 seconds
+RAMPS num selected bitstrings: 10
+  SubspaceHamiltonian construction took: 7.1092 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.466785 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=10
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.5818 seconds
+  Electronic Energy: [-150.77228483]
+  Total Energy: -25.65743878634582
+  num carryover full strs: 8
+>>BATCH 8
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0788 seconds
+  Subspace construction took: 313.827158 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.4047 seconds
+RAMPS num selected bitstrings: 10
+  SubspaceHamiltonian construction took: 8.0607 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.408317 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=10
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.5883 seconds
+  Electronic Energy: [-150.77228483]
+  Total Energy: -25.65743878634582
+  num carryover full strs: 8
+>>BATCH 9
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0739 seconds
+  Subspace construction took: 258.940080 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.4342 seconds
+RAMPS num selected bitstrings: 10
+  SubspaceHamiltonian construction took: 7.6234 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.963276 seconds
+  Initial guess vector v0 construction took: 0.0003 seconds
+n=10
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6463 seconds
+  Electronic Energy: [-150.77228483]
+  Total Energy: -25.65743878634582
+  num carryover full strs: 8
+>>BATCH 10
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0759 seconds
+  Subspace construction took: 318.671813 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.8385 seconds
+RAMPS num selected bitstrings: 12
+  SubspaceHamiltonian construction took: 7.2377 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.532713 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=12
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6460 seconds
+  Electronic Energy: [-150.77228483]
+  Total Energy: -25.657438788524118
+  num carryover full strs: 8
+>>BATCH 11
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0774 seconds
+  Subspace construction took: 259.231156 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.4117 seconds
+RAMPS num selected bitstrings: 10
+  SubspaceHamiltonian construction took: 7.4108 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.716161 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=10
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6025 seconds
+  Electronic Energy: [-150.77228483]
+  Total Energy: -25.65743878634582
+  num carryover full strs: 8
+>>BATCH 12
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0751 seconds
+  Subspace construction took: 319.738131 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.4585 seconds
+RAMPS num selected bitstrings: 10
+  SubspaceHamiltonian construction took: 7.5529 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.906450 seconds
+  Initial guess vector v0 construction took: 0.0003 seconds
+n=10
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6387 seconds
+  Electronic Energy: [-150.77228483]
+  Total Energy: -25.65743878634582
+  num carryover full strs: 8
+>>BATCH 13
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0817 seconds
+  Subspace construction took: 256.084820 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.4222 seconds
+RAMPS num selected bitstrings: 12
+  SubspaceHamiltonian construction took: 8.0188 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.416864 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=12
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6131 seconds
+  Electronic Energy: [-150.77228483]
+  Total Energy: -25.657438788524118
+  num carryover full strs: 8
+>>BATCH 14
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0765 seconds
+  Subspace construction took: 320.846428 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.5083 seconds
+RAMPS num selected bitstrings: 10
+  SubspaceHamiltonian construction took: 7.6501 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.042569 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=10
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6301 seconds
+  Electronic Energy: [-150.77228483]
+  Total Energy: -25.65743878634582
+  num carryover full strs: 8
+>>BATCH 15
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0803 seconds
+  Subspace construction took: 257.673217 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.4921 seconds
+RAMPS num selected bitstrings: 12
+  SubspaceHamiltonian construction took: 7.6220 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.962466 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=12
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6470 seconds
+  Electronic Energy: [-150.77228484]
+  Total Energy: -25.657438803927036
+  num carryover full strs: 8
+>>BATCH 16
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0803 seconds
+  Subspace construction took: 320.936493 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.6813 seconds
+RAMPS num selected bitstrings: 10
+  SubspaceHamiltonian construction took: 8.0624 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.446837 seconds
+  Initial guess vector v0 construction took: 0.0003 seconds
+n=10
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.7266 seconds
+  Electronic Energy: [-150.77228483]
+  Total Energy: -25.65743878634582
+  num carryover full strs: 8
+>>BATCH 17
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0793 seconds
+  Subspace construction took: 260.460241 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.4675 seconds
+RAMPS num selected bitstrings: 14
+  SubspaceHamiltonian construction took: 7.5503 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.991016 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=14
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6968 seconds
+  Electronic Energy: [-150.77228484]
+  Total Energy: -25.657438803929992
+  num carryover full strs: 8
+>>BATCH 18
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0849 seconds
+  Subspace construction took: 320.511160 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.6446 seconds
+RAMPS num selected bitstrings: 10
+  SubspaceHamiltonian construction took: 7.2750 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.597510 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=10
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.5742 seconds
+  Electronic Energy: [-150.77228483]
+  Total Energy: -25.65743878634582
+  num carryover full strs: 8
+>>BATCH 19
+  num total half strs:  111633
+  num selected half strs:  20000
+  Half strs construction took: 0.0766 seconds
+  Subspace construction took: 255.998735 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.3937 seconds
+RAMPS num selected bitstrings: 10
+  SubspaceHamiltonian construction took: 7.1464 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.517535 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=10
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.5911 seconds
+  Electronic Energy: [-150.77228483]
+  Total Energy: -25.65743878634582
+  num carryover full strs: 8
+  Best of 20 batches this iteration: -25.657438803929992
+Iter 1 took: 6225.3389 seconds
+
+ITERATION 2
+>>BATCH 0
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0687 seconds
+  Subspace construction took: 314.196406 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.8110 seconds
+RAMPS num selected bitstrings: 15
+  SubspaceHamiltonian construction took: 7.3302 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.676709 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=15
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6026 seconds
+  Electronic Energy: [-150.77228521]
+  Total Energy: -25.65743917585253
+  num carryover full strs: 9
+>>BATCH 1
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0755 seconds
+  Subspace construction took: 257.467898 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.4843 seconds
+RAMPS num selected bitstrings: 15
+  SubspaceHamiltonian construction took: 7.5000 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.854211 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=15
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6251 seconds
+  Electronic Energy: [-150.77228521]
+  Total Energy: -25.65743917585253
+  num carryover full strs: 9
+>>BATCH 2
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0798 seconds
+  Subspace construction took: 316.108741 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.7875 seconds
+RAMPS num selected bitstrings: 15
+  SubspaceHamiltonian construction took: 7.7239 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.089004 seconds
+  Initial guess vector v0 construction took: 0.0003 seconds
+n=15
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6609 seconds
+  Electronic Energy: [-150.77228521]
+  Total Energy: -25.65743917585253
+  num carryover full strs: 9
+>>BATCH 3
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0780 seconds
+  Subspace construction took: 258.562722 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.4994 seconds
+RAMPS num selected bitstrings: 15
+  SubspaceHamiltonian construction took: 7.2454 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.618889 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=15
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6803 seconds
+  Electronic Energy: [-150.77228521]
+  Total Energy: -25.65743917585253
+  num carryover full strs: 9
+>>BATCH 4
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0784 seconds
+  Subspace construction took: 324.817255 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.8131 seconds
+RAMPS num selected bitstrings: 20
+  SubspaceHamiltonian construction took: 8.0706 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.441348 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=20
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.7291 seconds
+  Electronic Energy: [-150.77229019]
+  Total Energy: -25.65744414655488
+  num carryover full strs: 12
+>>BATCH 5
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0688 seconds
+  Subspace construction took: 265.055489 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.5945 seconds
+RAMPS num selected bitstrings: 20
+  SubspaceHamiltonian construction took: 7.4057 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.751155 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=20
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.7039 seconds
+  Electronic Energy: [-150.77229019]
+  Total Energy: -25.65744414655488
+  num carryover full strs: 12
+>>BATCH 6
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0770 seconds
+  Subspace construction took: 321.122066 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.1124 seconds
+RAMPS num selected bitstrings: 22
+  SubspaceHamiltonian construction took: 7.8030 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.215073 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=22
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.7182 seconds
+  Electronic Energy: [-150.77229019]
+  Total Energy: -25.657444151592543
+  num carryover full strs: 12
+>>BATCH 7
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0761 seconds
+  Subspace construction took: 257.609596 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.6038 seconds
+RAMPS num selected bitstrings: 20
+  SubspaceHamiltonian construction took: 8.1658 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.551321 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=20
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6386 seconds
+  Electronic Energy: [-150.77229019]
+  Total Energy: -25.65744414655488
+  num carryover full strs: 12
+>>BATCH 8
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0748 seconds
+  Subspace construction took: 290.514783 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.9915 seconds
+RAMPS num selected bitstrings: 22
+  SubspaceHamiltonian construction took: 7.0572 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.463436 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=22
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6308 seconds
+  Electronic Energy: [-150.77229028]
+  Total Energy: -25.657444242911637
+  num carryover full strs: 14
+>>BATCH 9
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0817 seconds
+  Subspace construction took: 245.980965 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.6231 seconds
+RAMPS num selected bitstrings: 22
+  SubspaceHamiltonian construction took: 7.3925 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.781184 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=22
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6206 seconds
+  Electronic Energy: [-150.77229028]
+  Total Energy: -25.657444242911637
+  num carryover full strs: 14
+>>BATCH 10
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0781 seconds
+  Subspace construction took: 288.416228 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.0548 seconds
+RAMPS num selected bitstrings: 22
+  SubspaceHamiltonian construction took: 7.0219 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.272540 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=22
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6247 seconds
+  Electronic Energy: [-150.77229028]
+  Total Energy: -25.657444242911637
+  num carryover full strs: 14
+>>BATCH 11
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0698 seconds
+  Subspace construction took: 248.712067 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.6409 seconds
+RAMPS num selected bitstrings: 24
+  SubspaceHamiltonian construction took: 7.3811 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.727368 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=24
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6850 seconds
+  Electronic Energy: [-150.77229029]
+  Total Energy: -25.657444250981015
+  num carryover full strs: 14
+>>BATCH 12
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0702 seconds
+  Subspace construction took: 308.789621 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.0377 seconds
+RAMPS num selected bitstrings: 24
+  SubspaceHamiltonian construction took: 7.1546 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.576735 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=24
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6604 seconds
+  Electronic Energy: [-150.77229029]
+  Total Energy: -25.657444247949357
+  num carryover full strs: 14
+>>BATCH 13
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0709 seconds
+  Subspace construction took: 252.575159 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.5651 seconds
+RAMPS num selected bitstrings: 22
+  SubspaceHamiltonian construction took: 7.3247 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.812465 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=22
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6757 seconds
+  Electronic Energy: [-150.77229028]
+  Total Energy: -25.657444242911637
+  num carryover full strs: 14
+>>BATCH 14
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0721 seconds
+  Subspace construction took: 312.079048 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.9845 seconds
+RAMPS num selected bitstrings: 22
+  SubspaceHamiltonian construction took: 7.4445 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.725981 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=22
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6770 seconds
+  Electronic Energy: [-150.77229028]
+  Total Energy: -25.657444242911637
+  num carryover full strs: 14
+>>BATCH 15
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0737 seconds
+  Subspace construction took: 254.097678 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.6362 seconds
+RAMPS num selected bitstrings: 24
+  SubspaceHamiltonian construction took: 7.5216 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.798888 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=24
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6957 seconds
+  Electronic Energy: [-150.77229029]
+  Total Energy: -25.657444250981015
+  num carryover full strs: 14
+>>BATCH 16
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0738 seconds
+  Subspace construction took: 313.717499 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.9889 seconds
+RAMPS num selected bitstrings: 24
+  SubspaceHamiltonian construction took: 6.9987 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.359933 seconds
+  Initial guess vector v0 construction took: 0.0004 seconds
+n=24
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6726 seconds
+  Electronic Energy: [-150.77229029]
+  Total Energy: -25.657444247949357
+  num carryover full strs: 14
+>>BATCH 17
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0747 seconds
+  Subspace construction took: 251.078622 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.5768 seconds
+RAMPS num selected bitstrings: 22
+  SubspaceHamiltonian construction took: 6.8966 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.273539 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=22
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6558 seconds
+  Electronic Energy: [-150.77229028]
+  Total Energy: -25.657444242911637
+  num carryover full strs: 14
+>>BATCH 18
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0809 seconds
+  Subspace construction took: 305.187512 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.9579 seconds
+RAMPS num selected bitstrings: 22
+  SubspaceHamiltonian construction took: 6.6711 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.050372 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=22
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6376 seconds
+  Electronic Energy: [-150.77229028]
+  Total Energy: -25.657444242911637
+  num carryover full strs: 14
+>>BATCH 19
+  num total half strs:  111635
+  num selected half strs:  20000
+  Half strs construction took: 0.0791 seconds
+  Subspace construction took: 256.330507 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.6347 seconds
+RAMPS num selected bitstrings: 22
+  SubspaceHamiltonian construction took: 7.0841 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.514136 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=22
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6473 seconds
+  Electronic Energy: [-150.77229028]
+  Total Energy: -25.657444242911637
+  num carryover full strs: 14
+  Best of 20 batches this iteration: -25.657444250981015
+Iter 2 took: 6082.0629 seconds
+
+ITERATION 3
+>>BATCH 0
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0737 seconds
+  Subspace construction took: 308.836214 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.0436 seconds
+RAMPS num selected bitstrings: 29
+  SubspaceHamiltonian construction took: 7.4517 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.702124 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=29
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.7084 seconds
+  Electronic Energy: [-150.77229757]
+  Total Energy: -25.657451533947253
+  num carryover full strs: 19
+>>BATCH 1
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0721 seconds
+  Subspace construction took: 273.865424 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.8229 seconds
+RAMPS num selected bitstrings: 31
+  SubspaceHamiltonian construction took: 7.6462 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.121049 seconds
+  Initial guess vector v0 construction took: 0.0006 seconds
+n=31
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6997 seconds
+  Electronic Energy: [-150.77229757]
+  Total Energy: -25.657451534751644
+  num carryover full strs: 19
+>>BATCH 2
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0682 seconds
+  Subspace construction took: 300.748122 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.2682 seconds
+RAMPS num selected bitstrings: 31
+  SubspaceHamiltonian construction took: 7.4704 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.887047 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=31
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6948 seconds
+  Electronic Energy: [-150.77229758]
+  Total Energy: -25.65745153975722
+  num carryover full strs: 19
+>>BATCH 3
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0729 seconds
+  Subspace construction took: 284.389639 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.0256 seconds
+RAMPS num selected bitstrings: 29
+  SubspaceHamiltonian construction took: 6.7398 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 7.986623 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=29
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6678 seconds
+  Electronic Energy: [-150.77229757]
+  Total Energy: -25.657451533947253
+  num carryover full strs: 19
+>>BATCH 4
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0688 seconds
+  Subspace construction took: 311.659577 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.4163 seconds
+RAMPS num selected bitstrings: 31
+  SubspaceHamiltonian construction took: 7.3199 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.735289 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=31
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.8512 seconds
+  Electronic Energy: [-150.77229757]
+  Total Energy: -25.657451534751644
+  num carryover full strs: 19
+>>BATCH 5
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0727 seconds
+  Subspace construction took: 269.469015 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.9348 seconds
+RAMPS num selected bitstrings: 31
+  SubspaceHamiltonian construction took: 7.0710 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.524819 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=31
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6872 seconds
+  Electronic Energy: [-150.77229757]
+  Total Energy: -25.657451534751644
+  num carryover full strs: 19
+>>BATCH 6
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0863 seconds
+  Subspace construction took: 308.221689 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.1925 seconds
+RAMPS num selected bitstrings: 31
+  SubspaceHamiltonian construction took: 7.3455 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.748025 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=31
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6944 seconds
+  Electronic Energy: [-150.77229757]
+  Total Energy: -25.657451534442302
+  num carryover full strs: 19
+>>BATCH 7
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0794 seconds
+  Subspace construction took: 273.861952 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.9750 seconds
+RAMPS num selected bitstrings: 33
+  SubspaceHamiltonian construction took: 6.9817 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.375162 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=33
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.7308 seconds
+  Electronic Energy: [-150.77229758]
+  Total Energy: -25.657451540561638
+  num carryover full strs: 19
+>>BATCH 8
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0803 seconds
+  Subspace construction took: 308.154547 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.3751 seconds
+RAMPS num selected bitstrings: 31
+  SubspaceHamiltonian construction took: 6.8203 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.180655 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=31
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.7102 seconds
+  Electronic Energy: [-150.77229758]
+  Total Energy: -25.65745153975722
+  num carryover full strs: 19
+>>BATCH 9
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0850 seconds
+  Subspace construction took: 272.182192 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.0195 seconds
+RAMPS num selected bitstrings: 31
+  SubspaceHamiltonian construction took: 7.1604 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.514060 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=31
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6924 seconds
+  Electronic Energy: [-150.77229758]
+  Total Energy: -25.65745153975722
+  num carryover full strs: 19
+>>BATCH 10
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0845 seconds
+  Subspace construction took: 315.907425 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.4214 seconds
+RAMPS num selected bitstrings: 33
+  SubspaceHamiltonian construction took: 7.5062 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.889878 seconds
+  Initial guess vector v0 construction took: 0.0006 seconds
+n=33
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.7415 seconds
+  Electronic Energy: [-150.77229758]
+  Total Energy: -25.65745154025224
+  num carryover full strs: 19
+>>BATCH 11
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0812 seconds
+  Subspace construction took: 277.088959 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.7467 seconds
+RAMPS num selected bitstrings: 29
+  SubspaceHamiltonian construction took: 7.1637 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.556744 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=29
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6703 seconds
+  Electronic Energy: [-150.77229757]
+  Total Energy: -25.657451533947253
+  num carryover full strs: 19
+>>BATCH 12
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0793 seconds
+  Subspace construction took: 304.651009 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.1464 seconds
+RAMPS num selected bitstrings: 29
+  SubspaceHamiltonian construction took: 7.4475 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.745592 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=29
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.6991 seconds
+  Electronic Energy: [-150.77229757]
+  Total Energy: -25.657451533947253
+  num carryover full strs: 19
+>>BATCH 13
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0818 seconds
+  Subspace construction took: 285.112313 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.0811 seconds
+RAMPS num selected bitstrings: 31
+  SubspaceHamiltonian construction took: 7.0383 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.455045 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=31
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.7221 seconds
+  Electronic Energy: [-150.77229757]
+  Total Energy: -25.657451534751644
+  num carryover full strs: 19
+>>BATCH 14
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0843 seconds
+  Subspace construction took: 308.779914 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.2344 seconds
+RAMPS num selected bitstrings: 29
+  SubspaceHamiltonian construction took: 6.9240 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.256901 seconds
+  Initial guess vector v0 construction took: 0.0006 seconds
+n=29
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.7245 seconds
+  Electronic Energy: [-150.77229757]
+  Total Energy: -25.657451533947253
+  num carryover full strs: 19
+>>BATCH 15
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0726 seconds
+  Subspace construction took: 295.269132 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.0185 seconds
+RAMPS num selected bitstrings: 31
+  SubspaceHamiltonian construction took: 6.9964 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.369689 seconds
+  Initial guess vector v0 construction took: 0.0006 seconds
+n=31
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.7312 seconds
+  Electronic Energy: [-150.77229757]
+  Total Energy: -25.657451534442302
+  num carryover full strs: 19
+>>BATCH 16
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0776 seconds
+  Subspace construction took: 305.849498 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.1293 seconds
+RAMPS num selected bitstrings: 29
+  SubspaceHamiltonian construction took: 6.9988 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.259706 seconds
+  Initial guess vector v0 construction took: 0.0006 seconds
+n=29
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.7398 seconds
+  Electronic Energy: [-150.77229757]
+  Total Energy: -25.657451533947253
+  num carryover full strs: 19
+>>BATCH 17
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0690 seconds
+  Subspace construction took: 293.447059 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.0464 seconds
+RAMPS num selected bitstrings: 29
+  SubspaceHamiltonian construction took: 67.5433 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 69.044594 seconds
+  Initial guess vector v0 construction took: 0.0007 seconds
+n=29
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.7441 seconds
+  Electronic Energy: [-150.77229757]
+  Total Energy: -25.657451533947253
+  num carryover full strs: 19
+>>BATCH 18
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0703 seconds
+  Subspace construction took: 307.481180 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.2383 seconds
+RAMPS num selected bitstrings: 29
+  SubspaceHamiltonian construction took: 8.0430 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.476335 seconds
+  Initial guess vector v0 construction took: 0.0006 seconds
+n=29
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.7257 seconds
+  Electronic Energy: [-150.77229757]
+  Total Energy: -25.657451533947253
+  num carryover full strs: 19
+>>BATCH 19
+  num total half strs:  111637
+  num selected half strs:  20000
+  Half strs construction took: 0.0714 seconds
+  Subspace construction took: 298.422559 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 0.9714 seconds
+RAMPS num selected bitstrings: 29
+  SubspaceHamiltonian construction took: 7.7630 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.137327 seconds
+  Initial guess vector v0 construction took: 0.0005 seconds
+n=29
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.7148 seconds
+  Electronic Energy: [-150.77229757]
+  Total Energy: -25.657451533947253
+  num carryover full strs: 19
+  Best of 20 batches this iteration: -25.657451540561638
+Iter 3 took: 6404.4110 seconds
+
+ITERATION 4
+>>BATCH 0
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0653 seconds
+  Subspace construction took: 315.952295 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.8378 seconds
+RAMPS num selected bitstrings: 36
+  SubspaceHamiltonian construction took: 9.0078 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 10.623283 seconds
+  Initial guess vector v0 construction took: 0.0007 seconds
+n=36
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.1446 seconds
+  Electronic Energy: [-150.77230967]
+  Total Energy: -25.65746362658011
+  num carryover full strs: 22
+>>BATCH 1
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0822 seconds
+  Subspace construction took: 315.406372 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.2082 seconds
+RAMPS num selected bitstrings: 36
+  SubspaceHamiltonian construction took: 9.1922 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 10.752681 seconds
+  Initial guess vector v0 construction took: 0.0007 seconds
+n=36
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.3925 seconds
+  Electronic Energy: [-150.77230967]
+  Total Energy: -25.65746362658011
+  num carryover full strs: 22
+>>BATCH 2
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0846 seconds
+  Subspace construction took: 335.817884 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.7657 seconds
+RAMPS num selected bitstrings: 36
+  SubspaceHamiltonian construction took: 9.3090 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 10.831018 seconds
+  Initial guess vector v0 construction took: 0.0006 seconds
+n=36
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.1518 seconds
+  Electronic Energy: [-150.77230967]
+  Total Energy: -25.65746362658011
+  num carryover full strs: 22
+>>BATCH 3
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0835 seconds
+  Subspace construction took: 313.472909 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.1743 seconds
+RAMPS num selected bitstrings: 36
+  SubspaceHamiltonian construction took: 7.4766 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.844628 seconds
+  Initial guess vector v0 construction took: 0.0006 seconds
+n=36
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.7761 seconds
+  Electronic Energy: [-150.77230967]
+  Total Energy: -25.65746362658011
+  num carryover full strs: 22
+>>BATCH 4
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0858 seconds
+  Subspace construction took: 347.901022 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.4304 seconds
+RAMPS num selected bitstrings: 36
+  SubspaceHamiltonian construction took: 7.1271 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.445723 seconds
+  Initial guess vector v0 construction took: 0.0006 seconds
+n=36
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.8380 seconds
+  Electronic Energy: [-150.77230967]
+  Total Energy: -25.65746362658011
+  num carryover full strs: 22
+>>BATCH 5
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0712 seconds
+  Subspace construction took: 302.563192 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.0853 seconds
+RAMPS num selected bitstrings: 36
+  SubspaceHamiltonian construction took: 7.2506 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.568991 seconds
+  Initial guess vector v0 construction took: 0.0006 seconds
+n=36
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.8010 seconds
+  Electronic Energy: [-150.77230967]
+  Total Energy: -25.65746362658011
+  num carryover full strs: 22
+>>BATCH 6
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0700 seconds
+  Subspace construction took: 341.952119 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.4168 seconds
+RAMPS num selected bitstrings: 45
+  SubspaceHamiltonian construction took: 7.8241 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.247386 seconds
+  Initial guess vector v0 construction took: 0.0006 seconds
+n=45
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.8689 seconds
+  Electronic Energy: [-150.77231119]
+  Total Energy: -25.65746514879133
+  num carryover full strs: 29
+>>BATCH 7
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0809 seconds
+  Subspace construction took: 287.762410 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.4460 seconds
+RAMPS num selected bitstrings: 47
+  SubspaceHamiltonian construction took: 8.9094 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 10.506693 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=47
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.4128 seconds
+  Electronic Energy: [-150.77231176]
+  Total Energy: -25.657465720202723
+  num carryover full strs: 31
+>>BATCH 8
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0925 seconds
+  Subspace construction took: 322.533316 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.6744 seconds
+RAMPS num selected bitstrings: 47
+  SubspaceHamiltonian construction took: 6.9530 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.272760 seconds
+  Initial guess vector v0 construction took: 0.0007 seconds
+n=47
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.9061 seconds
+  Electronic Energy: [-150.77231176]
+  Total Energy: -25.657465720202723
+  num carryover full strs: 31
+>>BATCH 9
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0703 seconds
+  Subspace construction took: 251.677406 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.1104 seconds
+RAMPS num selected bitstrings: 47
+  SubspaceHamiltonian construction took: 7.6059 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.013159 seconds
+  Initial guess vector v0 construction took: 0.0006 seconds
+n=47
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.8740 seconds
+  Electronic Energy: [-150.77231176]
+  Total Energy: -25.657465720202723
+  num carryover full strs: 31
+>>BATCH 10
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0782 seconds
+  Subspace construction took: 301.566590 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.6908 seconds
+RAMPS num selected bitstrings: 47
+  SubspaceHamiltonian construction took: 7.5166 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.866707 seconds
+  Initial guess vector v0 construction took: 0.0006 seconds
+n=47
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.8961 seconds
+  Electronic Energy: [-150.77231176]
+  Total Energy: -25.657465720202723
+  num carryover full strs: 31
+>>BATCH 11
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0746 seconds
+  Subspace construction took: 255.937616 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.0588 seconds
+RAMPS num selected bitstrings: 47
+  SubspaceHamiltonian construction took: 7.7090 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.064777 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=47
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.9242 seconds
+  Electronic Energy: [-150.77231176]
+  Total Energy: -25.657465720202723
+  num carryover full strs: 31
+>>BATCH 12
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0739 seconds
+  Subspace construction took: 310.797887 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.7422 seconds
+RAMPS num selected bitstrings: 47
+  SubspaceHamiltonian construction took: 7.5707 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.994180 seconds
+  Initial guess vector v0 construction took: 0.0007 seconds
+n=47
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.9658 seconds
+  Electronic Energy: [-150.77231176]
+  Total Energy: -25.657465720202723
+  num carryover full strs: 31
+>>BATCH 13
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0781 seconds
+  Subspace construction took: 273.664177 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.2366 seconds
+RAMPS num selected bitstrings: 47
+  SubspaceHamiltonian construction took: 7.5133 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.964790 seconds
+  Initial guess vector v0 construction took: 0.0006 seconds
+n=47
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.9306 seconds
+  Electronic Energy: [-150.77231176]
+  Total Energy: -25.657465720202723
+  num carryover full strs: 31
+>>BATCH 14
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0818 seconds
+  Subspace construction took: 321.889888 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.5376 seconds
+RAMPS num selected bitstrings: 47
+  SubspaceHamiltonian construction took: 71.7660 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 73.211372 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=47
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.0264 seconds
+  Electronic Energy: [-150.77231176]
+  Total Energy: -25.657465720202723
+  num carryover full strs: 31
+>>BATCH 15
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0894 seconds
+  Subspace construction took: 273.109369 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.3485 seconds
+RAMPS num selected bitstrings: 51
+  SubspaceHamiltonian construction took: 7.9241 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.309509 seconds
+  Initial guess vector v0 construction took: 0.0007 seconds
+n=51
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.8894 seconds
+  Electronic Energy: [-150.77231178]
+  Total Energy: -25.65746574408395
+  num carryover full strs: 31
+>>BATCH 16
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0866 seconds
+  Subspace construction took: 315.465381 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.9084 seconds
+RAMPS num selected bitstrings: 47
+  SubspaceHamiltonian construction took: 8.3319 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.729729 seconds
+  Initial guess vector v0 construction took: 0.0007 seconds
+n=47
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.0413 seconds
+  Electronic Energy: [-150.77231176]
+  Total Energy: -25.657465720202723
+  num carryover full strs: 31
+>>BATCH 17
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0811 seconds
+  Subspace construction took: 269.657816 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.1185 seconds
+RAMPS num selected bitstrings: 47
+  SubspaceHamiltonian construction took: 7.6011 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.139671 seconds
+  Initial guess vector v0 construction took: 0.0006 seconds
+n=47
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.9032 seconds
+  Electronic Energy: [-150.77231176]
+  Total Energy: -25.657465720202723
+  num carryover full strs: 31
+>>BATCH 18
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0751 seconds
+  Subspace construction took: 303.573649 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.5692 seconds
+RAMPS num selected bitstrings: 47
+  SubspaceHamiltonian construction took: 7.4833 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.875759 seconds
+  Initial guess vector v0 construction took: 0.0006 seconds
+n=47
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.9216 seconds
+  Electronic Energy: [-150.77231176]
+  Total Energy: -25.657465720202723
+  num carryover full strs: 31
+>>BATCH 19
+  num total half strs:  111639
+  num selected half strs:  20000
+  Half strs construction took: 0.0735 seconds
+  Subspace construction took: 251.944921 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.1181 seconds
+RAMPS num selected bitstrings: 47
+  SubspaceHamiltonian construction took: 7.4144 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.750423 seconds
+  Initial guess vector v0 construction took: 0.0006 seconds
+n=47
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 1.8706 seconds
+  Electronic Energy: [-150.77231176]
+  Total Energy: -25.657465720202723
+  num carryover full strs: 31
+  Best of 20 batches this iteration: -25.65746574408395
+Iter 4 took: 6496.2129 seconds
+
+ITERATION 5
+>>BATCH 0
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0637 seconds
+  Subspace construction took: 308.691172 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.0023 seconds
+RAMPS num selected bitstrings: 58
+  SubspaceHamiltonian construction took: 7.6012 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.973178 seconds
+  Initial guess vector v0 construction took: 0.0007 seconds
+n=58
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.5661 seconds
+  Electronic Energy: [-150.77283039]
+  Total Energy: -25.657984348233683
+  num carryover full strs: 42
+>>BATCH 1
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0788 seconds
+  Subspace construction took: 253.887067 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.6358 seconds
+RAMPS num selected bitstrings: 71
+  SubspaceHamiltonian construction took: 7.1742 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.631778 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=71
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.7269 seconds
+  Electronic Energy: [-150.77287661]
+  Total Energy: -25.65803057341084
+  num carryover full strs: 55
+>>BATCH 2
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0726 seconds
+  Subspace construction took: 315.671665 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.2601 seconds
+RAMPS num selected bitstrings: 71
+  SubspaceHamiltonian construction took: 7.5509 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.015459 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=71
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.7491 seconds
+  Electronic Energy: [-150.77287661]
+  Total Energy: -25.65803057341084
+  num carryover full strs: 55
+>>BATCH 3
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0795 seconds
+  Subspace construction took: 254.923752 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.6612 seconds
+RAMPS num selected bitstrings: 73
+  SubspaceHamiltonian construction took: 7.7287 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.122294 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=73
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.7564 seconds
+  Electronic Energy: [-150.77287661]
+  Total Energy: -25.658030574179108
+  num carryover full strs: 55
+>>BATCH 4
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0728 seconds
+  Subspace construction took: 311.758688 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.3166 seconds
+RAMPS num selected bitstrings: 71
+  SubspaceHamiltonian construction took: 7.7997 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.219676 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=71
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.7816 seconds
+  Electronic Energy: [-150.77287661]
+  Total Energy: -25.65803057341084
+  num carryover full strs: 55
+>>BATCH 5
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0744 seconds
+  Subspace construction took: 258.900066 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.5949 seconds
+RAMPS num selected bitstrings: 73
+  SubspaceHamiltonian construction took: 7.6865 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.994518 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=73
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.7769 seconds
+  Electronic Energy: [-150.77287661]
+  Total Energy: -25.658030574179108
+  num carryover full strs: 55
+>>BATCH 6
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0806 seconds
+  Subspace construction took: 323.497213 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.4322 seconds
+RAMPS num selected bitstrings: 73
+  SubspaceHamiltonian construction took: 7.6279 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.106214 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=73
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.8592 seconds
+  Electronic Energy: [-150.77287661]
+  Total Energy: -25.658030574179108
+  num carryover full strs: 55
+>>BATCH 7
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0787 seconds
+  Subspace construction took: 258.221293 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.6870 seconds
+RAMPS num selected bitstrings: 75
+  SubspaceHamiltonian construction took: 7.8463 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.176434 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=75
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.7959 seconds
+  Electronic Energy: [-150.77287661]
+  Total Energy: -25.65803057587594
+  num carryover full strs: 55
+>>BATCH 8
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0880 seconds
+  Subspace construction took: 327.000924 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.3130 seconds
+RAMPS num selected bitstrings: 71
+  SubspaceHamiltonian construction took: 7.3841 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.688510 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=71
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.7113 seconds
+  Electronic Energy: [-150.77287661]
+  Total Energy: -25.65803057341084
+  num carryover full strs: 55
+>>BATCH 9
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0707 seconds
+  Subspace construction took: 249.815636 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.9103 seconds
+RAMPS num selected bitstrings: 88
+  SubspaceHamiltonian construction took: 7.8057 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.199364 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=88
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9828 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.658032600183574
+  num carryover full strs: 70
+>>BATCH 10
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0861 seconds
+  Subspace construction took: 315.626184 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.6324 seconds
+RAMPS num selected bitstrings: 86
+  SubspaceHamiltonian construction took: 7.1025 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.380814 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=86
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9267 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803259941528
+  num carryover full strs: 70
+>>BATCH 11
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0784 seconds
+  Subspace construction took: 257.514897 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.0210 seconds
+RAMPS num selected bitstrings: 86
+  SubspaceHamiltonian construction took: 7.7666 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.012442 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=86
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.0565 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803259941528
+  num carryover full strs: 70
+>>BATCH 12
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0818 seconds
+  Subspace construction took: 309.051278 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.6361 seconds
+RAMPS num selected bitstrings: 86
+  SubspaceHamiltonian construction took: 7.9181 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.226569 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=86
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.0963 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803259941528
+  num carryover full strs: 70
+>>BATCH 13
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0698 seconds
+  Subspace construction took: 251.444166 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.7898 seconds
+RAMPS num selected bitstrings: 86
+  SubspaceHamiltonian construction took: 7.6351 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.960988 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=86
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9097 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803259941528
+  num carryover full strs: 70
+>>BATCH 14
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0771 seconds
+  Subspace construction took: 308.834932 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.7086 seconds
+RAMPS num selected bitstrings: 90
+  SubspaceHamiltonian construction took: 7.5082 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.895364 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=90
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.0294 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803260188035
+  num carryover full strs: 70
+>>BATCH 15
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0719 seconds
+  Subspace construction took: 252.669281 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.8528 seconds
+RAMPS num selected bitstrings: 86
+  SubspaceHamiltonian construction took: 7.4123 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.708075 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=86
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9391 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803259941528
+  num carryover full strs: 70
+>>BATCH 16
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0715 seconds
+  Subspace construction took: 298.480110 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.4679 seconds
+RAMPS num selected bitstrings: 88
+  SubspaceHamiltonian construction took: 7.4423 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.817661 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=88
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.1948 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.658032600183574
+  num carryover full strs: 70
+>>BATCH 17
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0835 seconds
+  Subspace construction took: 255.660223 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.7844 seconds
+RAMPS num selected bitstrings: 86
+  SubspaceHamiltonian construction took: 7.2914 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.624735 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=86
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9282 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803259941528
+  num carryover full strs: 70
+>>BATCH 18
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0744 seconds
+  Subspace construction took: 317.968678 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.6018 seconds
+RAMPS num selected bitstrings: 86
+  SubspaceHamiltonian construction took: 7.4073 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.729906 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=86
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9481 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803259941528
+  num carryover full strs: 70
+>>BATCH 19
+  num total half strs:  111642
+  num selected half strs:  20000
+  Half strs construction took: 0.0765 seconds
+  Subspace construction took: 254.884321 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.9161 seconds
+RAMPS num selected bitstrings: 86
+  SubspaceHamiltonian construction took: 7.5449 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.890153 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=86
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9535 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803259941528
+  num carryover full strs: 70
+  Best of 20 batches this iteration: -25.65803260188035
+Iter 5 took: 6182.0020 seconds
+
+ITERATION 6
+>>BATCH 0
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0695 seconds
+  Subspace construction took: 319.963665 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.5916 seconds
+RAMPS num selected bitstrings: 87
+  SubspaceHamiltonian construction took: 7.2127 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.559528 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=87
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9612 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.658032599418775
+  num carryover full strs: 70
+>>BATCH 1
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0774 seconds
+  Subspace construction took: 254.295028 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.1192 seconds
+RAMPS num selected bitstrings: 90
+  SubspaceHamiltonian construction took: 7.2469 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.723456 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=90
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.1412 seconds
+  Electronic Energy: [-150.77287867]
+  Total Energy: -25.658032626841177
+  num carryover full strs: 70
+>>BATCH 2
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0708 seconds
+  Subspace construction took: 295.002747 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.4303 seconds
+RAMPS num selected bitstrings: 88
+  SubspaceHamiltonian construction took: 7.1208 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.490443 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=88
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9381 seconds
+  Electronic Energy: [-150.77287865]
+  Total Energy: -25.658032612613553
+  num carryover full strs: 70
+>>BATCH 3
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0737 seconds
+  Subspace construction took: 248.839118 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.9696 seconds
+RAMPS num selected bitstrings: 86
+  SubspaceHamiltonian construction took: 7.5727 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.917299 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=86
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9125 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803259941528
+  num carryover full strs: 70
+>>BATCH 4
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0699 seconds
+  Subspace construction took: 308.486126 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.3860 seconds
+RAMPS num selected bitstrings: 86
+  SubspaceHamiltonian construction took: 7.1900 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.576699 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=86
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9019 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803259941528
+  num carryover full strs: 70
+>>BATCH 5
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0729 seconds
+  Subspace construction took: 249.579695 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.9821 seconds
+RAMPS num selected bitstrings: 90
+  SubspaceHamiltonian construction took: 7.4968 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.888189 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=90
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.0064 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.658032599434804
+  num carryover full strs: 70
+>>BATCH 6
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0768 seconds
+  Subspace construction took: 309.498644 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.3910 seconds
+RAMPS num selected bitstrings: 86
+  SubspaceHamiltonian construction took: 7.9877 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.332114 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=86
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9320 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803259941528
+  num carryover full strs: 70
+>>BATCH 7
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0756 seconds
+  Subspace construction took: 256.256688 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.0330 seconds
+RAMPS num selected bitstrings: 90
+  SubspaceHamiltonian construction took: 7.0072 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.350508 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=90
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.0120 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.658032599434804
+  num carryover full strs: 70
+>>BATCH 8
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0740 seconds
+  Subspace construction took: 319.900784 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.4779 seconds
+RAMPS num selected bitstrings: 86
+  SubspaceHamiltonian construction took: 65.6935 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 67.280222 seconds
+  Initial guess vector v0 construction took: 0.0012 seconds
+n=86
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.0796 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803259941528
+  num carryover full strs: 70
+>>BATCH 9
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0819 seconds
+  Subspace construction took: 253.183141 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.0336 seconds
+RAMPS num selected bitstrings: 89
+  SubspaceHamiltonian construction took: 7.8668 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.197180 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=89
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9643 seconds
+  Electronic Energy: [-150.77287865]
+  Total Energy: -25.65803261261702
+  num carryover full strs: 70
+>>BATCH 10
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0717 seconds
+  Subspace construction took: 312.900098 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.2283 seconds
+RAMPS num selected bitstrings: 88
+  SubspaceHamiltonian construction took: 7.4653 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.799252 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=88
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9924 seconds
+  Electronic Energy: [-150.77287865]
+  Total Energy: -25.658032613642874
+  num carryover full strs: 70
+>>BATCH 11
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0717 seconds
+  Subspace construction took: 249.063209 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.9022 seconds
+RAMPS num selected bitstrings: 86
+  SubspaceHamiltonian construction took: 7.4937 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.775816 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=86
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9294 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803259941528
+  num carryover full strs: 70
+>>BATCH 12
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0773 seconds
+  Subspace construction took: 302.842124 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.5848 seconds
+RAMPS num selected bitstrings: 86
+  SubspaceHamiltonian construction took: 7.8892 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.219867 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=86
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9277 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803259941528
+  num carryover full strs: 70
+>>BATCH 13
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0823 seconds
+  Subspace construction took: 254.219232 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.8967 seconds
+RAMPS num selected bitstrings: 87
+  SubspaceHamiltonian construction took: 7.8138 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.251464 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=87
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.0728 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.658032599418775
+  num carryover full strs: 70
+>>BATCH 14
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0732 seconds
+  Subspace construction took: 313.366840 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.2835 seconds
+RAMPS num selected bitstrings: 86
+  SubspaceHamiltonian construction took: 7.6982 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.037955 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=86
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.0450 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803259941528
+  num carryover full strs: 70
+>>BATCH 15
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0771 seconds
+  Subspace construction took: 259.406300 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.9552 seconds
+RAMPS num selected bitstrings: 90
+  SubspaceHamiltonian construction took: 7.6520 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.012311 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=90
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.0349 seconds
+  Electronic Energy: [-150.77287867]
+  Total Energy: -25.658032626841177
+  num carryover full strs: 70
+>>BATCH 16
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0751 seconds
+  Subspace construction took: 318.064469 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.7168 seconds
+RAMPS num selected bitstrings: 89
+  SubspaceHamiltonian construction took: 7.2976 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.598675 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=89
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.0512 seconds
+  Electronic Energy: [-150.77287865]
+  Total Energy: -25.65803261364637
+  num carryover full strs: 70
+>>BATCH 17
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0773 seconds
+  Subspace construction took: 259.078829 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.8389 seconds
+RAMPS num selected bitstrings: 87
+  SubspaceHamiltonian construction took: 7.3270 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.891976 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=87
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9180 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.658032599418775
+  num carryover full strs: 70
+>>BATCH 18
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0823 seconds
+  Subspace construction took: 318.391305 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.2615 seconds
+RAMPS num selected bitstrings: 92
+  SubspaceHamiltonian construction took: 7.3537 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.742251 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=92
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9941 seconds
+  Electronic Energy: [-150.77287865]
+  Total Energy: -25.658032612633022
+  num carryover full strs: 70
+>>BATCH 19
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0736 seconds
+  Subspace construction took: 252.804060 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.7872 seconds
+RAMPS num selected bitstrings: 86
+  SubspaceHamiltonian construction took: 7.2564 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.679442 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=86
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.0776 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803259941528
+  num carryover full strs: 70
+  Best of 20 batches this iteration: -25.658032626841177
+Iter 6 took: 6149.4073 seconds
+
+ITERATION 7
+>>BATCH 0
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0645 seconds
+  Subspace construction took: 319.321573 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.6235 seconds
+RAMPS num selected bitstrings: 88
+  SubspaceHamiltonian construction took: 7.3923 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.677345 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=88
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9184 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.658032599418405
+  num carryover full strs: 70
+>>BATCH 1
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0689 seconds
+  Subspace construction took: 255.028029 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.8681 seconds
+RAMPS num selected bitstrings: 88
+  SubspaceHamiltonian construction took: 7.4601 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.822618 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=88
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9242 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.658032599882105
+  num carryover full strs: 70
+>>BATCH 2
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0872 seconds
+  Subspace construction took: 317.609935 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.7155 seconds
+RAMPS num selected bitstrings: 90
+  SubspaceHamiltonian construction took: 7.4357 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.718474 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=90
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9569 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.658032602057702
+  num carryover full strs: 70
+>>BATCH 3
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0859 seconds
+  Subspace construction took: 255.178655 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.1361 seconds
+RAMPS num selected bitstrings: 86
+  SubspaceHamiltonian construction took: 7.3173 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.622418 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=86
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.0163 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803259941528
+  num carryover full strs: 70
+>>BATCH 4
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0684 seconds
+  Subspace construction took: 321.399352 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.6096 seconds
+RAMPS num selected bitstrings: 86
+  SubspaceHamiltonian construction took: 7.4422 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.774687 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=86
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9751 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803259941528
+  num carryover full strs: 70
+>>BATCH 5
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0739 seconds
+  Subspace construction took: 262.839353 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.2348 seconds
+RAMPS num selected bitstrings: 88
+  SubspaceHamiltonian construction took: 79.8665 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 81.306095 seconds
+  Initial guess vector v0 construction took: 0.0013 seconds
+n=88
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.1681 seconds
+  Electronic Energy: [-150.77287864]
+  Total Energy: -25.65803260159082
+  num carryover full strs: 70
+>>BATCH 6
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0794 seconds
+  Subspace construction took: 329.001949 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.6052 seconds
+RAMPS num selected bitstrings: 88
+  SubspaceHamiltonian construction took: 8.0801 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.472620 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=88
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.0283 seconds
+  Electronic Energy: [-150.77287878]
+  Total Energy: -25.658032740104616
+  num carryover full strs: 72
+>>BATCH 7
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0771 seconds
+  Subspace construction took: 265.540902 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.2030 seconds
+RAMPS num selected bitstrings: 90
+  SubspaceHamiltonian construction took: 8.2361 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.603038 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=90
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.0879 seconds
+  Electronic Energy: [-150.77287878]
+  Total Energy: -25.658032742280184
+  num carryover full strs: 72
+>>BATCH 8
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0852 seconds
+  Subspace construction took: 336.979046 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.7397 seconds
+RAMPS num selected bitstrings: 88
+  SubspaceHamiltonian construction took: 8.1841 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.593302 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=88
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.0225 seconds
+  Electronic Energy: [-150.77287878]
+  Total Energy: -25.658032740104616
+  num carryover full strs: 72
+>>BATCH 9
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0802 seconds
+  Subspace construction took: 274.216930 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.2219 seconds
+RAMPS num selected bitstrings: 88
+  SubspaceHamiltonian construction took: 8.1549 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.512555 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=88
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.0036 seconds
+  Electronic Energy: [-150.77287878]
+  Total Energy: -25.658032740104616
+  num carryover full strs: 72
+>>BATCH 10
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0795 seconds
+  Subspace construction took: 332.812012 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.7434 seconds
+RAMPS num selected bitstrings: 90
+  SubspaceHamiltonian construction took: 8.4559 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.817289 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=90
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.0457 seconds
+  Electronic Energy: [-150.77287878]
+  Total Energy: -25.658032740107657
+  num carryover full strs: 72
+>>BATCH 11
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0705 seconds
+  Subspace construction took: 269.675422 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.1510 seconds
+RAMPS num selected bitstrings: 88
+  SubspaceHamiltonian construction took: 7.7455 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.079370 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=88
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9841 seconds
+  Electronic Energy: [-150.77287878]
+  Total Energy: -25.658032740104616
+  num carryover full strs: 72
+>>BATCH 12
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0815 seconds
+  Subspace construction took: 332.367184 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.8099 seconds
+RAMPS num selected bitstrings: 88
+  SubspaceHamiltonian construction took: 7.8378 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.239434 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=88
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9385 seconds
+  Electronic Energy: [-150.77287878]
+  Total Energy: -25.658032740104616
+  num carryover full strs: 72
+>>BATCH 13
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0882 seconds
+  Subspace construction took: 273.920504 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.2102 seconds
+RAMPS num selected bitstrings: 88
+  SubspaceHamiltonian construction took: 7.9818 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.404769 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=88
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.0339 seconds
+  Electronic Energy: [-150.77287878]
+  Total Energy: -25.658032740104616
+  num carryover full strs: 72
+>>BATCH 14
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0745 seconds
+  Subspace construction took: 330.843143 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.5479 seconds
+RAMPS num selected bitstrings: 88
+  SubspaceHamiltonian construction took: 7.7000 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.093954 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=88
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9388 seconds
+  Electronic Energy: [-150.77287878]
+  Total Energy: -25.658032740104616
+  num carryover full strs: 72
+>>BATCH 15
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0741 seconds
+  Subspace construction took: 270.107424 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.0015 seconds
+RAMPS num selected bitstrings: 90
+  SubspaceHamiltonian construction took: 7.6772 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.067518 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=90
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9539 seconds
+  Electronic Energy: [-150.77287878]
+  Total Energy: -25.658032740107657
+  num carryover full strs: 72
+>>BATCH 16
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0749 seconds
+  Subspace construction took: 334.903505 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.5070 seconds
+RAMPS num selected bitstrings: 90
+  SubspaceHamiltonian construction took: 7.5416 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.878943 seconds
+  Initial guess vector v0 construction took: 0.0008 seconds
+n=90
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9255 seconds
+  Electronic Energy: [-150.77287878]
+  Total Energy: -25.658032740107657
+  num carryover full strs: 72
+>>BATCH 17
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0708 seconds
+  Subspace construction took: 253.121339 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 1.9585 seconds
+RAMPS num selected bitstrings: 90
+  SubspaceHamiltonian construction took: 7.5200 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.937427 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=90
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.2504 seconds
+  Electronic Energy: [-150.77287879]
+  Total Energy: -25.658032754126182
+  num carryover full strs: 72
+>>BATCH 18
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0734 seconds
+  Subspace construction took: 316.858903 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.9947 seconds
+RAMPS num selected bitstrings: 90
+  SubspaceHamiltonian construction took: 7.4083 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.779884 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=90
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 2.9544 seconds
+  Electronic Energy: [-150.77287878]
+  Total Energy: -25.658032742280184
+  num carryover full strs: 72
+>>BATCH 19
+  num total half strs:  111643
+  num selected half strs:  20000
+  Half strs construction took: 0.0724 seconds
+  Subspace construction took: 259.546636 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.1249 seconds
+RAMPS num selected bitstrings: 95
+  SubspaceHamiltonian construction took: 7.2206 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.598017 seconds
+  Initial guess vector v0 construction took: 0.0009 seconds
+n=95
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.2555 seconds
+  Electronic Energy: [-150.77288045]
+  Total Energy: -25.658034408568923
+  num carryover full strs: 77
+  Best of 20 batches this iteration: -25.658034408568923
+Iter 7 took: 6436.2099 seconds
+
+ITERATION 8
+>>BATCH 0
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0710 seconds
+  Subspace construction took: 317.850726 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.1536 seconds
+RAMPS num selected bitstrings: 112
+  SubspaceHamiltonian construction took: 7.1514 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.453492 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=112
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.8100 seconds
+  Electronic Energy: [-150.77301609]
+  Total Energy: -25.65817005321655
+  num carryover full strs: 94
+>>BATCH 1
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0770 seconds
+  Subspace construction took: 260.878848 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.7738 seconds
+RAMPS num selected bitstrings: 112
+  SubspaceHamiltonian construction took: 7.2614 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.662855 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=112
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.9497 seconds
+  Electronic Energy: [-150.77301609]
+  Total Energy: -25.65817005321655
+  num carryover full strs: 94
+>>BATCH 2
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0778 seconds
+  Subspace construction took: 321.158355 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.1067 seconds
+RAMPS num selected bitstrings: 114
+  SubspaceHamiltonian construction took: 6.8725 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.144480 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=114
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.0269 seconds
+  Electronic Energy: [-150.77301619]
+  Total Energy: -25.658170148094015
+  num carryover full strs: 96
+>>BATCH 3
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0787 seconds
+  Subspace construction took: 264.012005 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.7318 seconds
+RAMPS num selected bitstrings: 114
+  SubspaceHamiltonian construction took: 7.8546 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.146339 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=114
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.8409 seconds
+  Electronic Energy: [-150.77301619]
+  Total Energy: -25.658170148094015
+  num carryover full strs: 96
+>>BATCH 4
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0745 seconds
+  Subspace construction took: 300.641246 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.7618 seconds
+RAMPS num selected bitstrings: 114
+  SubspaceHamiltonian construction took: 7.6106 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.941450 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=114
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.8438 seconds
+  Electronic Energy: [-150.77301619]
+  Total Energy: -25.658170148094015
+  num carryover full strs: 96
+>>BATCH 5
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0704 seconds
+  Subspace construction took: 258.909885 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.2114 seconds
+RAMPS num selected bitstrings: 114
+  SubspaceHamiltonian construction took: 7.4492 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.701841 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=114
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.8921 seconds
+  Electronic Energy: [-150.77301619]
+  Total Energy: -25.658170148094015
+  num carryover full strs: 96
+>>BATCH 6
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0680 seconds
+  Subspace construction took: 302.927826 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.6138 seconds
+RAMPS num selected bitstrings: 114
+  SubspaceHamiltonian construction took: 7.7001 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.018060 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=114
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.8392 seconds
+  Electronic Energy: [-150.77301619]
+  Total Energy: -25.658170148094015
+  num carryover full strs: 96
+>>BATCH 7
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0721 seconds
+  Subspace construction took: 259.855109 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.2471 seconds
+RAMPS num selected bitstrings: 125
+  SubspaceHamiltonian construction took: 7.1550 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.526015 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=125
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.0087 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628400573
+  num carryover full strs: 99
+>>BATCH 8
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0731 seconds
+  Subspace construction took: 309.312563 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.7714 seconds
+RAMPS num selected bitstrings: 125
+  SubspaceHamiltonian construction took: 7.1253 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.492321 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=125
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.1044 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628400573
+  num carryover full strs: 99
+>>BATCH 9
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0724 seconds
+  Subspace construction took: 261.504432 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.3432 seconds
+RAMPS num selected bitstrings: 127
+  SubspaceHamiltonian construction took: 7.4640 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.855299 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=127
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.0253 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628408787
+  num carryover full strs: 99
+>>BATCH 10
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0818 seconds
+  Subspace construction took: 308.351255 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 4.3908 seconds
+RAMPS num selected bitstrings: 127
+  SubspaceHamiltonian construction took: 7.4844 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.801490 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=127
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.0365 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628408787
+  num carryover full strs: 99
+>>BATCH 11
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0694 seconds
+  Subspace construction took: 258.855720 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.9078 seconds
+RAMPS num selected bitstrings: 125
+  SubspaceHamiltonian construction took: 7.2940 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.615152 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=125
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.0978 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628400573
+  num carryover full strs: 99
+>>BATCH 12
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0829 seconds
+  Subspace construction took: 305.707700 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.2815 seconds
+RAMPS num selected bitstrings: 125
+  SubspaceHamiltonian construction took: 7.5832 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.914871 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=125
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.1654 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628400573
+  num carryover full strs: 99
+>>BATCH 13
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0745 seconds
+  Subspace construction took: 254.780051 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.5869 seconds
+RAMPS num selected bitstrings: 125
+  SubspaceHamiltonian construction took: 6.8895 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.182905 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=125
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.0150 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628400573
+  num carryover full strs: 99
+>>BATCH 14
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0698 seconds
+  Subspace construction took: 311.270587 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.6142 seconds
+RAMPS num selected bitstrings: 125
+  SubspaceHamiltonian construction took: 7.3506 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.754800 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=125
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.0452 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628400573
+  num carryover full strs: 99
+>>BATCH 15
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0751 seconds
+  Subspace construction took: 256.751852 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.0753 seconds
+RAMPS num selected bitstrings: 125
+  SubspaceHamiltonian construction took: 7.2749 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.532247 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=125
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.9165 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628400573
+  num carryover full strs: 99
+>>BATCH 16
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0687 seconds
+  Subspace construction took: 310.593414 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.8391 seconds
+RAMPS num selected bitstrings: 125
+  SubspaceHamiltonian construction took: 7.3479 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.588030 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=125
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.9686 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628400573
+  num carryover full strs: 99
+>>BATCH 17
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0696 seconds
+  Subspace construction took: 258.326746 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.8170 seconds
+RAMPS num selected bitstrings: 125
+  SubspaceHamiltonian construction took: 7.2742 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.613792 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=125
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.2619 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628400573
+  num carryover full strs: 99
+>>BATCH 18
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0705 seconds
+  Subspace construction took: 316.891352 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.2550 seconds
+RAMPS num selected bitstrings: 125
+  SubspaceHamiltonian construction took: 7.3008 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.588728 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=125
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 3.9686 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628400573
+  num carryover full strs: 99
+>>BATCH 19
+  num total half strs:  111646
+  num selected half strs:  20000
+  Half strs construction took: 0.0719 seconds
+  Subspace construction took: 259.897996 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.7722 seconds
+RAMPS num selected bitstrings: 125
+  SubspaceHamiltonian construction took: 65.1477 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 66.558211 seconds
+  Initial guess vector v0 construction took: 0.0013 seconds
+n=125
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.0638 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628400573
+  num carryover full strs: 99
+  Best of 20 batches this iteration: -25.658174628408787
+Iter 8 took: 6289.1701 seconds
+
+ITERATION 9
+>>BATCH 0
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0643 seconds
+  Subspace construction took: 303.266572 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.5621 seconds
+RAMPS num selected bitstrings: 125
+  SubspaceHamiltonian construction took: 7.2344 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.564609 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=125
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.0447 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628400573
+  num carryover full strs: 99
+>>BATCH 1
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0789 seconds
+  Subspace construction took: 305.878418 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 4.7586 seconds
+RAMPS num selected bitstrings: 125
+  SubspaceHamiltonian construction took: 7.7449 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.249193 seconds
+  Initial guess vector v0 construction took: 0.0012 seconds
+n=125
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.1134 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628400573
+  num carryover full strs: 99
+>>BATCH 2
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0779 seconds
+  Subspace construction took: 317.079020 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.7987 seconds
+RAMPS num selected bitstrings: 125
+  SubspaceHamiltonian construction took: 7.6758 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.039556 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=125
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.0594 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628400573
+  num carryover full strs: 99
+>>BATCH 3
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0869 seconds
+  Subspace construction took: 259.019344 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.8718 seconds
+RAMPS num selected bitstrings: 125
+  SubspaceHamiltonian construction took: 7.5031 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.824821 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=125
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.0158 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628400573
+  num carryover full strs: 99
+>>BATCH 4
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0732 seconds
+  Subspace construction took: 314.959340 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.8056 seconds
+RAMPS num selected bitstrings: 125
+  SubspaceHamiltonian construction took: 7.4166 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.777564 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=125
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.1367 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628400573
+  num carryover full strs: 99
+>>BATCH 5
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0871 seconds
+  Subspace construction took: 281.788002 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.0720 seconds
+RAMPS num selected bitstrings: 125
+  SubspaceHamiltonian construction took: 7.1487 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.507897 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=125
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.0231 seconds
+  Electronic Energy: [-150.77302067]
+  Total Energy: -25.658174628400573
+  num carryover full strs: 99
+>>BATCH 6
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0759 seconds
+  Subspace construction took: 316.417835 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.1918 seconds
+RAMPS num selected bitstrings: 127
+  SubspaceHamiltonian construction took: 7.9792 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.321855 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=127
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.1999 seconds
+  Electronic Energy: [-150.77302253]
+  Total Energy: -25.65817649285144
+  num carryover full strs: 101
+>>BATCH 7
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0804 seconds
+  Subspace construction took: 288.420985 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.8889 seconds
+RAMPS num selected bitstrings: 127
+  SubspaceHamiltonian construction took: 7.3762 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.702382 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=127
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.0600 seconds
+  Electronic Energy: [-150.77302253]
+  Total Energy: -25.65817649285144
+  num carryover full strs: 101
+>>BATCH 8
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0846 seconds
+  Subspace construction took: 299.515837 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.9511 seconds
+RAMPS num selected bitstrings: 127
+  SubspaceHamiltonian construction took: 7.4129 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.697913 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=127
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.0340 seconds
+  Electronic Energy: [-150.77302253]
+  Total Energy: -25.65817649285144
+  num carryover full strs: 101
+>>BATCH 9
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0746 seconds
+  Subspace construction took: 253.897222 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.6400 seconds
+RAMPS num selected bitstrings: 127
+  SubspaceHamiltonian construction took: 7.3371 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.791502 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=127
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.0827 seconds
+  Electronic Energy: [-150.77302253]
+  Total Energy: -25.65817649285144
+  num carryover full strs: 101
+>>BATCH 10
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0790 seconds
+  Subspace construction took: 315.126502 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.6444 seconds
+RAMPS num selected bitstrings: 127
+  SubspaceHamiltonian construction took: 7.6180 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.031566 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=127
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.2391 seconds
+  Electronic Energy: [-150.77302253]
+  Total Energy: -25.65817649285144
+  num carryover full strs: 101
+>>BATCH 11
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0767 seconds
+  Subspace construction took: 254.107886 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.7024 seconds
+RAMPS num selected bitstrings: 127
+  SubspaceHamiltonian construction took: 7.3256 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.713681 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=127
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.1702 seconds
+  Electronic Energy: [-150.77302253]
+  Total Energy: -25.65817649285144
+  num carryover full strs: 101
+>>BATCH 12
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0812 seconds
+  Subspace construction took: 299.910453 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.7122 seconds
+RAMPS num selected bitstrings: 130
+  SubspaceHamiltonian construction took: 7.4710 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.910040 seconds
+  Initial guess vector v0 construction took: 0.0012 seconds
+n=130
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.7308 seconds
+  Electronic Energy: [-150.77302256]
+  Total Energy: -25.658176521248592
+  num carryover full strs: 101
+>>BATCH 13
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.1034 seconds
+  Subspace construction took: 246.910101 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.6408 seconds
+RAMPS num selected bitstrings: 127
+  SubspaceHamiltonian construction took: 7.2037 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.575637 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=127
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.0537 seconds
+  Electronic Energy: [-150.77302253]
+  Total Energy: -25.65817649285144
+  num carryover full strs: 101
+>>BATCH 14
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0833 seconds
+  Subspace construction took: 310.430948 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.2904 seconds
+RAMPS num selected bitstrings: 127
+  SubspaceHamiltonian construction took: 7.8728 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.302093 seconds
+  Initial guess vector v0 construction took: 0.0010 seconds
+n=127
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.0886 seconds
+  Electronic Energy: [-150.77302253]
+  Total Energy: -25.65817649285144
+  num carryover full strs: 101
+>>BATCH 15
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0822 seconds
+  Subspace construction took: 247.069014 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.4935 seconds
+RAMPS num selected bitstrings: 127
+  SubspaceHamiltonian construction took: 7.0541 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 8.419637 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=127
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.0545 seconds
+  Electronic Energy: [-150.77302253]
+  Total Energy: -25.65817649285144
+  num carryover full strs: 101
+>>BATCH 16
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0827 seconds
+  Subspace construction took: 309.563559 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.3247 seconds
+RAMPS num selected bitstrings: 127
+  SubspaceHamiltonian construction took: 68.7695 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 70.188440 seconds
+  Initial guess vector v0 construction took: 0.0014 seconds
+n=127
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.2152 seconds
+  Electronic Energy: [-150.77302253]
+  Total Energy: -25.65817649285144
+  num carryover full strs: 101
+>>BATCH 17
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0870 seconds
+  Subspace construction took: 254.239924 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 2.9727 seconds
+RAMPS num selected bitstrings: 130
+  SubspaceHamiltonian construction took: 8.2746 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 9.678890 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=130
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.2510 seconds
+  Electronic Energy: [-150.77302256]
+  Total Energy: -25.658176521248592
+  num carryover full strs: 101
+>>BATCH 18
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0771 seconds
+  Subspace construction took: 323.633272 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 4.1102 seconds
+RAMPS num selected bitstrings: 127
+  SubspaceHamiltonian construction took: 8.7899 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 10.123984 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=127
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.1446 seconds
+  Electronic Energy: [-150.77302253]
+  Total Energy: -25.65817649285144
+  num carryover full strs: 101
+>>BATCH 19
+  num total half strs:  111648
+  num selected half strs:  20000
+  Half strs construction took: 0.0762 seconds
+  Subspace construction took: 283.051547 seconds
+  Subspace dimension: 20000 x 20000 = 400_000_000
+RAMPS starting bitset: Bitset('0000000000000000000000000111111111111111111111111100000000000000000000000001111111111111111111111111')
+target energy: -150.77220380120696
+RAMPS num recursion = 3
+RAMPS trimming with tol=1e-14
+RAMPS took: 3.5510 seconds
+RAMPS num selected bitstrings: 127
+  SubspaceHamiltonian construction took: 8.7950 seconds
+  Num groups [old]: 1176727
+  Operator projection took: 10.206139 seconds
+  Initial guess vector v0 construction took: 0.0011 seconds
+n=127
+Residual norm: 1e-05
+  Starting eigensolving ...
+  PRIMME method: PRIMME_LOBPCG_OrthoBasis
+  Eigensolving took: 4.7784 seconds
+  Electronic Energy: [-150.77302253]
+  Total Energy: -25.65817649285144
+  num carryover full strs: 101
+  Best of 20 batches this iteration: -25.658176521248592
+Iter 9 took: 6338.7174 seconds
+
+Final energy (last iteration): -25.658176521248592
+Min energy (best of all 10 iterations): -25.658176521248592
+Mean energy across iterations: -25.65776890950147 +/- 0.0003250926831151215
+Largest subspace dimension explored: 400000000
+{'name': 'H50', 'basis': 'cc-pVTZ', 'backend': 'ibm_pittsburgh', 'method': 'dLUCJ', 'layers': 1, 'n_shots': 80000, 'samples_per_batch': 20000, 'max_iterations': 10, 'num_batches': 20, 'final_energy': np.float64(-25.658176521248592), 'min_energy': np.float64(-25.658176521248592), 'mean_energy': -25.65776890950147, 'std_energy': 0.0003250926831151215, 'final_subspace_dimension': 400000000, 'min_subspace_dimension': 400000000, 'max_subspace_dimension': 400000000, 'old_energy_file': 'H50/cc-pVTZ/L1/80000_H50_cc-pVTZ_L1_real_ibm_pittsburgh_dLUCJ_energy_20000spb_10maxiter_20batches.txt', 'old_final_energy': -25.65819553}
+File run complete.

@@ -19,7 +19,7 @@ import uoft_style as U
 BASE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(BASE)
 U.apply()
-CHAINS = ['H2', 'H10', 'H14', 'H16', 'H18', 'H26', 'H34', 'H42', 'H50']
+CHAINS = ['H2', 'H10', 'H18', 'H26', 'H34', 'H42', 'H50']
 NORB = {c: int(c[1:]) for c in CHAINS}
 ACENES = {'undecacene': 46, 'dodecacene': 50, 'icosacene': 82, 'henicosacene': 86}
 BASES = ['STO-3G', 'cc-pVDZ', 'cc-pVTZ']
@@ -76,15 +76,14 @@ def fig2():
 def fig3():
     ch = pd.read_csv('manuscript_data/chains.csv')
     best = ch.loc[ch.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
-    series = [('LUCJ', 10_000, U.C_LUCJ_LOW, 's', 'LUCJ, 10$^4$ shots'), ('LUCJ', 80_000, U.C_LUCJ, 'o', 'LUCJ, 8×10$^4$ shots'),
-              ('dLUCJ', 80_000, U.C_DLUCJ, 'D', 'dLUCJ, 8×10$^4$ shots')]
+    series = [('LUCJ', 80_000, U.C_LUCJ, 'o', 'LUCJ, 8×10$^4$ shots'), ('dLUCJ', 80_000, U.C_DLUCJ, 'D', 'dLUCJ, 8×10$^4$ shots')]
     fig, ax = plt.subplots(1, 4, figsize=(U.W2, 58 * U.MM), gridspec_kw={'width_ratios': [1, 1, 1, 0.95], 'wspace': 0.3})
     x = np.array([NORB[c] for c in CHAINS])
     for i, basis in enumerate(BASES):
         a = ax[i]
         for meth, shots, col, mk, lab in series:
             s_ = best[(best.method == meth) & (best.shots == shots) & (best.basis == basis)].set_index('name').reindex(CHAINS)
-            a.plot(x, s_.frac_corr_pct.clip(lower=0), color=col, marker=mk, ms=3.2, lw=0.9, mfc=col if shots == 80_000 else 'white', mew=0.8)
+            a.plot(x, s_.frac_corr_pct.clip(lower=0), color=col, marker=mk, ms=3.2, lw=0.9, mew=0.8)
         a.axhline(100, color=U.GREY, lw=0.5, ls=':')
         a.set_xticks([2, 10, 18, 26, 34, 42, 50]); a.set_xlim(0, 53)
         a.set_ylim(-3, 108); a.set_xlabel('Orbitals (H chain)')
@@ -98,15 +97,14 @@ def fig3():
     names = list(ACENES)
     for j_, (meth, shots, col, mk, lab) in enumerate(series):
         s_ = best[(best.method == meth) & (best.shots == shots) & (best.basis == 'STO-3G') & best.name.isin(names)].set_index('name').reindex(names)
-        a.plot(np.arange(4) + (j_ - 1) * 0.16, s_.frac_corr_pct.clip(lower=0), ls='none', marker=mk, ms=3.6,
-               mfc=col if shots == 80_000 else 'white', mec=col, mew=0.9)
+        a.plot(np.arange(4) + (j_ - 0.5) * 0.16, s_.frac_corr_pct.clip(lower=0), ls='none', marker=mk, ms=3.6, mfc=col, mec=col, mew=0.9)
     a.set_xticks(range(4)); a.set_xticklabels([str(ACENES[n]) for n in names]); a.set_xlabel('Orbitals (polyacene)')
     a.set_xlim(-0.5, 3.5); a.set_ylim(-3, 108); a.set_yticklabels([]); a.axhline(100, color=U.GREY, lw=0.5, ls=':')
     a.text(0.5, 0.18, 'no correlation\nenergy recovered', transform=a.transAxes, ha='center', fontsize=5.5, color=U.GREY)
     a.set_title('STO-3G', fontsize=6.5, pad=2)
     U.panel(a, 'd', dx=-0.08)
-    h = [plt.Line2D([0], [0], color=c, marker=m, mfc=c if sh == 80_000 else 'white', mec=c, mew=0.8, ms=3.5, lw=0.9) for _, sh, c, m, _ in series]
-    fig.legend(h, [s_[4] for s_ in series], loc='upper center', ncol=3, bbox_to_anchor=(0.5, 1.1), fontsize=6)
+    h = [plt.Line2D([0], [0], color=c, marker=m, mec=c, mew=0.8, ms=3.5, lw=0.9) for _, sh, c, m, _ in series]
+    fig.legend(h, [s_[4] for s_ in series], loc='upper center', ncol=2, bbox_to_anchor=(0.5, 1.1), fontsize=6)
     U.save(fig, 'fig3_chains')
     print('fig3 done')
 
@@ -135,32 +133,22 @@ def fig4():
         dg['shots'] = 80000
     dg = dg[(dg.basis == 'STO-3G')]
     dg = dg[dg.backend == dg.method.map(cd.BACKEND)]
-    rows = []
-    for name in ['H26', 'H34', 'H42', 'H50']:                             # earlier (10^4-shot) LUCJ runs
-        f = f'{name}/STO-3G/L1/{name}_STO-3G_L1_real_ibm_quebec_LUCJ_counts.npz'
-        if os.path.exists(f):
-            o = cd.analyze(f)
-            rows.append(dict(name=name, method='LUCJ', shots=10_000, singles_found=o['singles_found'], n_singles=o['n_singles'],
-                             mean_excitation=o['mean_excitation'], mean_excitation_random=o['mean_excitation_random']))
-    old = pd.DataFrame(rows)
     fig, ax = plt.subplots(1, 3, figsize=(U.W2, 58 * U.MM), gridspec_kw={'width_ratios': [1, 1, 1.1], 'wspace': 0.4})
     names = ['H26', 'H34', 'H42', 'H50']
     x = np.arange(len(names))
     a = ax[0]
-    for meth, shots, col, mk, lab, src in (('LUCJ', 10_000, U.C_LUCJ_LOW, 's', 'LUCJ, 10$^4$', old), ('LUCJ', 80_000, U.C_LUCJ, 'o', 'LUCJ, 8×10$^4$', dg),
-                                           ('dLUCJ', 80_000, U.C_DLUCJ, 'D', 'dLUCJ, 8×10$^4$', dg)):
-        s = src[(src.method == meth) & (src.shots == shots)].set_index('name').reindex(names)
-        a.plot(x, 100 * s.singles_found / s.n_singles, color=col, marker=mk, mfc=col if shots == 80_000 else 'white', mew=0.8, ms=3.3, label=lab)
+    for meth, col, mk, lab in (('LUCJ', U.C_LUCJ, 'o', 'LUCJ, 8×10$^4$'), ('dLUCJ', U.C_DLUCJ, 'D', 'dLUCJ, 8×10$^4$')):
+        s = dg[(dg.method == meth) & (dg.shots == 80_000)].set_index('name').reindex(names)
+        a.plot(x, 100 * s.singles_found / s.n_singles, color=col, marker=mk, mew=0.8, ms=3.3, label=lab)
     a.set_xticks(x); a.set_xticklabels([str(NORB[n]) for n in names]); a.set_xlabel('Orbitals (H chain, STO-3G)')
-    a.set_ylabel('HF single excitations found (%)'); a.set_ylim(-2, 60)
+    a.set_ylabel('Single excitations sampled (%)'); a.set_ylim(-2, 60)
     a.legend(loc='upper right', fontsize=5.5)
     U.panel(a, 'a', dx=-0.22)
 
     b = ax[1]
-    for meth, shots, col, mk, lab, src in (('LUCJ', 10_000, U.C_LUCJ_LOW, 's', None, old), ('LUCJ', 80_000, U.C_LUCJ, 'o', None, dg), ('dLUCJ', 80_000, U.C_DLUCJ, 'D', None, dg)):
-        s = src[(src.method == meth) & (src.shots == shots)].set_index('name').reindex(names)
-        b.plot(x, 100 * (s.mean_excitation_random - s.mean_excitation) / s.mean_excitation_random, color=col, marker=mk,
-               mfc=col if shots == 80_000 else 'white', mew=0.8, ms=3.3)
+    for meth, col, mk in (('LUCJ', U.C_LUCJ, 'o'), ('dLUCJ', U.C_DLUCJ, 'D')):
+        s = dg[(dg.method == meth) & (dg.shots == 80_000)].set_index('name').reindex(names)
+        b.plot(x, 100 * (s.mean_excitation_random - s.mean_excitation) / s.mean_excitation_random, color=col, marker=mk, mew=0.8, ms=3.3)
     b.axhline(0, color=U.GREY, lw=0.5, ls=':')
     b.set_xticks(x); b.set_xticklabels([str(NORB[n]) for n in names]); b.set_xlabel('Orbitals (H chain, STO-3G)')
     b.set_ylabel('Excitation level below random (%)')
@@ -186,71 +174,6 @@ def fig4():
 
 
 # ------------------------------------------------------------------------------------------------ Figure 5: the noise wall
-def fig5():
-    import contextlib, io
-    with contextlib.redirect_stdout(io.StringIO()):
-        import resource_scaling_tables as R
-    circ, ans, lo, hi = R.circ, R.ans, R.eps_lo, R.eps_hi
-    S = float(circ.loc['H34', 'hw_half_80k'])
-    fig, ax = plt.subplots(1, 3, figsize=(U.W2, 60 * U.MM), gridspec_kw={'wspace': 0.42})
-
-    a = ax[0]
-    Ns = sorted(ans)
-    for name, col, mk in (('qUCCSD', U.MAGENTA, 'v'), ('UpCCGSD', U.TEAL, '^'), ('UpCCD', U.GREEN, 's')):
-        a.plot(Ns, [ans[N][name]['cx'] for N in Ns], color=col, marker=mk, ms=3, lw=0.9, label=name)
-    a.plot(circ.N, circ.g_half, color=U.C_DLUCJ, marker='D', ms=3, lw=0, label='dLUCJ (per QPU)')
-    m = circ.g_lucj.notna()
-    a.plot(circ.N[m], circ.g_lucj[m], color=U.C_LUCJ, marker='o', ms=3, lw=0, label='LUCJ (monolithic)')
-    a.axhspan(math.log(S) / hi, math.log(S) / lo, color=U.YELLOW, alpha=0.35, lw=0)
-    a.text(105, math.log(S) / hi * 0.8, 'signal limit\nat 8×10$^4$ shots', fontsize=5.3, color=U.INK, va='top', ha='right')
-    a.set_xscale('log'); a.set_yscale('log'); a.set_xlim(8, 110); a.set_ylim(5e2, 1e9)
-    a.set_xlabel('Spatial orbitals N'); a.set_ylabel('Two-qubit gates')
-    a.set_xticks([10, 26, 50, 86]); a.set_xticklabels(['10', '26', '50', '86'])
-    a.legend(loc='upper left', fontsize=5.3, ncol=1, handletextpad=0.4, labelspacing=0.25)
-    U.panel(a, 'a', dx=-0.24)
-
-    b = ax[1]
-    N = np.linspace(20, 90, 200)
-    coef = R.a_fit
-    for eps, ls in ((lo, '-'), (hi, '-')):
-        pass
-    b.fill_between(N, np.exp(-hi * coef * N ** 2), np.exp(-lo * coef * N ** 2), color=U.C_DLUCJ, alpha=0.22, lw=0)
-    b.plot(N, np.exp(-math.sqrt(lo * hi) * coef * N ** 2), color=U.C_DLUCJ, lw=1.0, label='dLUCJ, $g_\\alpha$ = %.2f N$^2$' % coef)
-    b.axhline(1 / S, color=U.GREY, lw=0.6, ls='--')
-    b.text(22, 1.3 / S, 'one clean shot in 8×10$^4$', fontsize=5.3, color=U.GREY, va='bottom')
-    sig = {26: True, 34: True, 42: False, 50: False}
-    for n_, yes in sig.items():
-        g = circ.loc[f'H{n_}', 'g_half']
-        b.plot(n_, math.exp(-math.sqrt(lo * hi) * g), marker='o' if yes else 'x', ms=3.6, color=U.C_DLUCJ, mfc=U.C_DLUCJ if yes else 'none', ls='none')
-    b.plot([], [], 'o', color=U.C_DLUCJ, ms=3.2, label='HF singles found'); b.plot([], [], 'x', color=U.C_DLUCJ, ms=3.6, label='none found')
-    b.set_yscale('log'); b.set_ylim(1e-30, 1.5); b.set_xlim(20, 90)
-    b.set_xlabel('Spatial orbitals N'); b.set_ylabel('Error-free probability of a half circuit')
-    b.legend(loc='lower left', fontsize=5.3, handletextpad=0.4, labelspacing=0.25)
-    U.panel(b, 'b', dx=-0.26)
-
-    c = ax[2]
-    rate = 3121.0
-    for eps, ls in ((lo, '-'), (hi, '-')):
-        pass
-    t_lo = 2 * 100 * np.exp(lo * coef * N ** 2) / rate
-    t_hi = 2 * 100 * np.exp(hi * coef * N ** 2) / rate
-    c.fill_between(N, t_lo, t_hi, color=U.C_DLUCJ, alpha=0.22, lw=0)
-    c.plot(N, np.sqrt(t_lo * t_hi), color=U.C_DLUCJ, lw=1.0)
-    for sec, lab in ((3600, '1 h'), (86400, '1 d'), (3.15e7, '1 yr'), (3.15e9, '100 yr')):
-        c.axhline(sec, color=U.LIGHTGREY, lw=0.5)
-        c.text(90.5, sec, lab, fontsize=5.3, color=U.GREY, va='center', ha='left')
-    c.plot([34], [74], marker='*', ms=6, color=U.BLUE, ls='none', label='measured QPU time of the\n80k-shot H$_{34}$ run (74 s)')
-    c.axvspan(78, 90, color=U.LIGHTGREY, alpha=0.35, lw=0)
-    c.text(84, 2.5, 'monolithic:\n>156 qubits', fontsize=5.3, ha='center', color=U.GREY)
-    c.set_yscale('log'); c.set_xlim(20, 90); c.set_ylim(1, 1e14)
-    c.set_xlabel('Spatial orbitals N'); c.set_ylabel('QPU time for 100 clean samples per half (s)')
-    c.legend(loc='upper left', fontsize=5.3, handletextpad=0.3, bbox_to_anchor=(0.0, 1.0))
-    U.panel(c, 'c', dx=-0.26)
-    U.save(fig, 'fig5_noise_wall')
-    print('fig5 done: eps bracket %.3f-%.3f %%, g_alpha = %.3f N^2' % (100 * lo, 100 * hi, coef))
-
-
-# ------------------------------------------------------------------------------------------------ Figure 1: schematic
 def _box(ax, x, y, w, h, text, fc, ec=None, tc='white', fs=5.6, lw=0.6, style='round,pad=0.008,rounding_size=0.02'):
     from matplotlib.patches import FancyBboxPatch
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle=style, fc=fc, ec=ec or fc, lw=lw, transform=ax.transAxes, clip_on=False))
@@ -339,26 +262,6 @@ def fig1():
 
 
 # ------------------------------------------------------------------------------------------------ Extended Data
-def ed1():
-    t = pd.read_csv('manuscript_data/shot_scaling_matched.csv')
-    fig, ax = plt.subplots(1, 2, figsize=(U.W2, 55 * U.MM), gridspec_kw={'wspace': 0.25})
-    for a, name, letter in zip(ax, ['H26', 'H34'], 'ab'):
-        s_ = t[t.name == name].copy()
-        s_['key'] = s_.basis + '\n' + s_.spb.astype(str)
-        s_ = s_.sort_values(['basis', 'spb'], key=lambda c: c.map({'STO-3G': 0, 'cc-pVDZ': 1, 'cc-pVTZ': 2}) if c.name == 'basis' else c)
-        x = np.arange(len(s_))
-        a.bar(x - 0.2, s_.pct_1e4.clip(lower=0), 0.38, color=U.C_LUCJ_LOW, lw=0, label='10$^4$ shots')
-        a.bar(x + 0.2, s_.pct_8e4.clip(lower=0), 0.38, color=U.C_LUCJ, lw=0, label='8×10$^4$ shots')
-        a.set_xticks(x); a.set_xticklabels([f"{b.replace('cc-pV', '').replace('STO-3G', 'STO')}\n{int(c)}" for b, c in zip(s_.basis, s_.spb)], fontsize=5.3)
-        a.set_ylim(0, 100 if name == 'H26' else 10); a.set_title(name.replace('H', 'H$_{') + '}$', fontsize=6.5, pad=2)
-        a.set_xlabel('Basis set, samples per batch')
-        if letter == 'a':
-            a.set_ylabel('Correlation energy recovered (%)'); a.legend(loc='upper left', fontsize=5.5)
-        U.panel(a, letter, dx=-0.13)
-    U.save(fig, 'ed1_matched_shots')
-    print('ed1 done')
-
-
 def ed2():
     d = pd.read_csv('manuscript_data/diatomics.csv')
     d = d[d.E_random.notna()].copy()
@@ -383,7 +286,37 @@ def ed2():
     print('ed2 done: open-shell cases where the solver misses the exact target-spin state:', int((d[d.ms2 > 0].gap > 1e-3).sum()), 'of', int((d.ms2 > 0).sum()))
 
 
+def si_solvers():
+    """Diatomic SQD energies from the PySCF, Dice and Fulqrum solvers against exact target-spin FCI (diatomic_solvers.py)."""
+    d = pd.read_csv('manuscript_data/diatomic_solvers.csv')
+    d = d[d.settings == '10000spb_10maxiter_15batches']     # the three solvers on identical counts and settings
+    solvers = [('pyscf', 'PySCF'), ('dice', 'Dice'), ('fulqrum', 'Fulqrum')]
+    methods = [('LUCJ', U.C_LUCJ, -0.17), ('dLUCJ', U.C_DLUCJ, 0.17)]
+    fig, ax = plt.subplots(1, 3, figsize=(U.W2, 58 * U.MM), sharey=True, gridspec_kw={'wspace': 0.08})
+    rng = np.random.default_rng(3)
+    for k, (ms2, mult) in enumerate(((0, 'Singlet'), (1, 'Doublet'), (2, 'Triplet'))):
+        a = ax[k]
+        a.axhspan(-1.6, 1.6, color=U.LIGHTGREY, alpha=0.6, lw=0, zorder=0)
+        a.axhline(0, color=U.GREY, lw=0.5, zorder=1)
+        for i, (s, _) in enumerate(solvers):
+            g = d[(d.ms2 == ms2) & (d.solver == s)]
+            for m, col, off in methods:
+                y = g[g.method == m].dev_mEh
+                a.plot(i + off + rng.uniform(-0.1, 0.1, len(y)), y, 'o', ms=2.2, color=col, mew=0, alpha=0.75, zorder=2,
+                       label=m if (k == 0 and i == 0) else None)
+            a.text(i, 3e3, f'{100 * np.mean(np.abs(g.dev_mEh) < 1.6):.0f}%', ha='center', fontsize=5.5, color=U.GREY)
+        a.set_yscale('symlog', linthresh=1e-2, linscale=0.6)
+        a.set_ylim(-3e2, 1e4)
+        a.set_xlim(-0.6, 2.6); a.set_xticks(range(3)); a.set_xticklabels([n for _, n in solvers])
+        a.set_title(f'{mult} ({(d.ms2 == ms2).sum() // 3} runs)', fontsize=6.5)
+        U.panel(a, 'abc'[k], dx=-0.2 if k == 0 else -0.06)
+    ax[0].set_ylabel('E$_{SQD}$ − E$_{FCI}$ (mE$_h$)')
+    ax[0].legend(loc='lower left', fontsize=5.5, handletextpad=0.2)
+    U.save(fig, 'si_diatomic_solvers')
+    print('si_solvers done')
+
+
 if __name__ == '__main__':
-    todo = sys.argv[1:] or ['fig1', 'fig2', 'fig3', 'fig4', 'fig5', 'ed1', 'ed2']
+    todo = sys.argv[1:] or ['fig1', 'fig2', 'fig3', 'fig4', 'ed2', 'si_solvers']
     for t in todo:
         globals()[t]()

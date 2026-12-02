@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 from collections import OrderedDict
+from dataclasses import dataclass
 from fulqrum.convert.integrals import integrals_to_fq_fermionic_op
 from fulqrum.core.sqd import ( postselect_by_hamming_right_and_left, subsample, recover_configurations, get_carryover_full_strs)
 from fulqrum.core import Subspace
@@ -15,6 +16,57 @@ from scipy.sparse.linalg import LinearOperator
 import time
 import warnings
 warnings.filterwarnings("ignore")
+
+@dataclass
+class SQDEnergyResult:
+    """Cross-iteration summary of the SQD batch loop's per-iteration best-of-K results.
+
+    final/min/mean/std are over the num_batches-best energy of each of the max_iterations outer
+    iterations (i.e. each entry already had the within-iteration best-of-K selection applied).
+    final_subspace_dimension and min_subspace_dimension are the dimension belonging to that same
+    final/min-energy iteration (what CI space size produced that reported energy); max_subspace_dimension
+    is the true largest subspace dimension explored anywhere in the run, independent of energy --
+    useful for reporting the actual compute/memory ceiling of the run, since subspace dimension
+    generally grows as carryover accumulates across iterations and isn't necessarily largest at
+    the min- or final-energy iteration.
+    """
+    final_energy: float
+    min_energy: float
+    mean_energy: float
+    std_energy: float
+    final_subspace_dimension: int
+    min_subspace_dimension: int
+    max_subspace_dimension: int
+    final_ci_state: "FulqrumCIState | None" = None
+
+
+@dataclass
+class FulqrumCIState:
+    """Sparse CI expansion of the final iteration's winning batch (for reproducibility).
+
+    Unlike qiskit's SCIState, this is NOT a dense alpha x beta grid: RAMPS trims the subspace down
+    to a general subset of (alpha, beta) pairs, not every combination of the kept alpha/beta
+    half-strings, so amplitudes[k] is the amplitude of the pair (alpha_strs[k], beta_strs[k]) --
+    one entry per kept determinant pair, never an M x N product. Building a dense SCIState here
+    would wrongly imply zero amplitude for pairs Fulqrum never evaluated.
+    """
+    alpha_strs: np.ndarray
+    beta_strs: np.ndarray
+    amplitudes: np.ndarray
+    norb: int
+    nelec: tuple
+
+    def save(self, filename):
+        """Save to an .npz file (same call signature as qiskit's SCIState.save, sparse layout)."""
+        np.savez(filename, alpha_strs=self.alpha_strs, beta_strs=self.beta_strs,
+                 amplitudes=self.amplitudes, norb=self.norb, nelec=self.nelec)
+
+    @classmethod
+    def load(cls, filename):
+        with np.load(filename) as data:
+            return cls(data["alpha_strs"], data["beta_strs"], data["amplitudes"],
+                        norb=int(data["norb"]), nelec=tuple(data["nelec"]))
+
 
 def unique_alpha_beta_combined(bitstrings):
     """A utility function for getting unique alpha and beta halves from full bitstrings.
@@ -81,6 +133,9 @@ def diagonalize_fermionic_hamiltonian(
     S = None  # Subspace
         # options
     rng = np.random.default_rng()
+    iteration_energies = []
+    iteration_subspace_dims = []
+    final_ci_state = None  # populated from the last iteration's winning batch only
     for ni in range(max_iterations):
         iter_start = time.perf_counter()
         print(f"ITERATION {ni}")
@@ -107,7 +162,13 @@ def diagonalize_fermionic_hamiltonian(
             subsample(bitstrings, probs, min(len(bitstrings), len(bitstrings)), rng.integers(0,np.iinfo(np.int32).max))
             for _ in range(num_batches)
         ]
-    
+
+        best_energy = None
+        best_occupancies = None
+        best_carryover = None
+        best_subspace_dimension = None
+        best_S_out = None
+        best_amplitudes = None
         for batch_idx, batch in enumerate(subsamples):
             print(">>BATCH", batch_idx)
 
@@ -247,7 +308,9 @@ def diagonalize_fermionic_hamiltonian(
             # ------------------------------------------
             # Residual Norm-based convergence condition
             # ------------------------------------------
-            residual_norm = 1e-3
+            # sqrt(tol) = 1e-5 by default, matching PySCF's Davidson (residual tolerance sqrt(conv_tol)
+            # with conv_tol 1e-10) and Dice (davidsonTol 1e-5); was a hard-coded 1e-3
+            residual_norm = np.sqrt(tol)
             print(f"Residual norm: {residual_norm}")
 
             # Convergence test for eigensolver
@@ -283,7 +346,8 @@ def diagonalize_fermionic_hamiltonian(
             #     v0=v0,
             # )
             end = time.perf_counter()
-            total_energy = eigvals + nuclear_repulsion_energy
+            # float, not the 1-element eigvals array: callers json.dump it and write it as text
+            total_energy = float(eigvals[0]) + nuclear_repulsion_energy
             print(f"  Eigensolving took: {end - start:.4f} seconds")
             print(f"  Electronic Energy: {eigvals}")
             print(f"  Total Energy: {total_energy}")
@@ -310,10 +374,64 @@ def diagonalize_fermionic_hamiltonian(
             )
     
             carryover_full_strs = [item[0] for item in carryover_full_strs_and_weights]
-    
+
             print(f"  num carryover full strs: {len(carryover_full_strs)}")
-    
+
+            if best_energy is None or total_energy < best_energy:
+                best_energy = total_energy
+                best_occupancies = current_occupancies
+                best_carryover = carryover_full_strs
+                best_subspace_dimension = subspace_dimension
+                best_S_out = S_out
+                best_amplitudes = eigvecs
+
+        total_energy = best_energy
+        current_occupancies = best_occupancies
+        carryover_full_strs = best_carryover
+        subspace_dimension = best_subspace_dimension
+        print(f"  Best of {num_batches} batches this iteration: {total_energy}")
+        iteration_energies.append(total_energy)
+        iteration_subspace_dims.append(subspace_dimension)
+
+        if ni == max_iterations - 1:
+            # Only the final iteration's winning batch is kept (matches final_energy/
+            # final_subspace_dimension below) -- avoids holding every iteration's subspace in memory.
+            n_kept = best_S_out.size()
+            alpha_strs = np.empty(n_kept, dtype=np.int64)
+            beta_strs = np.empty(n_kept, dtype=np.int64)
+            for kk in range(n_kept):
+                bs = best_S_out.get_n_th_bitstring(kk)
+                alpha_strs[kk] = int(bs[norb:], 2)
+                beta_strs[kk] = int(bs[:norb], 2)
+            final_ci_state = FulqrumCIState(
+                alpha_strs=alpha_strs, beta_strs=beta_strs,
+                amplitudes=np.asarray(best_amplitudes).reshape(-1),
+                norb=norb, nelec=(num_elec_a, num_elec_b),
+            )
+
         iter_end = time.perf_counter()
         print(f"Iter {ni} took: {iter_end - iter_start:.4f} seconds\n")
 
-    return total_energy, subspace_dimension
+    # final: last iteration's best-of-batches (unchanged behavior from before this history
+    # tracking was added). min: best seen across every iteration, matching the cross-iteration
+    # `best_result` tracking in qiskit_addon_sqd's own reference diagonalize_fermionic_hamiltonian
+    # -- our per-iteration best-of-batches selection alone (the e6d88a0d fix) only matches half of
+    # that reference behavior; this closes the other half.
+    final_energy = iteration_energies[-1]
+    final_subspace_dimension = iteration_subspace_dims[-1]
+    min_idx = int(np.argmin(iteration_energies))
+    min_energy = iteration_energies[min_idx]
+    min_subspace_dimension = iteration_subspace_dims[min_idx]
+    max_subspace_dimension = max(iteration_subspace_dims)
+    mean_energy = float(np.mean(iteration_energies))
+    std_energy = float(np.std(iteration_energies))
+    print(f"Final energy (last iteration): {final_energy}")
+    print(f"Min energy (best of all {max_iterations} iterations): {min_energy}")
+    print(f"Mean energy across iterations: {mean_energy} +/- {std_energy}")
+    print(f"Largest subspace dimension explored: {max_subspace_dimension}")
+
+    return SQDEnergyResult(
+        final_energy=final_energy, min_energy=min_energy, mean_energy=mean_energy, std_energy=std_energy,
+        final_subspace_dimension=final_subspace_dimension, min_subspace_dimension=min_subspace_dimension,
+        max_subspace_dimension=max_subspace_dimension, final_ci_state=final_ci_state,
+    )

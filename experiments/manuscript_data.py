@@ -1,15 +1,24 @@
 """Tidy result tables for the hydrogen chains and polyacenes, from valid runs only.
 
-    python manuscript_data.py        # writes manuscript_data/chains.csv and manuscript_data/shot_scaling_matched.csv
+    python manuscript_data.py        # writes manuscript_data/chains.csv and manuscript_data/chains_v2.csv
 
-Valid runs: LUCJ on ibm_quebec (no shot scaling) at 10^4 shots (files without a shot prefix; 10,000 unique bitstrings) and 8x10^4
-shots (prefix 80000_); dLUCJ on ibm_pittsburgh at 8x10^4 shots. The ibm_quebec dLUCJ runs (shot scaling applied incorrectly) are not used.
+Two shot-count campaigns, both valid, kept side by side (the 'shots' column distinguishes them):
+  8x10^4 shots (prefix 80000_): LUCJ on ibm_quebec (no shot scaling), dLUCJ on ibm_pittsburgh. The original baseline.
+  1x10^6 shots (prefix 1000000_): LUCJ on ibm_pittsburgh for every system, dLUCJ on ibm_pittsburgh or ibm_aachen depending
+  on which counts file exists. Added 2026-10 to push batch-count (K) and subspace-size (samples_per_batch) further toward
+  chemical accuracy than the 80k baseline could reach; motivation for the shot-count increase belongs in the manuscript text,
+  not here.
+The 10^4-shot runs (files without a shot prefix) and the 80k ibm_quebec dLUCJ runs (shot scaling applied incorrectly) are not used.
 
 Reference energy: the lowest of the classical energies available (DMRG, CASCI where it exists, HCI). All of them are variational
 upper bounds, so the lowest is the best reference; HCI is variational-only and not converged for these systems.
 Recovered fraction of correlation energy = (E_HF - E) / (E_HF - E_ref).
+
+chains_v2.csv: the same table from the batch-overwrite-fixed reprocessing (repostprocess_v2.py, *_v2_energy_*.json). Every
+pre-fix energy in chains.csv is affected by that bug; chains.csv stays the input of the figures until the v2 campaign is complete.
 """
 import glob
+import json
 import os
 import re
 
@@ -20,9 +29,11 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(BASE)
 OUT = 'manuscript_data'
 os.makedirs(OUT, exist_ok=True)
-CHAINS = ['H2', 'H10', 'H14', 'H16', 'H18', 'H26', 'H34', 'H42', 'H50']
+CHAINS = ['H2', 'H10', 'H18', 'H26', 'H34', 'H42', 'H50']
 ACENES = ['undecacene', 'dodecacene', 'icosacene', 'henicosacene']
 BASES = ['STO-3G', 'cc-pVDZ', 'cc-pVTZ']
+# No 8x10^4-shot ibm_quebec LUCJ counts exist for these, so their ibm_pittsburgh LUCJ runs are used instead
+LUCJ_PITTSBURGH = {'H2', 'H10', 'H18', 'undecacene'}
 
 ref = pd.concat([pd.read_excel('../classical_data/hchains/energies.xlsx'), pd.read_excel('../classical_data/nacenes/energies.xlsx')])
 REF = {}
@@ -41,12 +52,21 @@ def reference(name, basis):
     if 'HF' not in d or not cands:
         return None
     k = min(cands, key=cands.get)
-    return d['HF'], cands[k], k, d.get('SCI'), d.get('DMRG')
+    if 'CASCI' in cands and cands['CASCI'] - cands[k] < 1e-6:   # exact within the active space: label ties as CASCI
+        k = 'CASCI'
+    return d['HF'], cands[k], {'SCI': 'HCI'}.get(k, k), d.get('SCI'), d.get('DMRG')
 
 
-def collect():
+def read_energy_v2(f):
+    d = json.load(open(f))
+    return int(d['final_subspace_dimension']), float(d['final_energy'])
+
+
+def collect(v2=False):
     rows = []
-    specs = (('LUCJ', 'ibm_quebec', 10_000, ''), ('LUCJ', 'ibm_quebec', 80_000, '80000_'), ('dLUCJ', 'ibm_pittsburgh', 80_000, '80000_'))
+    tag, ext, reader = ('v2_energy', 'json', read_energy_v2) if v2 else ('energy', 'txt', read_energy)
+    specs = (('LUCJ', 'ibm_quebec', 80_000, '80000_'), ('dLUCJ', 'ibm_pittsburgh', 80_000, '80000_'), ('LUCJ', 'ibm_pittsburgh', 80_000, '80000_'),
+             ('LUCJ', 'ibm_pittsburgh', 1_000_000, '1000000_'), ('dLUCJ', 'ibm_pittsburgh', 1_000_000, '1000000_'), ('dLUCJ', 'ibm_aachen', 1_000_000, '1000000_'))
     for name in CHAINS + ACENES:
         for basis in BASES:
             rf = reference(name, basis)
@@ -54,16 +74,21 @@ def collect():
                 continue
             hf, eref, refname, hci, dmrg = rf
             for method, be, shots, prefix in specs:
-                pat = f'{name}/{basis}/L1/{prefix}{name}_{basis}_L1_real_{be}_{method}_energy_*spb_*maxiter_*batches.txt'
+                # The ibm_quebec/ibm_pittsburgh LUCJ split only applies to the 80k baseline; every
+                # 1M-shot LUCJ rerun is on ibm_pittsburgh regardless of system (see postprocess_fulqrum_cluster.py).
+                if method == 'LUCJ' and shots == 80_000 and (be == 'ibm_pittsburgh') != (name in LUCJ_PITTSBURGH):
+                    continue
+                if v2:
+                    pat = f'{name}/{basis}/L1/{prefix}{name}_{basis}_L1_real_{be}_{method}_v2_energy_*spb_*maxiter_*batches.json'
+                else:
+                    pat = f'{name}/{basis}/L1/{prefix}{name}_{basis}_L1_real_{be}_{method}_energy_*spb_*maxiter_*batches.txt'
                 for f in glob.glob(pat):
                     b = os.path.basename(f)
-                    if not prefix and re.match(r'\d+_', b):
-                        continue
-                    m = re.search(r'energy_(\d+)spb_(\d+)maxiter_(\d+)batches\.txt$', b)
+                    m = re.search(rf'{tag}_(\d+)spb_(\d+)maxiter_(\d+)batches\.{ext}$', b)
                     if not m:
                         continue
                     try:
-                        dim, e = read_energy(f)
+                        dim, e = reader(f)
                     except Exception:
                         continue
                     rows.append(dict(name=name, basis=basis, method=method, backend=be, shots=shots, spb=int(m.group(1)),
@@ -74,21 +99,12 @@ def collect():
 
 
 if __name__ == '__main__':
-    df = collect()
-    df.to_csv(f'{OUT}/chains.csv', index=False)
-    print('wrote', f'{OUT}/chains.csv', len(df), 'rows')
+    for fn, v2 in (('chains.csv', False), ('chains_v2.csv', True)):
+        df = collect(v2)
+        df.to_csv(f'{OUT}/{fn}', index=False)
+        print('wrote', f'{OUT}/{fn}', len(df), 'rows')
 
-    best = df.loc[df.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
-    print('\nbest over SQD settings, % of correlation energy recovered')
-    print(best.pivot_table(index=['name', 'basis'], columns=['method', 'shots'], values='frac_corr_pct').round(1).to_string())
+        best = df.loc[df.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
+        print(f'\n{fn}: best over SQD settings, % of correlation energy recovered')
+        print(best.pivot_table(index=['name', 'basis'], columns=['method', 'shots'], values='frac_corr_pct').round(1).to_string())
 
-    matched = df[(df.method == 'LUCJ') & (df.maxiter == 10) & (df.batches == 5) & (df.spb.isin([1000, 2000, 5000]))]
-    both = matched.groupby(['name', 'basis', 'spb']).shots.nunique()
-    keep = both[both == 2].index
-    m = matched.set_index(['name', 'basis', 'spb']).loc[keep].reset_index()
-    tab = m.pivot_table(index=['name', 'basis', 'spb'], columns='shots', values='frac_corr_pct').reset_index()
-    tab.columns = ['name', 'basis', 'spb', 'pct_1e4', 'pct_8e4']
-    tab.to_csv(f'{OUT}/shot_scaling_matched.csv', index=False)
-    med = tab.groupby('name')[['pct_1e4', 'pct_8e4']].median().round(1)
-    print('\nmatched SQD settings (LUCJ, ibm_quebec; medians over spb 1000/2000/5000 and bases): % correlation recovered')
-    print(med.to_string())

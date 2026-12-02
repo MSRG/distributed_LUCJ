@@ -51,7 +51,8 @@ rerunh2n = h2n_params[(h2n_params['2n']>=18)]
 # Set to True to only (re)generate post-processing jobs for the big acenes
 # (dodecacene/undecacene/henicosacene/icosacene). Set to False to also sweep
 # every H2n hydrogen chain (H18-H50, all basis sets) each time this is run.
-acenes_only = False
+# Can also be set from the environment, e.g.  ACENES_ONLY=1 N_SHOTS=1000000 python postprocess_fulqrum_cluster.py
+acenes_only = os.environ.get("ACENES_ONLY", "0") == "1"
 rerundf = rerunacene if acenes_only else pd.concat([rerunh2n,rerunacene])
 
 
@@ -142,6 +143,27 @@ initlucj = LUCJ(structure,
                 n_jobs=n_jobs,
                 verbose=True)
 
+if os.environ.get("RANDOM_CONTROL") == "1":
+    from qiskit_addon_sqd.counts import generate_counts_bipartite_hamming, counts_to_arrays
+    random_counts = counts.replace("_counts.npz", "_RANDOM_counts.npz")
+    if not os.path.exists(random_counts):
+        n_qubits = 2 * len(active_space)
+        # num_elec_a/num_elec_b are only set inside Initialize(), which __init__ does not call --
+        # run it explicitly first (with bitarraypath already set so the CCSD-skip gate applies,
+        # same cost as the real postprocess call that follows).
+        initlucj.bitarraypath = counts
+        initlucj.Initialize()
+        cd = generate_counts_bipartite_hamming(
+            n_shots, n_qubits,
+            hamming_right=initlucj.num_elec_a, hamming_left=initlucj.num_elec_b,
+            rand_seed=int(os.environ.get("RANDOM_CONTROL_SEED", 0)),
+        )
+        bm, pa = counts_to_arrays(cd)
+        np.savez(random_counts, bitstring_matrix_full=bm, probs_arr_full=pa)
+    counts = random_counts
+    save_energy = save_energy.replace("_energy_", "_RANDOM_energy_")
+    save_SCI = save_SCI.replace("_SCI_", "_RANDOM_SCI_")
+
 print(name, basis, distributed, layers)
 if os.path.exists(counts) is True:
     finalE, subspace_dimension = initlucj(runjobs=False,postprocess=True,bitarraypath=counts,usefulqrum=True)
@@ -161,7 +183,7 @@ slurm_template_nibi = """\
 #SBATCH --job-name="{job_id}"
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task={n_jobs}
-#SBATCH --mem-per-cpu=15GB
+#SBATCH --mem-per-cpu={mem_per_cpu}
 #SBATCH --error={input_name}.e%J
 #SBATCH --output={input_name}.o%J
 
@@ -238,9 +260,15 @@ hostname = 'nibi'
 
 
 # samples_per_batch = [1000,2000,5000,20000]
-samples_per_batch = 20000
+# Subspace size per batch; the actual CI subspace dimension is samples_per_batch**2 (every alpha
+# half-string pairs with every beta half-string, see fulqum_sqd.py's `half_strs`), so memory scales
+# QUADRATICALLY with this -- e.g. SAMPLES_PER_BATCH=100000 python postprocess_fulqrum_cluster.py for
+# a calibration run, before committing to a large production value.
+samples_per_batch = int(os.environ.get("SAMPLES_PER_BATCH", 20000))
 max_iterations = 10
-num_batches = [10,15,20]
+# Batch-count sweep, e.g. NUM_BATCHES=25,30 python postprocess_fulqrum_cluster.py to extend past the
+# default sweep without regenerating/duplicating the already-submitted K=10,15,20 jobs.
+num_batches = [int(k) for k in os.environ["NUM_BATCHES"].split(",")] if os.environ.get("NUM_BATCHES") else [10,15,20]
 
 
 # In[ ]:
@@ -263,11 +291,32 @@ else:
 BACKEND = {'dLUCJ': 'ibm_pittsburgh', 'LUCJ': 'ibm_quebec'}
 # ibm_aachen dLUCJ counts (second backend for the larger-shot runs) are post-processed too; they are only compared in HCIAnalysis section 4.
 BACKENDS = [('dLUCJ', 'ibm_pittsburgh'), ('dLUCJ', 'ibm_aachen'), ('LUCJ', 'ibm_quebec')]
+# Exception: these systems have no 80k ibm_quebec LUCJ run, so their ibm_pittsburgh LUCJ counts are used instead.
+# H34/H42/H50/dodecacene/icosacene added 2026-10-13: their 1,000,000-shot LUCJ reruns (replacing retired
+# ibm_quebec baselines, see the Sieglinde IBM Quantum Credits batch) are on ibm_pittsburgh only.
+LUCJ_PITTSBURGH = {'H10', 'H18', 'undecacene', 'H34', 'H42', 'H50', 'dodecacene', 'icosacene'}
 device = 'real'
+
+# Restrict to specific systems, e.g.  ONLY=H18,undecacene python postprocess_fulqrum_cluster.py
+only = {s for s in os.environ.get("ONLY", "").split(",") if s}
 
 
 def stem(name, basis, layers, backend, method):
     return f"{shot_ext}{name}_{basis}_L{layers}_{device}_{backend}_{method}"
+
+
+# seff showed CPU/memory use scales with active-space size, not with the flat 64 cores / 15GB-per-core
+# every job used to request regardless of system: H34-class (68 qubits) used ~42-45% of 64 cores and
+# 177-247GB; henicosacene-class (172 qubits) used only ~3-4% of 64 cores (fulqum_sqd's batch loop is
+# serial Python with no n_jobs/MPI hook -- the only parallelism is BLAS threading inside each batch's
+# diagonalization, which scales much worse once the per-batch CI matrix gets this large) but 422-507GB.
+# Tiered by qubit count (threshold picked to separate the two measured regimes) so neither class pays
+# for idle cores (small systems) or runs out of memory headroom for a deeper batch sweep (large systems).
+def resource_tier(active_space):
+    n_qubits = 2 * len(active_space)
+    if n_qubits > 120:
+        return {"cpus": 8, "mem_per_cpu": "85GB"}
+    return {"cpus": 32, "mem_per_cpu": "18GB"}
 
 
 manifest = []
@@ -281,9 +330,12 @@ for _, row in rerundf.iterrows():
     n_froz  = int(rowdict['n_froz'])
     active_space = eval(rowdict['active_space'])
     name = os.path.basename(structure).replace(".xyz","")
+    if only and name not in only:
+        continue
 
+    backends = BACKENDS + [('LUCJ', 'ibm_pittsburgh')] if name in LUCJ_PITTSBURGH else BACKENDS
     name_basis_layer_path = None
-    for (method, backend), layers in product(BACKENDS, [1]):
+    for (method, backend), layers in product(backends, [1]):
         distributed = method == 'dLUCJ'
         name_basis_layer_path = os.path.join(name, basis, f"L{layers}")
 
@@ -292,8 +344,12 @@ for _, row in rerundf.iterrows():
             continue
 
         for numbatches in num_batches:
+            random_control = os.environ.get("RANDOM_CONTROL") == "1"
             general_name = f"{stem(name, basis, layers, backend, method)}_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches"
             energy_file = os.path.join(name_basis_layer_path, f"{stem(name, basis, layers, backend, method)}_energy_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches.txt")
+            if random_control:
+                general_name = f"RANDOM_{general_name}"
+                energy_file = energy_file.replace("_energy_", "_RANDOM_energy_")
 
             if os.path.exists(energy_file):
                 print(f"SKIP (energy exists): {energy_file}")
@@ -318,11 +374,13 @@ for _, row in rerundf.iterrows():
                     n_shots=n_shots,
                 ))
 
+            tier = resource_tier(active_space)
             with open(f"{general_name}_run.sh", "w") as f:
                 f.write(slurm_template_nibi.format(
                     job_id=general_name,
                     input_name=f"{general_name}_post_process",
-                    n_jobs=64
+                    n_jobs=tier["cpus"],
+                    mem_per_cpu=tier["mem_per_cpu"],
                 ))
 
             os.chmod(f"{general_name}_run.sh", 0o755)
