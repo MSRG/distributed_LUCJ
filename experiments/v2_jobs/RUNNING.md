@@ -1,30 +1,35 @@
-# Outstanding runs and where each copy is (updated 2026-12-01)
+# Outstanding runs and where each copy is (updated 2026-12-01, night)
 
 Each row is one result. A row is done when its JSON is on the laptop. Once that happens, cancel the other copies of that row, never before ([duplicate-cancel rule]).
 
-## Needed for the main text
+**12-01:** the dLUCJ QPD sign and alpha/beta fixes make every dLUCJ SQD energy computed from the old `_counts.npz` obsolete. All dLUCJ results are being recomputed from `_signed_counts.npz` as `*_v3_abs_energy_*` (abs weights, sqd_seed 12345, saved FCIDUMP; scripts in `experiments/v3_jobs/`). LUCJ results are unaffected and keep their v2 files.
 
-| Result | Copies (cluster job, memory, state on 11-30) |
+## v3 dLUCJ reruns (main text and SI chain/acene tables)
+
+| Result set | Copies |
 |---|---|
-| H26 cc-pVDZ 8e4 quebec LUCJ, 10 it, K15 | Fir 4694618 (1100G, pending) · Nibi 29120010 (1500G, pending) |
-| H34 STO-3G 1e6 pittsburgh LUCJ, 10 it, K30 | Rorqual 25451945 (520G, 64 cores, running since 11-26, iteration 6 of 10 on 11-30, likely to hit the 7-day limit) · Nibi 29120011 (1000G, pending) · Fir 7361104 (192 cores, 740G, pending; full-node test of whether more cores finish it inside 7 days) |
-| H34 cc-pVTZ 1e6 pittsburgh LUCJ, 10 it, K30 | Rorqual 25451949 (520G, running since 11-26) · Fir 6363959 (750G, running since 11-29) |
+| H2, H10 8e4 (6 runs) | done on the laptop 12-01, identical to v2 |
+| Diatomics, PySCF (280) + Fulqrum closed shells (72) | done on the laptop 12-01 (v3_local_diatomics.py) |
+| H18, H26, H34 8e4, K10/15/20, 3 bases (27 runs) | Nibi 29261845–29261904 (submitted 12-01) · Rorqual 28292814–28292841 (duplicates, submitted 12-01; cancel whichever copy is still pending once the other has started) |
+| H34/H42/H50 1e6, H42/H50 8e4, polyacenes (93 runs) | Fir: to submit from v3_jobs/fir_def-jacobsen/manifest.txt once the input rsync finishes |
+| H34 1e6 aachen dLUCJ, 20 iterations, K10–30, 3 bases (15 runs, SI Table S12) | Nibi rrg 29265102–29265116 (520–1500G, 7 d) |
 
-## SI Table S12 (20 iterations)
+## LUCJ, needed for the main text
 
 | Result | Copies |
 |---|---|
-| H34 STO-3G 1e6 aachen dLUCJ K25 | Nibi 29223570 (1000G, pending; 28880560 OOM at 485G after 3.4 d) · Rorqual 28127024 (1000G, pending) |
-| H34 STO-3G 1e6 aachen dLUCJ K30 | Nibi 29223571 (1000G, pending; 28880561 OOM at 520G after 3.1 d) · Rorqual 27903764 (1000G, pending) |
-| H34 cc-pVDZ 1e6 aachen dLUCJ K10 | Nibi 29117310 (520G, running since 11-30) |
-| H34 cc-pVDZ 1e6 aachen dLUCJ K15 | Nibi 29117311 (740G) · Rorqual 27903765 (740G), both pending |
-| H34 cc-pVDZ 1e6 aachen dLUCJ K20 | Nibi 29117312 (1000G) · Rorqual 27903766 (1000G), both pending |
-| H34 cc-pVDZ 1e6 aachen dLUCJ K30 | Rorqual 25430822 (740G) · Nibi 29120014 (1500G), both pending |
-| H34 cc-pVTZ 1e6 aachen dLUCJ K10 | Nibi 29117313 (520G) · Rorqual 27903767 (520G), both pending |
-| H34 cc-pVTZ 1e6 aachen dLUCJ K15 | Rorqual 25430823 (740G) · Nibi 29120012 (1000G), both pending |
-| H34 cc-pVTZ 1e6 aachen dLUCJ K30 | Nibi 29117314 (1500G, pending) |
-| H42 cc-pVDZ 1e6 pittsburgh LUCJ K25 | Nibi 28693655 (1200G, running since 11-26) |
-| H42 {STO-3G, cc-pVDZ, cc-pVTZ} 1e6 pittsburgh LUCJ K30 | Nibi 28693651 / 28331391 / 28693661 (1200G, running since 11-26) |
+| H26 cc-pVDZ 8e4 quebec LUCJ, 10 it, K15 | Nibi rrg 29265101 (1100G, resubmitted 12-01; earlier copies Fir 4694618 and Nibi 29120010 were cancelled 12-01) |
+| H34 STO-3G 1e6 pittsburgh LUCJ, 10 it, K30 | Rorqual 25451945 (520G, running since 11-26, likely to hit the 7-day limit) · Fir 7361104 (192 cores, 740G, pending). Nibi 29120011 cancelled 12-01. |
+| H34 cc-pVTZ 1e6 pittsburgh LUCJ, 10 it, K30 | Rorqual 25451949 (520G, running since 11-26) · Fir 6363959 (750G, running since 11-29) |
+
+## LUCJ, SI Table S12 (20 iterations)
+
+| Result | Copies |
+|---|---|
+| H42 cc-pVDZ 1e6 pittsburgh LUCJ K25 | Nibi 29265097 (1200G, resubmitted 12-01; 28693655 cancelled after 5.0 d, peak 0.90 TB) |
+| H42 cc-pVDZ 1e6 pittsburgh LUCJ K30 | Nibi 29265098 (1200G; 28331391 cancelled after 5.0 d, peak 0.94 TB) |
+| H42 STO-3G 1e6 pittsburgh LUCJ K30 | Nibi 29265099 (1200G; 28693651 cancelled after 5.0 d, peak 0.81 TB) |
+| H42 cc-pVTZ 1e6 pittsburgh LUCJ K30 | Nibi 29265100 (1200G; 28693661 cancelled after 4.9 d, peak 0.91 TB) |
 
 ## Classical references
 
@@ -33,16 +38,20 @@ Each row is one result. A row is done when its JSON is on the laptop. Once that 
 | DMRG M=2000, H34 STO-3G / cc-pVDZ / cc-pVTZ | Fir 6364491 / 6364492 / 6364493 (740G, running since 11-28) |
 | HCI: 1e-5 H50 cc-pVDZ, 1e-6 H50 cc-pVDZ, 1e-6 H34 cc-pVTZ, 1e-5 icosacene, 1e-5 and 1e-6 henicosacene | Nibi 26614740/41/42/45/46/47 (6 TB, pending) |
 
+## Cancelled 12-01 (obsolete: old dLUCJ counts)
+
+Rorqual 27903764–67, 25430822/23, 28127024; Nibi 29117311–14, 29120012/14, 29223570/71 (all 20-iteration H34 aachen dLUCJ, pending). Nibi 29117310 (H34 cc-pVDZ aachen dLUCJ K10, 20 it) completed but is obsolete.
+
 ## Done since the ledger started
 
 | Result | Copy that finished |
 |---|---|
-| H34 cc-pVDZ 1e6 aachen dLUCJ K25 (20 it) | Rorqual 25430821, -17.483946 (11-30; FAILED state is the cosmetic localscratch rm, step 0 completed) |
+| H34 cc-pVDZ 1e6 aachen dLUCJ K25 (20 it) | Rorqual 25430821, -17.483946 (11-30) — obsolete since 12-01 (old counts) |
 | H42 STO-3G 1e6 pittsburgh LUCJ K25 (20 it) | Nibi 28693649, -20.940476 (12-01) |
 | H42 cc-pVTZ 1e6 pittsburgh LUCJ K25 (20 it) | Nibi 28693659, -21.600519 (12-01) |
 
 Failed and not resubmitted: HCI 1e-6 H50 STO-3G (Nibi 26614739, OOM at 6 TB).
 
-Memory lessons from 11-27 to 11-30: the H34 1e6 aachen 20-iteration runs died at 254 to 740G (OOM or bus error, both memory). The H26 cc-pVDZ quebec K15 run died at 700G. The H34 1e6 pittsburgh LUCJ K30 cc-pVTZ run died at 520G on Fir. The 1e6 runs take 3 to 7 days.
+Memory lessons: the H34 1e6 aachen 20-iteration runs died at 254 to 740G (OOM or bus error). The H26 cc-pVDZ quebec K15 run died at 700G. The H34 1e6 pittsburgh LUCJ K30 cc-pVTZ run died at 520G on Fir. H42 1e6 LUCJ 20-iteration K25/K30 peak at 0.81–0.94 TB. The 1e6 runs take 3 to 7 days.
 
 [duplicate-cancel rule]: never scancel a copy until the result is finished somewhere and pulled to the laptop.
