@@ -282,7 +282,7 @@ export PYTHONPATH=$HOME/scratch/distributed_LUCJ:$PYTHONPATH
 
 echo "Running in directory: $(pwd)"
 {launch} {job_dir}/{input_name}.py
-rm -rf $SLURM_TMPDIR
+rm -rf $SLURM_TMPDIR || true   # denied on Fir; would mark the job FAILED
 echo "File run complete."
 """
 
