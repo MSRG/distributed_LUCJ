@@ -13,7 +13,8 @@ import sys
 import numpy as np
 import pandas as pd
 
-BASE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.abspath(__file__))
+BASE = os.environ.get('DATA', HERE)      # checkout that holds the run files (not all of them are in git)
 os.chdir(BASE)
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'manuscript_tables'
 os.makedirs(OUT, exist_ok=True)
@@ -304,13 +305,20 @@ def esp_counts(g, c):
     return ((1 - c.e2q_median) ** g.get('cz', 0) * (1 - c.e1q_median) ** n1 * (1 - c.readout_median) ** g.get('measure', 0))
 
 
-def esp_product(m, c):
-    """dLUCJ: ESP of one alpha half-circuit times that of one beta half-circuit (independent executions), the probability
-    that both halves behind one sampled determinant are error-free (Arno round 4, S11). Falls back to alpha^2 when the
-    beta counts were not saved (closed shells: the two halves are the same circuit up to layout)."""
-    ga = m.get('gatecounts_alpha') or {}
-    gb = m.get('gatecounts_beta') or ga
-    return esp_counts(ga, c) * esp_counts(gb, c)
+def esp_sector(m, method, c, stem):
+    """Per-spin-sector ESP (Arno, 2026-11-27, point 1b). SQD pairs every sampled alpha string with every sampled beta
+    string, so what matters for one sector is that its own string is error-free. dLUCJ: the ESP of the alpha and of the
+    beta half-circuit. LUCJ: the ESP over the gates in the backward light cone of the alpha (beta) measurements of the
+    monolithic circuit, from lucj_sector_esp.py (manuscript_data/lucj_sector_esp.csv)."""
+    if method == 'dLUCJ':
+        ga = m.get('gatecounts_alpha') or {}
+        gb = m.get('gatecounts_beta') or ga
+        return esp_counts(ga, c), esp_counts(gb, c)
+    if not hasattr(esp_sector, 'table'):
+        f = os.path.join(HERE, 'manuscript_data', 'lucj_sector_esp.csv')
+        esp_sector.table = pd.read_csv(f).set_index('file').to_dict('index') if os.path.exists(f) else {}
+    sec = esp_sector.table.get(stem)
+    return (sec['esp_alpha'], sec['esp_beta']) if sec is not None else (np.nan, np.nan)
 
 
 def sci_tex(x):
@@ -328,9 +336,9 @@ def write_qpu_calibration(path='manuscript_data/qpu_calibration.csv'):
     cal = pd.read_csv(path).set_index('file')
     names = [f'H{n}' for n in (2, 10, 18, 26, 34, 42, 50)] + ['undecacene', 'dodecacene', 'icosacene', 'henicosacene']
     head = (r'System & Basis & Shots & Method & Backend & Date & $N_{\mathrm{2q}}$ & $D_{\mathrm{2q}}$ & '
-            r'$\epsilon_{\mathrm{2q}}$ & $\epsilon_{\mathrm{1q}}$ & $\epsilon_{\mathrm{ro}}$ & $T_1$ & $T_2$ & ESP & ESP$_{\alpha}$ESP$_{\beta}$ \\')
-    unit = r' & & & & & & & & ($10^{-3}$) & ($10^{-4}$) & ($10^{-3}$) & ($\mu$s) & ($\mu$s) & & \\'
-    L = [r'{\tiny\setlength{\tabcolsep}{3pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llllllrrrrrrrrr}',
+            r'$\epsilon_{\mathrm{2q}}$ & $\epsilon_{\mathrm{1q}}$ & $\epsilon_{\mathrm{ro}}$ & $T_1$ & $T_2$ & ESP & ESP$_{\alpha}$ & ESP$_{\beta}$ \\')
+    unit = r' & & & & & & & & ($10^{-3}$) & ($10^{-4}$) & ($10^{-3}$) & ($\mu$s) & ($\mu$s) & & & \\'
+    L = [r'{\tiny\setlength{\tabcolsep}{3pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llllllrrrrrrrrrr}',
          r'\caption{\textbf{Circuit size and device calibration of every hardware run.} $N_{\mathrm{2q}}$ and $D_{\mathrm{2q}}$: '
          r'two-qubit (CZ) gate count and depth of the transpiled circuit; for dLUCJ, of one half-circuit, i.e.\ of each executed '
          r'subexperiment. Error rates and coherence times are the medians over the physical qubits (readout, $\epsilon_{\mathrm{1q}}$ '
@@ -338,9 +346,11 @@ def write_qpu_calibration(path='manuscript_data/qpu_calibration.csv'):
          r'in effect when the job ran (taken 6\,min to 3\,h before execution). ESP: estimated success probability '
          r'$\prod_i(1-\epsilon_i)$ over the CZ gates, single-qubit gates ($\sqrt{X}$ and $X$, both with $\epsilon_{\mathrm{1q}}$) and measurements of the '
          r'circuit, evaluated with the median error rates of the row; for dLUCJ, of one half-circuit. '
-         r'ESP$_{\alpha}$ESP$_{\beta}$ (dLUCJ only): product of the ESPs of the $\alpha$ and $\beta$ half-circuits, the probability '
-         r'that both independently executed halves that form one sampled bitstring are error-free, to be compared with the ESP of the '
-         r'monolithic LUCJ circuit. The calibration of the H$_{26}$ STO-3G LUCJ run on \texttt{ibm\_quebec} is not available, because '
+         r'ESP$_{\alpha}$, ESP$_{\beta}$: ESP of the gates and measurements that can corrupt the $\alpha$ ($\beta$) string, '
+         r'that is, for dLUCJ of the $\alpha$ ($\beta$) half-circuit and for LUCJ of the gates in the backward light cone of the '
+         r'$\alpha$ ($\beta$) measurements of the transpiled circuit, evaluated with the same median error rates. '
+         r'Where the gate counts of the $\beta$ half-circuit were not saved, the $\alpha$ value is used for both (closed shells, for which '
+         r'the two halves are the same circuit up to layout). The calibration of the H$_{26}$ STO-3G LUCJ run on \texttt{ibm\_quebec} is not available, because '
          r'its job identifier is not returned by any of the IBM Quantum accounts used in this work, so the date of the run is unknown.} '
          r'\label{tab:qpu_calibration}\\',
          r'\toprule', head, unit, r'\midrule', r'\endfirsthead', r'\toprule', head, unit, r'\midrule', r'\endhead', r'\bottomrule', r'\endfoot']
@@ -373,9 +383,9 @@ def write_qpu_calibration(path='manuscript_data/qpu_calibration.csv'):
                             c = cal.loc[stem]
                             row += [c.run_date[:10], str(n2), str(m.get('two_qubit_depth')), f'{1e3 * c.e2q_median:.2f}',
                                     f'{1e4 * c.e1q_median:.1f}', f'{1e3 * c.readout_median:.1f}', f'{c.t1_median_us:.0f}', f'{c.t2_median_us:.0f}',
-                                    sci_tex(esp(m, method, c)), sci_tex(esp_product(m, c)) if method == 'dLUCJ' else '']
+                                    sci_tex(esp(m, method, c))] + [sci_tex(x) for x in esp_sector(m, method, c, stem)]
                         else:
-                            row += ['--', str(n2), str(m.get('two_qubit_depth'))] + ['--'] * 6 + ['']
+                            row += ['--', str(n2), str(m.get('two_qubit_depth'))] + ['--'] * 8
                         L.append(' & '.join(row) + r' \\')
                         n += 1
     L += [r'\end{longtable}', '}']

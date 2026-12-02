@@ -1,92 +1,92 @@
 {\tiny\setlength{\tabcolsep}{3pt}\setlength{\LTcapwidth}{\textwidth}
-\begin{longtable}{llllllrrrrrrrrr}
-\caption{\textbf{Circuit size and device calibration of every hardware run.} $N_{\mathrm{2q}}$ and $D_{\mathrm{2q}}$: two-qubit (CZ) gate count and depth of the transpiled circuit; for dLUCJ, of one half-circuit, i.e.\ of each executed subexperiment. Error rates and coherence times are the medians over the physical qubits (readout, $\epsilon_{\mathrm{1q}}$ of $\sqrt{X}$, $T_1$, $T_2$) and the CZ couplers ($\epsilon_{\mathrm{2q}}$) used by the circuit, from the backend calibration in effect when the job ran (taken 6\,min to 3\,h before execution). ESP: estimated success probability $\prod_i(1-\epsilon_i)$ over the CZ gates, single-qubit gates ($\sqrt{X}$ and $X$, both with $\epsilon_{\mathrm{1q}}$) and measurements of the circuit, evaluated with the median error rates of the row; for dLUCJ, of one half-circuit. ESP$_{\alpha}$ESP$_{\beta}$ (dLUCJ only): product of the ESPs of the $\alpha$ and $\beta$ half-circuits, the probability that both independently executed halves that form one sampled bitstring are error-free, to be compared with the ESP of the monolithic LUCJ circuit. The calibration of the H$_{26}$ STO-3G LUCJ run on \texttt{ibm\_quebec} is not available, because its job identifier is not returned by any of the IBM Quantum accounts used in this work, so the date of the run is unknown.} \label{tab:qpu_calibration}\\
+\begin{longtable}{llllllrrrrrrrrrr}
+\caption{\textbf{Circuit size and device calibration of every hardware run.} $N_{\mathrm{2q}}$ and $D_{\mathrm{2q}}$: two-qubit (CZ) gate count and depth of the transpiled circuit; for dLUCJ, of one half-circuit, i.e.\ of each executed subexperiment. Error rates and coherence times are the medians over the physical qubits (readout, $\epsilon_{\mathrm{1q}}$ of $\sqrt{X}$, $T_1$, $T_2$) and the CZ couplers ($\epsilon_{\mathrm{2q}}$) used by the circuit, from the backend calibration in effect when the job ran (taken 6\,min to 3\,h before execution). ESP: estimated success probability $\prod_i(1-\epsilon_i)$ over the CZ gates, single-qubit gates ($\sqrt{X}$ and $X$, both with $\epsilon_{\mathrm{1q}}$) and measurements of the circuit, evaluated with the median error rates of the row; for dLUCJ, of one half-circuit. ESP$_{\alpha}$, ESP$_{\beta}$: ESP of the gates and measurements that can corrupt the $\alpha$ ($\beta$) string, that is, for dLUCJ of the $\alpha$ ($\beta$) half-circuit and for LUCJ of the gates in the backward light cone of the $\alpha$ ($\beta$) measurements of the transpiled circuit, evaluated with the same median error rates. Where the gate counts of the $\beta$ half-circuit were not saved, the $\alpha$ value is used for both (closed shells, for which the two halves are the same circuit up to layout). The calibration of the H$_{26}$ STO-3G LUCJ run on \texttt{ibm\_quebec} is not available, because its job identifier is not returned by any of the IBM Quantum accounts used in this work, so the date of the run is unknown.} \label{tab:qpu_calibration}\\
 \toprule
-System & Basis & Shots & Method & Backend & Date & $N_{\mathrm{2q}}$ & $D_{\mathrm{2q}}$ & $\epsilon_{\mathrm{2q}}$ & $\epsilon_{\mathrm{1q}}$ & $\epsilon_{\mathrm{ro}}$ & $T_1$ & $T_2$ & ESP & ESP$_{\alpha}$ESP$_{\beta}$ \\
- & & & & & & & & ($10^{-3}$) & ($10^{-4}$) & ($10^{-3}$) & ($\mu$s) & ($\mu$s) & & \\
+System & Basis & Shots & Method & Backend & Date & $N_{\mathrm{2q}}$ & $D_{\mathrm{2q}}$ & $\epsilon_{\mathrm{2q}}$ & $\epsilon_{\mathrm{1q}}$ & $\epsilon_{\mathrm{ro}}$ & $T_1$ & $T_2$ & ESP & ESP$_{\alpha}$ & ESP$_{\beta}$ \\
+ & & & & & & & & ($10^{-3}$) & ($10^{-4}$) & ($10^{-3}$) & ($\mu$s) & ($\mu$s) & & & \\
 \midrule
 \endfirsthead
 \toprule
-System & Basis & Shots & Method & Backend & Date & $N_{\mathrm{2q}}$ & $D_{\mathrm{2q}}$ & $\epsilon_{\mathrm{2q}}$ & $\epsilon_{\mathrm{1q}}$ & $\epsilon_{\mathrm{ro}}$ & $T_1$ & $T_2$ & ESP & ESP$_{\alpha}$ESP$_{\beta}$ \\
- & & & & & & & & ($10^{-3}$) & ($10^{-4}$) & ($10^{-3}$) & ($\mu$s) & ($\mu$s) & & \\
+System & Basis & Shots & Method & Backend & Date & $N_{\mathrm{2q}}$ & $D_{\mathrm{2q}}$ & $\epsilon_{\mathrm{2q}}$ & $\epsilon_{\mathrm{1q}}$ & $\epsilon_{\mathrm{ro}}$ & $T_1$ & $T_2$ & ESP & ESP$_{\alpha}$ & ESP$_{\beta}$ \\
+ & & & & & & & & ($10^{-3}$) & ($10^{-4}$) & ($10^{-3}$) & ($\mu$s) & ($\mu$s) & & & \\
 \midrule
 \endhead
 \bottomrule
 \endfoot
-H$_{2}$ & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-27 & 18 & 11 & 1.10 & 2.3 & 2.4 & 274 & 338 & 0.96 &  \\
-H$_{2}$ & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-26 & 2 & 2 & 1.05 & 1.8 & 2.6 & 296 & 287 & 0.99 & 0.98 \\
-H$_{2}$ & cc-pVDZ & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-27 & 18 & 13 & 1.20 & 2.5 & 2.2 & 309 & 264 & 0.96 &  \\
-H$_{2}$ & cc-pVDZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-26 & 2 & 2 & 1.05 & 1.8 & 2.6 & 296 & 287 & 0.99 & 0.98 \\
-H$_{2}$ & cc-pVTZ & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-27 & 18 & 11 & 1.20 & 2.5 & 2.2 & 309 & 264 & 0.96 &  \\
-H$_{2}$ & cc-pVTZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-26 & 2 & 2 & 1.05 & 1.8 & 2.6 & 296 & 287 & 0.99 & 0.98 \\
-H$_{10}$ & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-27 & 340 & 58 & 1.40 & 2.1 & 3.5 & 309 & 292 & 0.47 &  \\
-H$_{10}$ & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-26 & 247 & 69 & 0.95 & 1.7 & 4.3 & 324 & 345 & 0.69 & 0.47 \\
-H$_{10}$ & cc-pVDZ & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-27 & 340 & 58 & 1.40 & 2.1 & 3.5 & 309 & 292 & 0.47 &  \\
-H$_{10}$ & cc-pVDZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-26 & 258 & 70 & 0.95 & 1.7 & 4.3 & 324 & 345 & 0.67 & 0.45 \\
-H$_{10}$ & cc-pVTZ & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-27 & 340 & 58 & 1.40 & 2.1 & 3.5 & 309 & 292 & 0.47 &  \\
-H$_{10}$ & cc-pVTZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-26 & 254 & 74 & 0.95 & 1.7 & 4.3 & 324 & 345 & 0.67 & 0.45 \\
-H$_{18}$ & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-27 & 1044 & 98 & 1.40 & 2.2 & 4.4 & 317 & 285 & $9.7\times10^{-2}$ &  \\
-H$_{18}$ & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-26 & 847 & 133 & 1.19 & 1.8 & 4.3 & 313 & 321 & 0.22 & $5.1\times10^{-2}$ \\
-H$_{18}$ & cc-pVDZ & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-27 & 1044 & 98 & 1.40 & 2.2 & 4.4 & 317 & 285 & $9.6\times10^{-2}$ &  \\
-H$_{18}$ & cc-pVDZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-26 & 866 & 138 & 1.19 & 1.8 & 4.3 & 313 & 321 & 0.22 & $4.7\times10^{-2}$ \\
-H$_{18}$ & cc-pVTZ & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-27 & 1018 & 90 & 1.38 & 2.2 & 4.4 & 319 & 289 & 0.10 &  \\
-H$_{18}$ & cc-pVTZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-26 & 881 & 119 & 1.19 & 1.8 & 4.3 & 313 & 321 & 0.21 & $4.3\times10^{-2}$ \\
-H$_{26}$ & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{quebec} & -- & 2132 & 138 & -- & -- & -- & -- & -- & -- &  \\
-H$_{26}$ & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 1841 & 201 & 1.07 & 1.7 & 3.9 & 346 & 365 & $6.2\times10^{-2}$ & $3.8\times10^{-3}$ \\
-H$_{26}$ & cc-pVDZ & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-25 & 2106 & 130 & 1.81 & 1.9 & 4.2 & 237 & 295 & $5.1\times10^{-3}$ &  \\
-H$_{26}$ & cc-pVDZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 1933 & 177 & 1.07 & 1.7 & 3.9 & 346 & 365 & $4.7\times10^{-2}$ & $2.2\times10^{-3}$ \\
-H$_{26}$ & cc-pVTZ & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-25 & 2132 & 138 & 1.81 & 1.8 & 4.0 & 241 & 294 & $4.9\times10^{-3}$ &  \\
-H$_{26}$ & cc-pVTZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 1954 & 205 & 1.07 & 1.7 & 3.9 & 346 & 365 & $4.3\times10^{-2}$ & $1.9\times10^{-3}$ \\
-H$_{34}$ & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-16 & 3712 & 222 & 1.74 & 2.0 & 4.4 & 246 & 289 & $1.1\times10^{-4}$ &  \\
-H$_{34}$ & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-11-10 & 3728 & 232 & 1.44 & 2.1 & 5.6 & 281 & 285 & $2.8\times10^{-4}$ &  \\
-H$_{34}$ & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 3161 & 265 & 1.18 & 1.9 & 4.1 & 315 & 343 & $4.5\times10^{-3}$ & $2.0\times10^{-5}$ \\
-H$_{34}$ & STO-3G & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-09 & 3714 & 222 & 1.70 & 2.0 & 4.6 & 272 & 276 & $1.3\times10^{-4}$ &  \\
-H$_{34}$ & STO-3G & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-15 & 3207 & 265 & 1.72 & 2.0 & 4.0 & 217 & 235 & $5.9\times10^{-4}$ & $3.5\times10^{-7}$ \\
-H$_{34}$ & cc-pVDZ & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-16 & 3632 & 210 & 1.72 & 2.0 & 4.4 & 243 & 288 & $1.7\times10^{-4}$ &  \\
-H$_{34}$ & cc-pVDZ & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-11-10 & 3622 & 219 & 1.45 & 2.0 & 5.7 & 278 & 285 & $4.5\times10^{-4}$ &  \\
-H$_{34}$ & cc-pVDZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 3166 & 232 & 1.18 & 1.9 & 4.1 & 315 & 343 & $3.6\times10^{-3}$ & $1.3\times10^{-5}$ \\
-H$_{34}$ & cc-pVDZ & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-09 & 3622 & 210 & 1.70 & 2.0 & 4.6 & 273 & 276 & $2.0\times10^{-4}$ &  \\
-H$_{34}$ & cc-pVDZ & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-15 & 3166 & 232 & 1.72 & 2.3 & 3.8 & 211 & 215 & $4.5\times10^{-4}$ & $2.0\times10^{-7}$ \\
-H$_{34}$ & cc-pVTZ & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-16 & 3644 & 236 & 1.76 & 2.1 & 4.4 & 241 & 268 & $1.4\times10^{-4}$ &  \\
-H$_{34}$ & cc-pVTZ & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-11-10 & 3640 & 232 & 1.45 & 2.0 & 5.7 & 278 & 285 & $4.4\times10^{-4}$ &  \\
-H$_{34}$ & cc-pVTZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 3343 & 233 & 1.18 & 1.9 & 4.1 & 315 & 343 & $2.7\times10^{-3}$ & $7.0\times10^{-6}$ \\
-H$_{34}$ & cc-pVTZ & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-09 & 3640 & 212 & 1.70 & 2.0 & 4.6 & 273 & 276 & $1.9\times10^{-4}$ &  \\
-H$_{34}$ & cc-pVTZ & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-14 & 3343 & 233 & 1.65 & 1.8 & 4.5 & 199 & 215 & $6.0\times10^{-4}$ & $3.7\times10^{-7}$ \\
-H$_{42}$ & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-16 & 5702 & 278 & 2.01 & 1.8 & 4.6 & 241 & 278 & $2.6\times10^{-7}$ &  \\
-H$_{42}$ & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 4833 & 329 & 1.18 & 1.9 & 4.4 & 305 & 298 & $2.9\times10^{-4}$ & $8.4\times10^{-8}$ \\
-H$_{42}$ & STO-3G & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-09 & 5640 & 250 & 1.76 & 2.0 & 4.6 & 272 & 273 & $9.2\times10^{-7}$ &  \\
-H$_{42}$ & STO-3G & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-15 & 4957 & 329 & 1.73 & 2.2 & 5.6 & 207 & 199 & $6.9\times10^{-6}$ & $4.7\times10^{-11}$ \\
-H$_{42}$ & cc-pVDZ & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-16 & 5612 & 288 & 2.01 & 1.8 & 4.6 & 241 & 274 & $4.6\times10^{-7}$ &  \\
-H$_{42}$ & cc-pVDZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 5169 & 333 & 1.17 & 1.9 & 4.4 & 306 & 302 & $1.3\times10^{-4}$ & $1.8\times10^{-8}$ \\
-H$_{42}$ & cc-pVDZ & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-09 & 5622 & 277 & 1.76 & 2.0 & 4.6 & 272 & 273 & $1.4\times10^{-6}$ &  \\
-H$_{42}$ & cc-pVDZ & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-15 & 5166 & 332 & 1.67 & 2.2 & 3.7 & 211 & 221 & $6.8\times10^{-6}$ & $4.6\times10^{-11}$ \\
-H$_{42}$ & cc-pVTZ & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-16 & 5651 & 384 & 2.04 & 1.8 & 4.6 & 240 & 275 & $3.5\times10^{-7}$ &  \\
-H$_{42}$ & cc-pVTZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 5040 & 285 & 1.17 & 1.9 & 4.2 & 305 & 298 & $1.5\times10^{-4}$ & $2.1\times10^{-8}$ \\
-H$_{42}$ & cc-pVTZ & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-09 & 5530 & 239 & 1.76 & 2.0 & 4.5 & 272 & 272 & $1.6\times10^{-6}$ &  \\
-H$_{42}$ & cc-pVTZ & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-14 & 5027 & 285 & 1.67 & 2.0 & 4.6 & 199 & 223 & $9.2\times10^{-6}$ & $8.6\times10^{-11}$ \\
-H$_{50}$ & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-16 & 9548 & 819 & 1.97 & 1.7 & 4.6 & 241 & 282 & $3.7\times10^{-11}$ &  \\
-H$_{50}$ & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 7098 & 393 & 1.13 & 1.8 & 4.3 & 305 & 294 & $4.7\times10^{-6}$ & $2.2\times10^{-11}$ \\
-H$_{50}$ & STO-3G & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-09 & 9610 & 877 & 1.75 & 2.0 & 4.4 & 273 & 276 & $1.3\times10^{-10}$ &  \\
-H$_{50}$ & STO-3G & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-15 & 7132 & 393 & 1.72 & 2.5 & 3.9 & 205 & 217 & $1.4\times10^{-8}$ & $2.1\times10^{-16}$ \\
-H$_{50}$ & cc-pVDZ & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-16 & 9351 & 723 & 2.02 & 1.8 & 5.0 & 241 & 283 & $3.9\times10^{-11}$ &  \\
-H$_{50}$ & cc-pVDZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 7346 & 345 & 1.13 & 1.8 & 4.3 & 305 & 294 & $4.6\times10^{-6}$ & $2.1\times10^{-11}$ \\
-H$_{50}$ & cc-pVDZ & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-09 & 8921 & 748 & 1.74 & 2.0 & 4.4 & 273 & 276 & $9.5\times10^{-10}$ &  \\
-H$_{50}$ & cc-pVDZ & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-15 & 7346 & 345 & 1.72 & 2.5 & 3.9 & 205 & 217 & $1.6\times10^{-8}$ & $2.5\times10^{-16}$ \\
-H$_{50}$ & cc-pVTZ & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-25 & 9562 & 698 & 1.69 & 1.9 & 4.5 & 234 & 280 & $4.9\times10^{-10}$ &  \\
-H$_{50}$ & cc-pVTZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 7342 & 346 & 1.14 & 1.8 & 4.3 & 306 & 296 & $4.0\times10^{-6}$ & $1.6\times10^{-11}$ \\
-H$_{50}$ & cc-pVTZ & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-09 & 9347 & 640 & 1.76 & 2.0 & 4.4 & 273 & 276 & $3.1\times10^{-10}$ &  \\
-H$_{50}$ & cc-pVTZ & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-14 & 7337 & 345 & 1.72 & 2.0 & 5.4 & 197 & 218 & $3.5\times10^{-8}$ & $1.2\times10^{-15}$ \\
-undecacene & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-28 & 7387 & 533 & 1.45 & 1.9 & 4.5 & 295 & 319 & $4.3\times10^{-7}$ &  \\
-undecacene & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 5736 & 309 & 1.25 & 1.8 & 4.2 & 306 & 295 & $7.5\times10^{-5}$ & $5.7\times10^{-9}$ \\
-undecacene & STO-3G & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-12 & 7311 & 467 & 1.62 & 2.0 & 4.4 & 281 & 293 & $1.1\times10^{-7}$ &  \\
-undecacene & STO-3G & $10^{6}$ & dLUCJ & \texttt{pittsburgh} & 2026-10-14 & 5740 & 309 & 1.53 & 1.5 & 3.9 & 306 & 336 & $2.2\times10^{-5}$ & $4.9\times10^{-10}$ \\
-dodecacene & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-25 & 9003 & 559 & 1.76 & 1.9 & 4.6 & 234 & 281 & $9.2\times10^{-10}$ &  \\
-dodecacene & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 6732 & 332 & 1.22 & 1.8 & 4.2 & 305 & 295 & $1.7\times10^{-5}$ & $3.0\times10^{-10}$ \\
-dodecacene & STO-3G & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-11 & 9187 & 827 & 1.62 & 2.2 & 4.3 & 285 & 294 & $1.0\times10^{-9}$ &  \\
-dodecacene & STO-3G & $10^{6}$ & dLUCJ & \texttt{pittsburgh} & 2026-10-13 & 6727 & 333 & 1.43 & 1.7 & 4.1 & 316 & 353 & $4.9\times10^{-6}$ & $2.4\times10^{-11}$ \\
-icosacene & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-09-02 & 18630 & 550 & 1.45 & 1.9 & 3.4 & 288 & 305 & $6.4\times10^{-16}$ & $4.1\times10^{-31}$ \\
-icosacene & STO-3G & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-15 & 18659 & 553 & 1.65 & 2.1 & 5.2 & 217 & 231 & $4.1\times10^{-18}$ & $1.7\times10^{-35}$ \\
-henicosacene & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-09-02 & 20452 & 566 & 1.45 & 1.9 & 3.3 & 288 & 303 & $7.6\times10^{-18}$ & $5.8\times10^{-35}$ \\
-henicosacene & STO-3G & $10^{6}$ & dLUCJ & \texttt{pittsburgh} & 2026-09-23 & 20487 & 563 & 1.60 & 1.8 & 3.9 & 247 & 287 & $8.2\times10^{-19}$ & $6.6\times10^{-37}$ \\
+H$_{2}$ & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-27 & 18 & 11 & 1.10 & 2.3 & 2.4 & 274 & 338 & 0.96 & 0.97 & 0.97 \\
+H$_{2}$ & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-26 & 2 & 2 & 1.05 & 1.8 & 2.6 & 296 & 287 & 0.99 & 0.99 & 0.99 \\
+H$_{2}$ & cc-pVDZ & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-27 & 18 & 13 & 1.20 & 2.5 & 2.2 & 309 & 264 & 0.96 & 0.97 & 0.97 \\
+H$_{2}$ & cc-pVDZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-26 & 2 & 2 & 1.05 & 1.8 & 2.6 & 296 & 287 & 0.99 & 0.99 & 0.99 \\
+H$_{2}$ & cc-pVTZ & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-27 & 18 & 11 & 1.20 & 2.5 & 2.2 & 309 & 264 & 0.96 & 0.97 & 0.97 \\
+H$_{2}$ & cc-pVTZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-26 & 2 & 2 & 1.05 & 1.8 & 2.6 & 296 & 287 & 0.99 & 0.99 & 0.99 \\
+H$_{10}$ & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-27 & 340 & 58 & 1.40 & 2.1 & 3.5 & 309 & 292 & 0.47 & 0.59 & 0.60 \\
+H$_{10}$ & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-26 & 247 & 69 & 0.95 & 1.7 & 4.3 & 324 & 345 & 0.69 & 0.69 & 0.69 \\
+H$_{10}$ & cc-pVDZ & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-27 & 340 & 58 & 1.40 & 2.1 & 3.5 & 309 & 292 & 0.47 & 0.59 & 0.60 \\
+H$_{10}$ & cc-pVDZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-26 & 258 & 70 & 0.95 & 1.7 & 4.3 & 324 & 345 & 0.67 & 0.67 & 0.67 \\
+H$_{10}$ & cc-pVTZ & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-27 & 340 & 58 & 1.40 & 2.1 & 3.5 & 309 & 292 & 0.47 & 0.59 & 0.60 \\
+H$_{10}$ & cc-pVTZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-26 & 254 & 74 & 0.95 & 1.7 & 4.3 & 324 & 345 & 0.67 & 0.67 & 0.67 \\
+H$_{18}$ & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-27 & 1044 & 98 & 1.40 & 2.2 & 4.4 & 317 & 285 & $9.7\times10^{-2}$ & 0.21 & 0.21 \\
+H$_{18}$ & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-26 & 847 & 133 & 1.19 & 1.8 & 4.3 & 313 & 321 & 0.22 & 0.22 & 0.22 \\
+H$_{18}$ & cc-pVDZ & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-27 & 1044 & 98 & 1.40 & 2.2 & 4.4 & 317 & 285 & $9.6\times10^{-2}$ & 0.21 & 0.21 \\
+H$_{18}$ & cc-pVDZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-26 & 866 & 138 & 1.19 & 1.8 & 4.3 & 313 & 321 & 0.22 & 0.22 & 0.22 \\
+H$_{18}$ & cc-pVTZ & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-27 & 1018 & 90 & 1.38 & 2.2 & 4.4 & 319 & 289 & 0.10 & 0.23 & 0.23 \\
+H$_{18}$ & cc-pVTZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-26 & 881 & 119 & 1.19 & 1.8 & 4.3 & 313 & 321 & 0.21 & 0.21 & 0.21 \\
+H$_{26}$ & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{quebec} & -- & 2132 & 138 & -- & -- & -- & -- & -- & -- & -- & -- \\
+H$_{26}$ & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 1841 & 201 & 1.07 & 1.7 & 3.9 & 346 & 365 & $6.2\times10^{-2}$ & $6.2\times10^{-2}$ & $6.2\times10^{-2}$ \\
+H$_{26}$ & cc-pVDZ & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-25 & 2106 & 130 & 1.81 & 1.9 & 4.2 & 237 & 295 & $5.1\times10^{-3}$ & $3.1\times10^{-2}$ & $3.1\times10^{-2}$ \\
+H$_{26}$ & cc-pVDZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 1933 & 177 & 1.07 & 1.7 & 3.9 & 346 & 365 & $4.7\times10^{-2}$ & $4.7\times10^{-2}$ & $4.7\times10^{-2}$ \\
+H$_{26}$ & cc-pVTZ & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-25 & 2132 & 138 & 1.81 & 1.8 & 4.0 & 241 & 294 & $4.9\times10^{-3}$ & $2.9\times10^{-2}$ & $2.9\times10^{-2}$ \\
+H$_{26}$ & cc-pVTZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 1954 & 205 & 1.07 & 1.7 & 3.9 & 346 & 365 & $4.3\times10^{-2}$ & $4.3\times10^{-2}$ & $4.3\times10^{-2}$ \\
+H$_{34}$ & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-16 & 3712 & 222 & 1.74 & 2.0 & 4.4 & 246 & 289 & $1.1\times10^{-4}$ & $2.3\times10^{-3}$ & $2.3\times10^{-3}$ \\
+H$_{34}$ & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-11-10 & 3728 & 232 & 1.44 & 2.1 & 5.6 & 281 & 285 & $2.8\times10^{-4}$ & $4.7\times10^{-3}$ & $4.4\times10^{-3}$ \\
+H$_{34}$ & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 3161 & 265 & 1.18 & 1.9 & 4.1 & 315 & 343 & $4.5\times10^{-3}$ & $4.5\times10^{-3}$ & $4.5\times10^{-3}$ \\
+H$_{34}$ & STO-3G & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-09 & 3714 & 222 & 1.70 & 2.0 & 4.6 & 272 & 276 & $1.3\times10^{-4}$ & $2.4\times10^{-3}$ & $2.6\times10^{-3}$ \\
+H$_{34}$ & STO-3G & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-15 & 3207 & 265 & 1.72 & 2.0 & 4.0 & 217 & 235 & $5.9\times10^{-4}$ & $5.9\times10^{-4}$ & $5.9\times10^{-4}$ \\
+H$_{34}$ & cc-pVDZ & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-16 & 3632 & 210 & 1.72 & 2.0 & 4.4 & 243 & 288 & $1.7\times10^{-4}$ & $2.8\times10^{-3}$ & $3.1\times10^{-3}$ \\
+H$_{34}$ & cc-pVDZ & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-11-10 & 3622 & 219 & 1.45 & 2.0 & 5.7 & 278 & 285 & $4.5\times10^{-4}$ & $6.1\times10^{-3}$ & $5.9\times10^{-3}$ \\
+H$_{34}$ & cc-pVDZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 3166 & 232 & 1.18 & 1.9 & 4.1 & 315 & 343 & $3.6\times10^{-3}$ & $3.6\times10^{-3}$ & $3.6\times10^{-3}$ \\
+H$_{34}$ & cc-pVDZ & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-09 & 3622 & 210 & 1.70 & 2.0 & 4.6 & 273 & 276 & $2.0\times10^{-4}$ & $3.2\times10^{-3}$ & $3.4\times10^{-3}$ \\
+H$_{34}$ & cc-pVDZ & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-15 & 3166 & 232 & 1.72 & 2.3 & 3.8 & 211 & 215 & $4.5\times10^{-4}$ & $4.5\times10^{-4}$ & $4.5\times10^{-4}$ \\
+H$_{34}$ & cc-pVTZ & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-16 & 3644 & 236 & 1.76 & 2.1 & 4.4 & 241 & 268 & $1.4\times10^{-4}$ & $2.5\times10^{-3}$ & $2.8\times10^{-3}$ \\
+H$_{34}$ & cc-pVTZ & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-11-10 & 3640 & 232 & 1.45 & 2.0 & 5.7 & 278 & 285 & $4.4\times10^{-4}$ & $6.0\times10^{-3}$ & $5.7\times10^{-3}$ \\
+H$_{34}$ & cc-pVTZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 3343 & 233 & 1.18 & 1.9 & 4.1 & 315 & 343 & $2.7\times10^{-3}$ & $2.7\times10^{-3}$ & $2.7\times10^{-3}$ \\
+H$_{34}$ & cc-pVTZ & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-09 & 3640 & 212 & 1.70 & 2.0 & 4.6 & 273 & 276 & $1.9\times10^{-4}$ & $3.1\times10^{-3}$ & $3.3\times10^{-3}$ \\
+H$_{34}$ & cc-pVTZ & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-14 & 3343 & 233 & 1.65 & 1.8 & 4.5 & 199 & 215 & $6.0\times10^{-4}$ & $6.0\times10^{-4}$ & $6.0\times10^{-4}$ \\
+H$_{42}$ & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-16 & 5702 & 278 & 2.01 & 1.8 & 4.6 & 241 & 278 & $2.6\times10^{-7}$ & $3.9\times10^{-5}$ & $3.7\times10^{-5}$ \\
+H$_{42}$ & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 4833 & 329 & 1.18 & 1.9 & 4.4 & 305 & 298 & $2.9\times10^{-4}$ & $2.9\times10^{-4}$ & $2.9\times10^{-4}$ \\
+H$_{42}$ & STO-3G & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-09 & 5640 & 250 & 1.76 & 2.0 & 4.6 & 272 & 273 & $9.2\times10^{-7}$ & $9.0\times10^{-5}$ & $1.0\times10^{-4}$ \\
+H$_{42}$ & STO-3G & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-15 & 4957 & 329 & 1.73 & 2.2 & 5.6 & 207 & 199 & $6.9\times10^{-6}$ & $6.9\times10^{-6}$ & $6.9\times10^{-6}$ \\
+H$_{42}$ & cc-pVDZ & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-16 & 5612 & 288 & 2.01 & 1.8 & 4.6 & 241 & 274 & $4.6\times10^{-7}$ & $5.0\times10^{-5}$ & $4.8\times10^{-5}$ \\
+H$_{42}$ & cc-pVDZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 5169 & 333 & 1.17 & 1.9 & 4.4 & 306 & 302 & $1.3\times10^{-4}$ & $1.3\times10^{-4}$ & $1.3\times10^{-4}$ \\
+H$_{42}$ & cc-pVDZ & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-09 & 5622 & 277 & 1.76 & 2.0 & 4.6 & 272 & 273 & $1.4\times10^{-6}$ & $1.0\times10^{-4}$ & $1.3\times10^{-4}$ \\
+H$_{42}$ & cc-pVDZ & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-15 & 5166 & 332 & 1.67 & 2.2 & 3.7 & 211 & 221 & $6.8\times10^{-6}$ & $6.8\times10^{-6}$ & $6.8\times10^{-6}$ \\
+H$_{42}$ & cc-pVTZ & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-16 & 5651 & 384 & 2.04 & 1.8 & 4.6 & 240 & 275 & $3.5\times10^{-7}$ & $4.2\times10^{-5}$ & $4.1\times10^{-5}$ \\
+H$_{42}$ & cc-pVTZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 5040 & 285 & 1.17 & 1.9 & 4.2 & 305 & 298 & $1.5\times10^{-4}$ & $1.5\times10^{-4}$ & $1.5\times10^{-4}$ \\
+H$_{42}$ & cc-pVTZ & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-09 & 5530 & 239 & 1.76 & 2.0 & 4.5 & 272 & 272 & $1.6\times10^{-6}$ & $1.4\times10^{-4}$ & $1.4\times10^{-4}$ \\
+H$_{42}$ & cc-pVTZ & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-14 & 5027 & 285 & 1.67 & 2.0 & 4.6 & 199 & 223 & $9.2\times10^{-6}$ & $9.2\times10^{-6}$ & $9.2\times10^{-6}$ \\
+H$_{50}$ & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-16 & 9548 & 819 & 1.97 & 1.7 & 4.6 & 241 & 282 & $3.7\times10^{-11}$ & $1.0\times10^{-8}$ & $3.1\times10^{-8}$ \\
+H$_{50}$ & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 7098 & 393 & 1.13 & 1.8 & 4.3 & 305 & 294 & $4.7\times10^{-6}$ & $4.7\times10^{-6}$ & $4.7\times10^{-6}$ \\
+H$_{50}$ & STO-3G & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-09 & 9610 & 877 & 1.75 & 2.0 & 4.4 & 273 & 276 & $1.3\times10^{-10}$ & $4.2\times10^{-8}$ & $8.4\times10^{-8}$ \\
+H$_{50}$ & STO-3G & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-15 & 7132 & 393 & 1.72 & 2.5 & 3.9 & 205 & 217 & $1.4\times10^{-8}$ & $1.4\times10^{-8}$ & $1.4\times10^{-8}$ \\
+H$_{50}$ & cc-pVDZ & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-16 & 9351 & 723 & 2.02 & 1.8 & 5.0 & 241 & 283 & $3.9\times10^{-11}$ & $3.4\times10^{-8}$ & $4.9\times10^{-8}$ \\
+H$_{50}$ & cc-pVDZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 7346 & 345 & 1.13 & 1.8 & 4.3 & 305 & 294 & $4.6\times10^{-6}$ & $4.6\times10^{-6}$ & $4.6\times10^{-6}$ \\
+H$_{50}$ & cc-pVDZ & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-09 & 8921 & 748 & 1.74 & 2.0 & 4.4 & 273 & 276 & $9.5\times10^{-10}$ & $2.6\times10^{-7}$ & $3.0\times10^{-7}$ \\
+H$_{50}$ & cc-pVDZ & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-15 & 7346 & 345 & 1.72 & 2.5 & 3.9 & 205 & 217 & $1.6\times10^{-8}$ & $1.6\times10^{-8}$ & $1.6\times10^{-8}$ \\
+H$_{50}$ & cc-pVTZ & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-25 & 9562 & 698 & 1.69 & 1.9 & 4.5 & 234 & 280 & $4.9\times10^{-10}$ & $2.1\times10^{-7}$ & $4.2\times10^{-7}$ \\
+H$_{50}$ & cc-pVTZ & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 7342 & 346 & 1.14 & 1.8 & 4.3 & 306 & 296 & $4.0\times10^{-6}$ & $4.0\times10^{-6}$ & $4.0\times10^{-6}$ \\
+H$_{50}$ & cc-pVTZ & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-09 & 9347 & 640 & 1.76 & 2.0 & 4.4 & 273 & 276 & $3.1\times10^{-10}$ & $1.1\times10^{-7}$ & $1.2\times10^{-7}$ \\
+H$_{50}$ & cc-pVTZ & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-14 & 7337 & 345 & 1.72 & 2.0 & 5.4 & 197 & 218 & $3.5\times10^{-8}$ & $3.5\times10^{-8}$ & $3.5\times10^{-8}$ \\
+undecacene & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{pittsburgh} & 2026-08-28 & 7387 & 533 & 1.45 & 1.9 & 4.5 & 295 & 319 & $4.3\times10^{-7}$ & $2.8\times10^{-5}$ & $1.5\times10^{-5}$ \\
+undecacene & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 5736 & 309 & 1.25 & 1.8 & 4.2 & 306 & 295 & $7.5\times10^{-5}$ & $7.5\times10^{-5}$ & $7.5\times10^{-5}$ \\
+undecacene & STO-3G & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-12 & 7311 & 467 & 1.62 & 2.0 & 4.4 & 281 & 293 & $1.1\times10^{-7}$ & $8.0\times10^{-6}$ & $6.8\times10^{-6}$ \\
+undecacene & STO-3G & $10^{6}$ & dLUCJ & \texttt{pittsburgh} & 2026-10-14 & 5740 & 309 & 1.53 & 1.5 & 3.9 & 306 & 336 & $2.2\times10^{-5}$ & $2.2\times10^{-5}$ & $2.2\times10^{-5}$ \\
+dodecacene & STO-3G & $8\times10^{4}$ & LUCJ & \texttt{quebec} & 2026-06-25 & 9003 & 559 & 1.76 & 1.9 & 4.6 & 234 & 281 & $9.2\times10^{-10}$ & $1.5\times10^{-7}$ & $2.2\times10^{-7}$ \\
+dodecacene & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-08-31 & 6732 & 332 & 1.22 & 1.8 & 4.2 & 305 & 295 & $1.7\times10^{-5}$ & $1.7\times10^{-5}$ & $1.7\times10^{-5}$ \\
+dodecacene & STO-3G & $10^{6}$ & LUCJ & \texttt{pittsburgh} & 2026-10-11 & 9187 & 827 & 1.62 & 2.2 & 4.3 & 285 & 294 & $1.0\times10^{-9}$ & $2.9\times10^{-7}$ & $1.0\times10^{-7}$ \\
+dodecacene & STO-3G & $10^{6}$ & dLUCJ & \texttt{pittsburgh} & 2026-10-13 & 6727 & 333 & 1.43 & 1.7 & 4.1 & 316 & 353 & $4.9\times10^{-6}$ & $4.9\times10^{-6}$ & $4.9\times10^{-6}$ \\
+icosacene & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-09-02 & 18630 & 550 & 1.45 & 1.9 & 3.4 & 288 & 305 & $6.4\times10^{-16}$ & $6.4\times10^{-16}$ & $6.4\times10^{-16}$ \\
+icosacene & STO-3G & $10^{6}$ & dLUCJ & \texttt{aachen} & 2026-10-15 & 18659 & 553 & 1.65 & 2.1 & 5.2 & 217 & 231 & $4.1\times10^{-18}$ & $4.1\times10^{-18}$ & $4.1\times10^{-18}$ \\
+henicosacene & STO-3G & $8\times10^{4}$ & dLUCJ & \texttt{pittsburgh} & 2026-09-02 & 20452 & 566 & 1.45 & 1.9 & 3.3 & 288 & 303 & $7.6\times10^{-18}$ & $7.6\times10^{-18}$ & $7.6\times10^{-18}$ \\
+henicosacene & STO-3G & $10^{6}$ & dLUCJ & \texttt{pittsburgh} & 2026-09-23 & 20487 & 563 & 1.60 & 1.8 & 3.9 & 247 & 287 & $8.2\times10^{-19}$ & $8.2\times10^{-19}$ & $8.2\times10^{-19}$ \\
 \end{longtable}
 }

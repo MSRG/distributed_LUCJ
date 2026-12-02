@@ -63,6 +63,9 @@ NODES = [
     dict(id='ts_rc', t='item', k='SI table', label='Hardware vs random bitstrings, chains and polyacenes', grp='Supplementary', tex='tab:random_chains · SI.tex', path='SI.tex',
          desc='Recovered correlation-energy fraction from hardware and from paired uniformly random bitstrings (same n_b).',
          flags=[('hand', 'Body pasted from tab_random_chains.tex into SI.tex.')]),
+    dict(id='ts_sd', t='item', k='SI table', label='Raw-count diagnostics by spin sector', grp='Supplementary', tex='tab:sector_diag · SI.tex', path='SI.tex',
+         desc='Valid fraction and mean excitation level of the alpha and beta strings, LUCJ and dLUCJ on ibm_pittsburgh with 8x10^4 evaluations.',
+         flags=[('hand', 'Body pasted from tab_sector_diag.tex into SI.tex; the caption was split into one sentence per line.')]),
     dict(id='ts_qc', t='item', k='SI table', label='Circuit size and device calibration of every hardware run', grp='Supplementary', tex='tab:qpu_calibration · SI.tex', path='SI.tex',
          desc='CZ count/depth per executed circuit next to the median CZ, sqrt(X) and readout error and T1/T2 over the qubits and couplers used, at execution time.',
          flags=[('hand', 'Body pasted from tab_qpu_calibration.tex into SI.tex. ibm_quebec jobs (8x10^4 LUCJ, H26 on) are not visible from the current IBM Quantum instances; their calibration is listed as --.')]),
@@ -174,8 +177,22 @@ NODES = [
     dict(id='g_ct_ch', t='script', label='circuit_tables.py · write_chains()', src=E + 'circuit_tables.py', fn=['write_chains', 'chain_rows'], run='python circuit_tables.py'),
     dict(id='g_qinv', t='script', label='qpu_job_inventory.py', src=E + 'qpu_job_inventory.py', run='python qpu_job_inventory.py (needs IBM_QUANTUM_TOKEN[_NA,_EU])'),
     dict(id='g_qcal', t='script', label='qpu_calibration.py', src=E + 'qpu_calibration.py', run='python qpu_calibration.py (~25 min, reads .qpy)'),
-    dict(id='g_ct_qc', t='script', label='circuit_tables.py · write_qpu_calibration()', src=E + 'circuit_tables.py', fn='write_qpu_calibration', run='python circuit_tables.py'),
+    dict(id='g_ct_qc', t='script', label='circuit_tables.py · write_qpu_calibration()', src=E + 'circuit_tables.py', fn=['write_qpu_calibration', 'esp_sector'], run='python circuit_tables.py'),
     dict(id='o_tqc', t='out', label='tab_qpu_calibration.tex', path=E + 'manuscript_tables/tab_qpu_calibration.tex', match=r'tab_qpu_calibration\.tex$'),
+    dict(id='g_lse', t='script', label='lucj_sector_esp.py', src=E + 'lucj_sector_esp.py', run='DATA=<checkout with the .qpy files> python lucj_sector_esp.py',
+         desc='Per-spin-sector ESP of the monolithic LUCJ circuits: gates in the backward light cone of the alpha (beta) measurements of the ISA circuit, '
+              'with the median error rates of qpu_calibration.csv (Arno 11-27, point 1b).'),
+    dict(id='d_lse', t='data', label='lucj_sector_esp.csv', path=E + 'manuscript_data/lucj_sector_esp.csv', match=EXP + r'lucj_sector_esp\.csv$',
+         desc='Per LUCJ run: CZ count, CZ in the alpha and beta light cones, whole-circuit and per-sector ESP. Read by write_qpu_calibration().'),
+    dict(id='g_sd', t='script', label='sector_diagnostics.py', src=E + 'sector_diagnostics.py', run='DATA=<checkout with the counts> python sector_diagnostics.py',
+         desc='Valid fraction and mean excitation level of the alpha and beta strings separately, per measured shot and unweighted, LUCJ from counts.npz '
+              'and dLUCJ from the raw registers in ~/dLUCJ_qpd_raw (Arno 11-27, point 1c).'),
+    dict(id='d_sd', t='data', label='sector_diagnostics.csv', path=E + 'manuscript_data/sector_diagnostics.csv', match=EXP + r'sector_diagnostics\.csv$'),
+    dict(id='o_tsd', t='out', label='tab_sector_diag.tex', path=E + 'manuscript_tables/tab_sector_diag.tex', match=r'tab_sector_diag\.tex$'),
+    dict(id='d_ucd', t='data', label='uniform_control_dims.csv', path=E + 'manuscript_data/uniform_control_dims.csv', match=EXP + r'uniform_control_dims\.csv$',
+         desc='RAMPS-selected dimension of the lowest-energy batch for the H34/H42 uniform controls and their hardware runs, parsed by hand from the '
+              'Nibi/Fir job logs named in the file. Typed into tab:uniform_chains.',
+         flags=[('hand', 'Values typed into tab:uniform_chains in SI.tex.')]),
     dict(id='g_ct_rc', t='script', label='circuit_tables.py · write_random_chains()', src=E + 'circuit_tables.py', fn='write_random_chains', run='python circuit_tables.py'),
     dict(id='g_ct_ctl', t='script', label='circuit_tables.py · write_diatomic_control()', src=E + 'circuit_tables.py', fn='write_diatomic_control',
          run='python circuit_tables.py'),
@@ -431,6 +448,7 @@ d_chains_v2 g_ct_en; d_v2stats g_ct_en; d_crefs g_ct_en; g_ct_en o_tce; o_tce ts
 g_md d_crefs; d_chains_v2 g_ct_rg; d_crefs g_ct_rg; g_ct_rg o_trg; o_trg ts7b; d_crefs fig3
 d_chains_v2 g_ct_en20; d_v2stats g_ct_en20; g_ct_en20 o_tce20; o_tce20 ts7
 d_dia g_ct_ctl; g_ct_ctl o_tctl; o_tctl ts6; d_rc2 g_ct_rc; d_crefs g_ct_rc; d_crefs nb_ph; g_ct_rc o_trc; o_trc ts_rc
+d_qcal g_lse; g_lse d_lse; d_lse g_ct_qc; r_c_fcid g_sd; g_sd d_sd; d_sd o_tsd; g_sd o_tsd; o_tsd ts_sd
 g_qinv d_qinv; d_qinv g_qcal; g_qcal d_qcal; d_qcal g_ct_qc; r_c_meta_q g_ct_qc; r_c_meta_p g_ct_qc; g_ct_qc o_tqc; o_tqc ts_qc; d_qcal g_mn; r_c_meta_pl g_mn; r_c_meta_p g_mn
 r_c_meta_p m_circ; r_c_meta_q m_circ; g_cd m_circ
 d_cdiag g_rst_diag; g_cd g_rst_diag; g_rst_diag o_tdiag; o_tdiag ts8
