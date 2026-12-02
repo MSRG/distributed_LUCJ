@@ -117,6 +117,21 @@ def recombine_qpd_subexperiments(alpha_results, beta_results, coefficients, sign
     return bitstring_matrix, weights / total
 
 
+def signed_subexperiment_counts(alpha_data, beta_data):
+    """Signed counts of ONE subexperiment: {beta|alpha string: sum over its shots of
+    (-1)**(parity(alpha qpd bits) + parity(beta qpd bits))}. Multiplying by the subexperiment's
+    coefficient c_i and summing over subexperiments gives the same weights as
+    recombine_qpd_subexperiments. For code that keeps per-subexperiment count dicts."""
+    joined = BitArray.concatenate_bits([alpha_data[OBS_REGISTER], beta_data[OBS_REGISTER]])
+    shots = joined.num_shots
+    sign = (qpd_parity_sign(_register_bits(alpha_data, QPD_REGISTER), shots)
+            * qpd_parity_sign(_register_bits(beta_data, QPD_REGISTER), shots))
+    out = {}
+    for s, sg in zip(joined.get_bitstrings(), sign):
+        out[s] = out.get(s, 0) + int(sg)
+    return out
+
+
 def quasi_to_probabilities(weights, mode="clip"):
     """Turn recombined QPD weights (may be negative) into a probability vector for SQD sampling.
 
@@ -251,6 +266,7 @@ class LUCJ:
                  enable_measure_twirling=False,
                  transpile_num_processes=None,
                  negative_weights='clip',
+                 sqd_seed=12345,
                  verbose=False):
                  # shot_scaling=True
                  # fractional_gates=False):# GMJ 11/14/25:removed as it's not implemented
@@ -360,6 +376,10 @@ class LUCJ:
             default (one per physical core). Each worker holds a full copy of a large circuit,
             so lower this for large active spaces to avoid running out of memory.
 
+        sqd_seed: int or None (default = 12345)
+            Seed of the SQD random draws (configuration recovery and batch sampling) on both the
+            Fulqrum and the PySCF/Dice paths. None reproduces the old unseeded Fulqrum runs.
+
         negative_weights: str (default = 'clip')
             dLUCJ only, Fulqrum path. How the negative entries of the recombined QPD
             quasi-probability are handled before SQD sampling: 'clip' (zero and renormalise,
@@ -415,6 +435,7 @@ class LUCJ:
         if negative_weights not in NEGATIVE_WEIGHT_MODES:
             raise ValueError(f"negative_weights must be one of {NEGATIVE_WEIGHT_MODES}, got {negative_weights!r}")
         self.negative_weights = negative_weights
+        self.sqd_seed = sqd_seed
         # Number of QPD samples drawn by generate_cutting_experiments. Finite (1,000) for hardware
         # runs; exact (noiseless, all-terms) tests need np.inf.
         self.qpd_num_samples = 1_000
@@ -583,7 +604,7 @@ class LUCJ:
             self.eri = pyscf.ao2mo.restore(1, cas._eri, num_orbitals)
             self.nuclear_repulsion_energy = cas.mol.energy_nuc()
         else:
-            print("Invalid options")
+            raise FileNotFoundError(f"fcidump_file not found: {self.fcidump_file}")
             
         
         # Get CCSD t2 amplitudes for initializing the ansatz. Only Circuit() (called from
@@ -647,7 +668,9 @@ class LUCJ:
         if self.verbose:
             print("Running ffsim")
         if self.open_shell:
-            beta_beta_indices = [(p, p + 1) for p in range(self.num_orbitals - 2)]
+            # Same nearest-neighbour pairs as alpha-alpha. This was range(norb - 2) until 2026-12-01,
+            # which dropped the last beta-beta pair from every open-shell circuit run so far.
+            beta_beta_indices = [(p, p + 1) for p in range(self.num_orbitals - 1)]
             ucj_op = ffsim.UCJOpSpinUnbalanced.from_t_amplitudes(
                 t2=self.t2,
                 t1=self.t1,
@@ -1252,7 +1275,8 @@ class LUCJ:
             nelec=(self.num_elec_a,self.num_elec_b),
             num_batches=self.num_batches,
             max_iterations=self.max_iterations,
-            carryover_threshold=self.carryover_threshold
+            carryover_threshold=self.carryover_threshold,
+            seed=self.sqd_seed
         )
 
         # self.total_energy/self.subspace_dimension keep their existing meaning (the final
@@ -1335,7 +1359,7 @@ class LUCJ:
                 symmetrize_spin=self.symmetrize_spin,
                 carryover_threshold=self.carryover_threshold,
                 callback=callback,
-                seed=12345
+                seed=self.sqd_seed
             )        
         except ValueError as e:
             print(f"ValueError {e}")
@@ -1365,7 +1389,7 @@ class LUCJ:
                 carryover_threshold=self.carryover_threshold,
                 callback=callback,
                 initial_occupancies=(occ_a,occ_b), # Pass the HF guess
-                seed=12345
+                seed=self.sqd_seed
             )              
         self.result_history = result_history
 

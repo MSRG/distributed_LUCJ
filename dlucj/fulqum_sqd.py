@@ -119,7 +119,8 @@ def diagonalize_fermionic_hamiltonian(
     max_iterations=10,
     carryover_threshold=1e-10,
     current_occupancies=None,
-    tol=1e-10): 
+    tol=1e-10,
+    seed=None): 
     fermionic_op = integrals_to_fq_fermionic_op( one_body_integrals=hcore, two_body_integrals=eri)
     fulqrum_operator = fermionic_op.extended_jw_transformation()
 
@@ -132,7 +133,9 @@ def diagonalize_fermionic_hamiltonian(
     carryover_full_strs = []
     S = None  # Subspace
         # options
-    rng = np.random.default_rng()
+    # seed=None keeps the old (irreproducible) behaviour; pass an int to make a run repeatable.
+    # It drives every recovery and batch draw below.
+    rng = np.random.default_rng(seed)
     iteration_energies = []
     iteration_subspace_dims = []
     final_ci_state = None  # populated from the last iteration's winning batch only

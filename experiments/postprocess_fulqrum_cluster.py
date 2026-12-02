@@ -11,6 +11,7 @@ from shutil import move
 import seaborn as sns
 import matplotlib.pyplot as plt
 from dlucj.generallucj import LUCJ
+from dlucj.sqd_inputs import counts_file, result_tag
 from itertools import product
 from qiskit import qpy
 from glob import glob
@@ -104,18 +105,19 @@ if os.path.exists(name_basis_layer_path) is False:
     os.mkdir(name_basis_layer_path)
 
 print(distributed, layers)
-if distributed:
-    pattern = 'alltoall'
-    counts = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend}_dLUCJ_counts.npz")
-    FCIDUMP = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend}_dLUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend}_dLUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend}_dLUCJ_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
+from dlucj.sqd_inputs import counts_file, fcidump_file, result_tag
+method = 'dLUCJ' if distributed else 'LUCJ'
+pattern = 'alltoall' if distributed else 'heavyhex'
+run_stem = os.path.join(name_basis_layer_path, f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend}_{{method}}")
+tag = result_tag(distributed and os.environ.get("RANDOM_CONTROL") != "1", {negative_weights!r})
+suffix = f"{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches"
+if os.environ.get("RANDOM_CONTROL") == "1":
+    counts = run_stem + "_counts.npz"          # only used to name the synthetic RANDOM counts below
 else:
-    pattern = 'heavyhex'
-    counts = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend}_LUCJ_counts.npz")
-    FCIDUMP = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend}_LUCJ_FCIDUMP")
-    save_energy = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend}_LUCJ_energy_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches.txt")
-    save_SCI = os.path.join(name_basis_layer_path,f"{{shot_ext}}{{name}}_{{basis}}_L{{layers}}_real_{backend}_LUCJ_SCI_{samples_per_batch}spb_{max_iterations}maxiter_{num_batches}batches")
+    counts = counts_file(run_stem, distributed)   # signed counts for dLUCJ (QPD sign + alpha/beta order)
+fcidump = fcidump_file(run_stem)               # Hamiltonian saved with the hardware run
+save_energy = f"{{run_stem}}_{{tag}}_energy_{{suffix}}.json"
+save_SCI = f"{{run_stem}}_{{tag}}_SCI_{{suffix}}"
 
 initlucj = LUCJ(structure, 
                 basis,
@@ -127,7 +129,7 @@ initlucj = LUCJ(structure,
                 spin_sq=spin_sq, 
                 charge=charge, 
                 pattern=pattern, 
-                layers=1,
+                layers=layers,
                 device='real',
                 shots=n_shots, 
                 optimization_level=3, 
@@ -141,6 +143,8 @@ initlucj = LUCJ(structure,
                 max_cycle=200,
                 save_molden=False,
                 n_jobs=n_jobs,
+                negative_weights={negative_weights!r},
+                sqd_seed={sqd_seed},
                 verbose=True)
 
 if os.environ.get("RANDOM_CONTROL") == "1":
@@ -152,6 +156,7 @@ if os.environ.get("RANDOM_CONTROL") == "1":
         # run it explicitly first (with bitarraypath already set so the CCSD-skip gate applies,
         # same cost as the real postprocess call that follows).
         initlucj.bitarraypath = counts
+        initlucj.fcidump_file = fcidump
         initlucj.Initialize()
         cd = generate_counts_bipartite_hamming(
             n_shots, n_qubits,
@@ -161,17 +166,29 @@ if os.environ.get("RANDOM_CONTROL") == "1":
         bm, pa = counts_to_arrays(cd)
         np.savez(random_counts, bitstring_matrix_full=bm, probs_arr_full=pa)
     counts = random_counts
-    save_energy = save_energy.replace("_energy_", "_RANDOM_energy_")
-    save_SCI = save_SCI.replace("_SCI_", "_RANDOM_SCI_")
+    save_energy = save_energy.replace(f"_{{tag}}_energy_", f"_RANDOM_{{tag}}_energy_")
+    save_SCI = save_SCI.replace(f"_{{tag}}_SCI_", f"_RANDOM_{{tag}}_SCI_")
 
 print(name, basis, distributed, layers)
-if os.path.exists(counts) is True:
-    finalE, subspace_dimension = initlucj(runjobs=False,postprocess=True,bitarraypath=counts,usefulqrum=True)
-    with open(save_energy, 'w') as f:
-        for i in name, basis, distributed, layers,subspace_dimension, finalE:
-            f.writelines(f"{{i}}\\n")
-else:
-    raise FileNotFoundError(f"Missing counts file: {{counts}}")"""
+if not os.path.exists(counts):
+    raise FileNotFoundError(f"Missing counts file: {{counts}}")
+initlucj(runjobs=False, postprocess=True, bitarraypath=counts, fcidump_file=fcidump, usefulqrum=True)
+result = dict(
+    name=name, basis=basis, backend={backend!r}, method=method, layers=layers, n_shots=n_shots,
+    samples_per_batch={samples_per_batch}, max_iterations={max_iterations}, num_batches={num_batches},
+    final_energy=initlucj.total_energy, min_energy=initlucj.min_energy,
+    mean_energy=initlucj.mean_energy, std_energy=initlucj.std_energy,
+    final_subspace_dimension=initlucj.subspace_dimension,
+    min_subspace_dimension=initlucj.min_subspace_dimension,
+    max_subspace_dimension=initlucj.max_subspace_dimension,
+    counts_file=counts, fcidump_file=fcidump,
+    negative_weights={negative_weights!r} if distributed else None, sqd_seed={sqd_seed},
+)
+if initlucj.sci_state is not None:
+    initlucj.sci_state.save(save_SCI)
+with open(save_energy, 'w') as f:
+    json.dump(result, f, indent=2)
+print(result)"""
 
 
 
@@ -300,6 +317,12 @@ device = 'real'
 # Restrict to specific systems, e.g.  ONLY=H18,undecacene python postprocess_fulqrum_cluster.py
 only = {s for s in os.environ.get("ONLY", "").split(",") if s}
 
+# 2026-12-01: dLUCJ jobs read the signed counts and every job the saved FCIDUMP, with a fixed SQD seed,
+# and write <run>_v3[_<mode>]_energy_*.json (never the old _energy_*.txt names, so no result is overwritten).
+# NEGATIVE_WEIGHTS = clip | nearest | abs (dlucj.generallucj.quasi_to_probabilities).
+NEGATIVE_WEIGHTS = os.environ.get("NEGATIVE_WEIGHTS", "clip")
+SQD_SEED = int(os.environ.get("SQD_SEED", 12345))
+
 
 def stem(name, basis, layers, backend, method):
     return f"{shot_ext}{name}_{basis}_L{layers}_{device}_{backend}_{method}"
@@ -339,17 +362,21 @@ for _, row in rerundf.iterrows():
         distributed = method == 'dLUCJ'
         name_basis_layer_path = os.path.join(name, basis, f"L{layers}")
 
-        if not os.path.exists(os.path.join(name_basis_layer_path, stem(name, basis, layers, backend, method) + "_counts.npz")):
-            print(f"SKIP (no {backend} counts): {name} {basis} {method}")
+        run_stem = os.path.join(name_basis_layer_path, stem(name, basis, layers, backend, method))
+        try:
+            counts_file(run_stem, distributed)     # signed counts for dLUCJ
+        except FileNotFoundError as e:
+            print(f"SKIP ({e})")
             continue
+        tag = result_tag(distributed and os.environ.get("RANDOM_CONTROL") != "1", NEGATIVE_WEIGHTS)
 
         for numbatches in num_batches:
             random_control = os.environ.get("RANDOM_CONTROL") == "1"
-            general_name = f"{stem(name, basis, layers, backend, method)}_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches"
-            energy_file = os.path.join(name_basis_layer_path, f"{stem(name, basis, layers, backend, method)}_energy_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches.txt")
+            general_name = f"{tag}_{stem(name, basis, layers, backend, method)}_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches"
+            energy_file = f"{run_stem}_{tag}_energy_{samples_per_batch}spb_{max_iterations}maxiter_{numbatches}batches.json"
             if random_control:
                 general_name = f"RANDOM_{general_name}"
-                energy_file = energy_file.replace("_energy_", "_RANDOM_energy_")
+                energy_file = energy_file.replace(f"_{tag}_energy_", f"_RANDOM_{tag}_energy_")
 
             if os.path.exists(energy_file):
                 print(f"SKIP (energy exists): {energy_file}")
@@ -372,6 +399,8 @@ for _, row in rerundf.iterrows():
                     max_iterations=max_iterations,
                     num_batches=numbatches,
                     n_shots=n_shots,
+                    negative_weights=NEGATIVE_WEIGHTS,
+                    sqd_seed=SQD_SEED,
                 ))
 
             tier = resource_tier(active_space)

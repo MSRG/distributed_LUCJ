@@ -26,6 +26,9 @@ import pandas as pd
 warnings.filterwarnings('ignore')
 BASE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(BASE)
+# DIATOMIC_V3=1 takes E_dLUCJ from the 2026-12-01 reruns on the signed counts (QPD sign + alpha/beta order,
+# *_v3_energy_..._pyscf.txt from diatomic_solvers_rerun.py) and counts the strings of *_signed_counts.npz.
+V3 = os.environ.get("DIATOMIC_V3") == "1"
 
 
 def read_energy(path):
@@ -109,11 +112,12 @@ def one(combo):
         out['norb'], out['nelec'], out['ms2'] = d['NORB'], d['NELEC'], d['MS2']
         out['fci_dim'] = int(np.prod([__import__('math').comb(d['NORB'], (d['NELEC'] + d['MS2']) // 2),
                                       __import__('math').comb(d['NORB'], (d['NELEC'] - d['MS2']) // 2)]))
-        out['sub_dLUCJ'], out['E_dLUCJ'] = read_energy(pre + 'aachen_dLUCJ_energy_10000spb_10maxiter_15batches_pyscf.txt')
+        tag = '_v3' if V3 else ''
+        out['sub_dLUCJ'], out['E_dLUCJ'] = read_energy(pre + f'aachen_dLUCJ{tag}_energy_10000spb_10maxiter_15batches_pyscf.txt')
         out['sub_LUCJ'], out['E_LUCJ'] = read_energy(pre + 'quebec_LUCJ_energy_10000spb_10maxiter_15batches_pyscf.txt')
         z = np.load(f'{mol}/{basis}/{L}/{mol}_{basis}_{L}_real_ibm_quebec_LUCJ_counts.npz', allow_pickle=True)
         out['unique_LUCJ'] = int(len(z['bitstring_matrix_full']))
-        z = np.load(pre + 'aachen_dLUCJ_counts.npz', allow_pickle=True)
+        z = np.load(pre + ('aachen_dLUCJ_signed_counts.npz' if V3 else 'aachen_dLUCJ_counts.npz'), allow_pickle=True)
         out['unique_dLUCJ'] = int(len(z['bitstring_matrix_full']))
         seed = zlib.crc32(f'{mol}/{basis}/{L}'.encode())          # deterministic (str hash() is randomized per process)
         out['E_random'], out['sub_random'], out['unique_random'] = sqd_random(d, out['unique_LUCJ'], seed)

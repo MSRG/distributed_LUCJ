@@ -1,5 +1,7 @@
 #!/usr/bin/env python
-"""Regenerate every existing SQD production energy result with the post-batch-overwrite-fix
+"""Regenerate every existing SQD production energy result (2026-12-01: now with the signed dLUCJ counts,
+the saved FCIDUMP and a fixed SQD seed, written as *_v3[_<mode>]_energy_*.json into v3_jobs/;
+the notes below describe the original v2 batch-fix rerun) with the post-batch-overwrite-fix
 code (e6d88a0d + this session's cross-iteration min/mean/std/max_subspace_dimension tracking in
 dlucj/fulqum_sqd.py), WITHOUT touching or overwriting any existing result file.
 
@@ -41,9 +43,21 @@ import re
 import json
 from glob import glob
 
+import sys
+
 import pandas as pd
 
-V2_TAG = "v2"
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from dlucj.sqd_inputs import counts_file, fcidump_file, result_tag  # noqa: E402
+
+# Since 2026-12-01 the jobs read the signed dLUCJ counts (QPD sign + alpha/beta order fixed), the
+# FCIDUMP saved with each hardware run, and a fixed SQD seed, and write *_v3[_<mode>]_energy_*.json.
+# NEGATIVE_WEIGHTS picks how negative dLUCJ quasi-probabilities become sampling weights
+# (clip / nearest / abs, see dlucj.generallucj.quasi_to_probabilities); SQD_SEED the SQD seed.
+NEGATIVE_WEIGHTS = os.environ.get("NEGATIVE_WEIGHTS", "clip")
+SQD_SEED = int(os.environ.get("SQD_SEED", 12345))
+# Only dLUCJ results change with the 12-01 fixes; METHODS=LUCJ,dLUCJ also reruns LUCJ (seed + FCIDUMP only).
+METHODS = set(os.environ.get("METHODS", "dLUCJ").split(","))
 
 # --- chemistry parameter lookup, merged across every table the production generators draw from ---
 data_cols = ['structure', 'basis', 'sym', 'spin_sq', 'charge', 'n_froz', 'active_space']
@@ -61,7 +75,7 @@ max_jobs = int(os.environ["MAX_JOBS"]) if os.environ.get("MAX_JOBS") else None
 # 1000/2000/5000 were early calibration-sweep samples_per_batch values on the H-chains/acenes,
 # known not to recover chemical accuracy (subspace too small) -- not worth re-post-processing.
 # Production is samples_per_batch=20000 for chains/acenes, =10000 for diatomics; both kept by default.
-OUTDIR = os.environ.get("OUTDIR", "v2_jobs")
+OUTDIR = os.environ.get("OUTDIR", "v3_jobs")   # v2_jobs/ holds the submitted batch-fix jobs and RUNNING.md
 # RANDOM-control energies come from the already-fixed (best-of-K) code on Nibi; set INCLUDE_RANDOM=1 to redo them.
 include_random = os.environ.get("INCLUDE_RANDOM") == "1"
 skip_spb = {int(x) for x in os.environ.get("SKIP_SPB", "1000,2000,5000").split(",") if x}
@@ -139,7 +153,7 @@ def priority(name):
 
 input_template_v2 = """\
 import os, json
-from dlucj.generallucj import LUCJ, combine_subsystem_counts  # noqa: F401 -- fails on pre-f6df3020 dlucj
+from dlucj.generallucj import LUCJ, recombine_qpd_subexperiments  # noqa: F401 -- fails on pre-12-01 dlucj
 
 structure = {structure!r}
 basis = {basis!r}
@@ -154,6 +168,7 @@ pattern = 'alltoall' if distributed else 'heavyhex'
 n_jobs = os.environ.get("SLURM_NTASKS")
 
 counts = {counts_path!r}
+fcidump = {fcidump_path!r}
 old_energy_file = {old_energy_file!r}
 new_energy_file = {new_energy_file!r}
 
@@ -170,7 +185,7 @@ initlucj = LUCJ(structure,
                 spin_sq=spin_sq,
                 charge=charge,
                 pattern=pattern,
-                layers=1,
+                layers=layers,
                 device='real',
                 shots={n_shots},
                 optimization_level=3,
@@ -184,9 +199,11 @@ initlucj = LUCJ(structure,
                 max_cycle=200,
                 save_molden=False,
                 n_jobs=n_jobs,
+                negative_weights={negative_weights!r},
+                sqd_seed={sqd_seed},
                 verbose=True)
 
-initlucj(runjobs=False, postprocess=True, bitarraypath=counts, usefulqrum=True)
+initlucj(runjobs=False, postprocess=True, bitarraypath=counts, fcidump_file=fcidump, usefulqrum=True)
 
 old_final_energy = None
 if os.path.exists(old_energy_file):
@@ -208,6 +225,10 @@ result = dict(
     max_subspace_dimension=initlucj.max_subspace_dimension,
     old_energy_file=old_energy_file,
     old_final_energy=old_final_energy,
+    counts_file=counts,
+    fcidump_file=fcidump,
+    negative_weights={negative_weights!r} if distributed else None,
+    sqd_seed={sqd_seed},
 )
 with open(new_energy_file, 'w') as f:
     json.dump(result, f, indent=2)
@@ -270,27 +291,38 @@ def emit_job(name, basis, layers, backend, method, is_random, spb, maxiter, batc
     append it to the manifest. Returns 'ok', 'already_v2', 'no_counts', or 'no_params'."""
     shot_ext = f"{n_shots}_" if n_shots is not None else ""
     stem = f"{shot_ext}{name}_{basis}_L{layers}_real_{backend}_{method}"
+    distributed = method == "dLUCJ"
+    # the RANDOM control samples are synthetic (no QPD), so their weights are not mode-dependent
+    tag = result_tag(distributed and not is_random, NEGATIVE_WEIGHTS)
     new_energy_file = old_energy_file.replace(
         "_RANDOM_energy_" if is_random else "_energy_",
-        ("_RANDOM_" if is_random else "_") + f"{V2_TAG}_energy_",
+        ("_RANDOM_" if is_random else "_") + f"{tag}_energy_",
     ).replace(".txt", ".json")
 
     if os.path.exists(new_energy_file):
         return "already_v2", None
 
-    counts_path = os.path.join(name, basis, f"L{layers}", f"{stem}_counts.npz")
-    if is_random:
-        counts_path = counts_path.replace("_counts.npz", "_RANDOM_counts.npz")
-    if not os.path.exists(counts_path) and shot_ext:
+    folder = os.path.join(name, basis, f"L{layers}")
+    run_stems = [os.path.join(folder, stem)]
+    if shot_ext:
         # Some older runs (seen on diatomics, and a few H-chain 80k-shot calibration points) wrote
-        # counts.npz WITHOUT the n_shots prefix the energy .txt filename carries -- fall back to that.
-        unprefixed = os.path.join(name, basis, f"L{layers}", f"{stem[len(shot_ext):]}_counts.npz")
-        if is_random:
-            unprefixed = unprefixed.replace("_counts.npz", "_RANDOM_counts.npz")
-        if os.path.exists(unprefixed):
-            counts_path = unprefixed
-    if not os.path.exists(counts_path):
-        return "no_counts", counts_path
+        # their files WITHOUT the n_shots prefix the energy .txt filename carries -- fall back to that.
+        run_stems.append(os.path.join(folder, stem[len(shot_ext):]))
+    counts_path = fcidump_path = None
+    for run_stem in run_stems:
+        try:
+            if is_random:
+                counts_path = run_stem + "_RANDOM_counts.npz"
+                if not os.path.exists(counts_path):
+                    raise FileNotFoundError(counts_path)
+            else:
+                counts_path = counts_file(run_stem, distributed)   # signed counts for dLUCJ
+            fcidump_path = fcidump_file(run_stem)
+            break
+        except FileNotFoundError:
+            counts_path = None
+    if counts_path is None:
+        return "no_counts", os.path.join(folder, stem)
 
     key = (name, basis)
     if key not in all_params.index:
@@ -305,10 +337,9 @@ def emit_job(name, basis, layers, backend, method, is_random, spb, maxiter, batc
     n_froz = int(row["n_froz"])
     active_space = eval(row["active_space"])
 
-    distributed = method == "dLUCJ"
-    general_name = f"{V2_TAG}_{stem}_{spb}spb_{maxiter}maxiter_{batches}batches"
+    general_name = f"{tag}_{stem}_{spb}spb_{maxiter}maxiter_{batches}batches"
     if is_random:
-        general_name = f"{V2_TAG}_RANDOM_{stem}_{spb}spb_{maxiter}maxiter_{batches}batches"
+        general_name = f"{tag}_RANDOM_{stem}_{spb}spb_{maxiter}maxiter_{batches}batches"
 
     cluster, account = target(name, n_shots)
     job_dir = os.path.join(OUTDIR, f"{cluster}_{account}")
@@ -320,6 +351,7 @@ def emit_job(name, basis, layers, backend, method, is_random, spb, maxiter, batc
             layers=layers, backend=backend, samples_per_batch=spb, max_iterations=maxiter,
             num_batches=batches, n_shots=n_shots, name=name, method=method,
             counts_path=counts_path, old_energy_file=old_energy_file, new_energy_file=new_energy_file,
+            fcidump_path=fcidump_path, negative_weights=NEGATIVE_WEIGHTS, sqd_seed=SQD_SEED,
         ))
 
     res = resources(name, n_shots, batches)
@@ -339,7 +371,7 @@ def emit_job(name, basis, layers, backend, method, is_random, spb, maxiter, batc
         est_h=round(res["est_hours"], 1), core_eq=round(core_eq, 1),
         est_node_days=round(core_eq * res["est_hours"] / 24 / NODE_CORES, 3),
         req_node_days=round(core_eq * res["hours"] / 24 / NODE_CORES, 3),
-        counts=counts_path, script=os.path.join(job_dir, f"{general_name}_run.sh"),
+        counts=counts_path, fcidump=fcidump_path, script=os.path.join(job_dir, f"{general_name}_run.sh"),
     ))
     return "ok", None
 
@@ -369,6 +401,8 @@ for path in stale_files:
     layers = int(g["layers"])
     backend = g["backend"]
     method = g["method"]
+    if method not in METHODS:
+        continue
     is_random = g["random"] is not None
     if is_random and not include_random:
         continue
@@ -421,7 +455,7 @@ for path in stale_files:
 # H34 @ 1,000,000 shots: dLUCJ (ibm_aachen) sweeps K=10,15,20,25,30 but LUCJ (ibm_pittsburgh) only
 # has stale files up through K=20 -- its counts.npz already supports deeper K, so synthesize the
 # missing K=25,30 jobs directly (no stale .txt to parse them from) to match dLUCJ's sweep depth.
-for basis in ("STO-3G", "cc-pVDZ", "cc-pVTZ"):
+for basis in (("STO-3G", "cc-pVDZ", "cc-pVTZ") if "LUCJ" in METHODS else ()):
     existing = os.path.join(
         "H34", basis, "L1",
         "1000000_H34_" + basis + "_L1_real_ibm_pittsburgh_LUCJ_energy_20000spb_10maxiter_20batches.txt",
@@ -451,13 +485,13 @@ os.makedirs(OUTDIR, exist_ok=True)
 man = pd.DataFrame(manifest)
 if not man.empty:
     man = man.sort_values(["priority", "name", "n_shots", "K", "basis", "method"], kind="stable")
-    man.to_csv(os.path.join(OUTDIR, "v2_manifest.csv"), index=False)
+    man.to_csv(os.path.join(OUTDIR, "manifest.csv"), index=False)
     for (cluster, account), m in man.groupby(["cluster", "account"], sort=False):
         with open(os.path.join(OUTDIR, f"{cluster}_{account}", "manifest.txt"), "w") as f:
             f.write("\n".join(os.path.basename(p) for p in m.script) + "\n")
 
 print(f"{len(stale_files)} stale energy files found on disk")
-print(f"{n_already_v2} already have a v2 result (skipped, idempotent)")
+print(f"{n_already_v2} already have a result with this tag (skipped, idempotent)")
 print(f"{skipped_debug_system} skipped: H14 (debug-only system, not in the manuscript chain set)")
 print(f"{skipped_invalid_backend} skipped: H-chain on ibm_quebec (no quebec runs are valid for H-chains, either method)")
 print(f"{skipped_unmatched_k} skipped: H34/H42/H50 LUCJ K=5 @ 80k shots (dLUCJ sweep starts at K=10, drop to match)")
@@ -469,7 +503,7 @@ if skipped_no_counts:
 print(f"{len(skipped_no_params)} skipped: no chemistry params found for (name, basis)")
 if skipped_no_params:
     print("  missing params for:", sorted(set(skipped_no_params)))
-print(f"\n{len(manifest)} v2 jobs written under {OUTDIR}/ (NOT submitted)")
+print(f"\n{len(manifest)} jobs written under {OUTDIR}/ (NOT submitted)")
 if not man.empty:
     pd.set_option("display.width", 200)
     print(man.groupby(["cluster", "account"]).agg(jobs=("K", "size"), est_node_days=("est_node_days", "sum"),

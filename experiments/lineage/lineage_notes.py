@@ -101,6 +101,15 @@ NODES = [
          desc='Best v2 SQD energy per polyacene; written by compile_energies.py.'),
     dict(id='d_updia2', t='data', label='updated_postprocessed_diatomics_v2.xlsx', path=E + 'updated_postprocessed_diatomics_v2.xlsx', match=r'updated_postprocessed_diatomics_v2\.xlsx$',
          desc='v2 diatomic SQD energies; written by compile_energies.py.', flags=[('unused', 'Not read by the Fig. 2 notebook, which reads the PySCF sheet.')]),
+    dict(id='d_bestH3', t='data', label='best_Hchains_v3_<SHOTS>.xlsx', path=E + 'best_Hchains_v3_{80000,1000000}.xlsx', match=r'best_Hchains_v3_[^/]*\.xlsx$',
+         desc='compile_energies.py --v3 <mode>: dLUCJ from the 2026-12-01 signed-counts reruns (*_dLUCJ_v3_<mode>_energy_*.json), LUCJ from v2.'),
+    dict(id='d_bestA3', t='data', label='best_nacenes_v3_<SHOTS>.xlsx', path=E + 'best_nacenes_v3_{80000,1000000}.xlsx', match=r'best_nacenes_v3_[^/]*\.xlsx$',
+         desc='As best_Hchains_v3 for the polyacenes.'),
+    dict(id='d_updia3', t='data', label='updated_*postprocessed_diatomics_v3.xlsx', match=r'updated_(pyscf_|combined_)?postprocessed_diatomics_v3\.xlsx$',
+         path=E + 'updated_postprocessed_diatomics_v3.xlsx, updated_pyscf_postprocessed_diatomics_v3.xlsx, updated_combined_postprocessed_diatomics_v3.xlsx',
+         desc='Diatomic sheets with the dLUCJ rows from the signed-counts reruns (diatomic_solvers_rerun.py / repostprocess_v2.py).'),
+    dict(id='d_rc3', t='data', label='random_control_v3.xlsx', path=E + 'random_control_v3.xlsx', match=r'random_control_v3\.xlsx$',
+         desc='RANDOM controls (unchanged, v2) paired with the v3 hardware results.'),
     dict(id='d_qinv', t='data', label='qpu_job_inventory.json', path=E + 'manuscript_data/qpu_job_inventory.json', match=r'qpu_job_inventory\.json$',
          desc='Every chain/acene jobid file resolved on the IBM Quantum platform: account, backend, creation time (None if not retrievable).'),
     dict(id='d_qcal', t='data', label='qpu_calibration.csv', path=E + 'manuscript_data/qpu_calibration.csv', match=r'qpu_calibration\.csv$',
@@ -256,6 +265,9 @@ NODES = [
          desc='LUCJ class: builds the (d)LUCJ circuits, submits them, and writes <run>_FCIDUMP, _meta.json, _job_metadata.json (labelled job ids, settings, versions) and _counts.npz. '
               'Since 2026-12-01 dLUCJ runs also write _raw_registers_alpha/_beta.npz (observable + qpd bits per subexperiment) and _signed_counts.npz '
               '(per-shot QPD sign restored; the SQD input). dLUCJ _counts.npz stays the legacy unsigned recombination. Also the SQD post-processing entry point.'),
+    dict(id='l_sqdin', t='lib', label='dlucj/sqd_inputs.py', src='dlucj/sqd_inputs.py',
+         desc='Input/output names for re-post-processing a saved run: signed counts for dLUCJ (never the legacy counts.npz), '
+              'the saved FCIDUMP, and the v3 result tag. Used by every SQD rerun driver.'),
     dict(id='l_cls', t='lib', label='dlucj/classical.py', src='dlucj/classical.py', desc='Classical reference methods (HF, CASCI, HCI, DMRG) used by the classical_data scripts.'),
 
     # ---------------------------------------------------------------- derived data
@@ -320,6 +332,15 @@ NODES = [
          desc='two_qubit_count_alpha, overhead (κ²), cuts, coefficients (QPD subexperiments), shots_per_subcircuit.'),
     dict(id='r_c_fcid', t='raw', label='Chain/acene FCIDUMPs', path=E + '<name>/<basis>/L1/*_FCIDUMP', match=r'^(\*/)+\*FCIDUMP$',
          desc='counts_diagnostics.analyze() reads NORB/NELEC from the FCIDUMP next to each counts file.'),
+    dict(id='r_signed', t='raw', label='Signed dLUCJ counts', path=E + '<name>/<basis>/L*/<shots>_<name>_<basis>_L*_real_<backend>_dLUCJ_signed_counts.npz',
+         match=r'signed_counts\.npz$',
+         desc='Per-shot QPD sign restored, beta|alpha strings in the right order; the SQD input for every dLUCJ run since 2026-12-01 '
+              '(written by generallucj for new runs and by qpd_signed_recombine.py from the raw registers for older ones).'),
+    dict(id='r_c_energy_v3', t='raw', label='SQD energies (v3, signed counts)',
+         path=E + '<name>/<basis>/L*/<run>_v3[_<mode>]_energy_<spb>spb_<maxiter>maxiter_<batches>batches.json, <run>_v3[_<mode>]_energy_..._<solver>.txt',
+         match=r'_v3(_\w+)?_energy_',
+         desc='2026-12-01 reruns: signed dLUCJ counts, the FCIDUMP saved with the hardware run, sqd_seed=12345. '
+              'Tag v3_<mode> when the result depends on the negative-weight mode (Fulqrum), plain v3 otherwise (PySCF/Dice).'),
     dict(id='r_c_energy_v2', t='raw', label='Chain/acene SQD energies (v2, batch-fixed)',
          path=E + '<name>/<basis>/L1/<shots>_<name>_<basis>_L1_real_<backend>_<method>_v2_energy_<spb>spb_<maxiter>maxiter_<batches>batches.json',
          match=r'v2_energy_\*spb_\*maxiter_\*batches\.json$',
@@ -430,7 +451,8 @@ l_gen nb_run; p_dia nb_run; p_h2n nb_run; p_acene nb_run; nb_run r_dq_counts; nb
 l_gen nb_hwc; p_h2n nb_hwc; nb_hwc r_c_counts_p8; nb_hwc r_c_counts_q8; nb_hwc r_c_meta_p; nb_hwc r_c_meta_q; nb_hwc r_c_fcid
 l_gen nb_hwa; p_acene nb_hwa; nb_hwa r_c_counts_p8; nb_hwa r_c_meta_p; nb_hwa r_c_fcid
 l_gen nb_pf; p_dia nb_pf; r_da_counts nb_pf; r_dq_counts nb_pf; r_da_fcid nb_pf; nb_pf r_d_energy
-l_gen g_pfc; p_h2n g_pfc; p_acene g_pfc; r_c_counts_p8 g_pfc; r_c_counts_q8 g_pfc; r_c_fcid g_pfc; g_pfc r_c_energy
+l_gen g_pfc; p_h2n g_pfc; p_acene g_pfc; r_c_counts_p8 g_pfc; r_c_counts_q8 g_pfc; r_c_fcid g_pfc; g_pfc r_c_energy_v3
+l_sqdin g_pfc; r_signed g_pfc; g_ce d_bestH3; g_ce d_bestA3; g_ce d_updia3; g_ce d_rc3; r_c_energy_v3 g_ce; r_signed g_dc
 l_gen g_pdice; p_h2n g_pdice; r_c_counts_q4 g_pdice; r_c_fcid g_pdice; g_pdice r_c_energy
 l_gen nb_plf; p_h2n nb_plf; r_c_counts_q4 nb_plf; r_c_fcid nb_plf; nb_plf r_c_energy
 l_gen g_phl; p_acene g_phl; r_c_counts_p8 g_phl; r_c_fcid g_phl; g_phl r_c_energy
@@ -470,6 +492,7 @@ nb_hwd r_da_meta; nb_run r_dq_meta; nb_run r_c_meta_q; nb_hwc r_c_meta_p; nb_hwc
 nb_hwd r_jobid; nb_run r_jobid; nb_hwc r_jobid; nb_hwa r_jobid; r_c_meta_p g_cbl; r_jobid g_cbl
 l_cls g_rh; g_rh r_cl_energy; l_cls g_ra; g_ra r_cl_energy
 r_c_counts_p8 g_pfc; r_c_counts_q8 g_pfc; r_c_fcid g_pfc; r_c_counts_q4 g_pdice; r_c_fcid g_pdice
+g_pfc r_c_energy_v3; r_signed g_pfc; r_c_energy_v3 g_ce
 r_c_meta_p g_qnw; r_da_meta g_qnw
 """
 # Metadata, job ids and FCIDUMPs are written inside dlucj.generallucj.initlucj(); run_hchains.py / run_nacenes.py and the

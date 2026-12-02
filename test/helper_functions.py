@@ -729,28 +729,16 @@ class ExperimentManager:
         service = QiskitRuntimeService(
             channel=self.channel,
             instance=self.instance)
-     
-        
-        
+        job_results = None   # stays None until the job(s) are done
+
         if distributed:
             job = service.job(jobid)
-            job=service.jobs(session_id=job.session_id)
-            
+            # service.jobs() lists newest first; alpha (label 0) is the job submitted first.
+            jobs = sorted(service.jobs(session_id=job.session_id), key=lambda j: j.creation_date)
+            if len(jobs) == 2 and jobs[0].done() and jobs[1].done():
+                job_results = {0: jobs[0].result(),
+                               1: jobs[1].result()}
 
-            jobid = {0 : job[0],
-                     1 : job[1]}
-            
-            job0 = jobid[0]
-            job1 = jobid[1]
-
-            if jobid[0].done() and jobid[0].done():
-                job0_results = job0.result()
-                job1_results = job1.result()
-
-
-                job_results = {0 : job0_results,
-                               1 : job1_results}
-                
         else:
             job = service.job(jobid)
             if job.done():
@@ -762,14 +750,12 @@ class ExperimentManager:
                 a_res = job_results[0]
                 b_res = job_results[1]
             
-                counts = []
-                for a,b in zip(a_res, b_res):
-                    a_count = a.data['observable_measurements'].get_counts()
-                    b_count = b.data['observable_measurements'].get_counts()
-
-                    ab_count = {bk+ak:(av+bv)//2 for (ak,av),(bk,bv) \
-                                in zip(a_count.items(),b_count.items())}
-                    counts.append(ab_count)
+                # One dict per subexperiment of beta|alpha strings -> signed shot counts: each shot
+                # carries (-1)**parity of both halves' qpd_measurements (see
+                # dlucj.generallucj.signed_subexperiment_counts). The coefficient-weighted sums in
+                # post_process*() below are only correct with these signed counts.
+                from dlucj.generallucj import signed_subexperiment_counts
+                counts = [signed_subexperiment_counts(a.data, b.data) for a, b in zip(a_res, b_res)]
             else:
                 pub_result = job_results[0]
                 counts = pub_result.data.meas.get_counts()
@@ -898,14 +884,12 @@ class ExperimentManager:
                 a_res = job_results[0]
                 b_res = job_results[1]
             
-                counts = []
-                for a,b in zip(a_res, b_res):
-                    a_count = a.data['observable_measurements'].get_counts()
-                    b_count = b.data['observable_measurements'].get_counts()
-
-                    ab_count = {bk+ak:(av+bv)//2 for (ak,av),(bk,bv) \
-                                in zip(a_count.items(),b_count.items())}
-                    counts.append(ab_count)
+                # One dict per subexperiment of beta|alpha strings -> signed shot counts: each shot
+                # carries (-1)**parity of both halves' qpd_measurements (see
+                # dlucj.generallucj.signed_subexperiment_counts). The coefficient-weighted sums in
+                # post_process*() below are only correct with these signed counts.
+                from dlucj.generallucj import signed_subexperiment_counts
+                counts = [signed_subexperiment_counts(a.data, b.data) for a, b in zip(a_res, b_res)]
             else:
                 pub_result = job_results[0]
                 counts = pub_result.data.meas.get_counts()

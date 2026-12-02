@@ -175,6 +175,8 @@ def quantum_diatomics_solver(names, solver):
     rows = []
     for nam in names:
         for i in glob(f"{nam}/*/*/10000*energy_10000spb_10maxiter_15batches_{solver}.txt"):
+            if "_v3" in os.path.basename(i):     # 12-01 reruns go to the *_v3 sheets only
+                continue
             name, basis, distributed, layers, subspace, energy = np.genfromtxt(i, dtype=str)
             rows.append((name, basis, eval(distributed), int(layers), int(subspace), float(energy.strip("'[]'"))))
     return pd.DataFrame(rows, columns=["Name", "Basis Set", "Distributed", "Layers", "Subspace", "Energy"])
@@ -213,6 +215,34 @@ def v2_runs(pattern):
     return pd.DataFrame(rows, columns=V2_COLUMNS).astype({"Random": bool}) if rows else None
 
 
+def v3_fetcher(mode):
+    """Runs for the *_v3 sheets: dLUCJ from the signed-counts reruns (*_dLUCJ_v3_<mode>_energy_*.json,
+    2026-12-01 QPD-sign and alpha/beta fixes), LUCJ from the v2 results, which those fixes do not touch.
+    The RANDOM controls are synthetic samples without QPD, so they stay v2."""
+    def runs(pattern):
+        if "_RANDOM_v2_energy_" in pattern:
+            return v2_runs(pattern)
+        parts = [v2_runs(pattern.replace("_v2_energy_", f"_dLUCJ_v3_{mode}_energy_")),
+                 v2_runs(pattern.replace("_v2_energy_", "_LUCJ_v2_energy_"))]
+        parts = [p for p in parts if p is not None]
+        return pd.concat(parts, ignore_index=True) if parts else None
+    return runs
+
+
+def quantum_diatomics_solver_v3(names, solver, mode):
+    """dLUCJ rows from the v3 solver reruns (Fulqrum tagged with the weight mode), LUCJ rows as before."""
+    tag = f"v3_{mode}" if solver == "fulqrum" else "v3"
+    rows = []
+    for nam in names:
+        paths = [i for i in glob(f"{nam}/*/*/10000*energy_10000spb_10maxiter_15batches_{solver}.txt")
+                 if "_v3" not in os.path.basename(i) and "_dLUCJ_" not in os.path.basename(i)]
+        paths += glob(f"{nam}/*/*/10000*_dLUCJ_{tag}_energy_10000spb_10maxiter_15batches_{solver}.txt")
+        for i in paths:
+            name, basis, distributed, layers, subspace, energy = np.genfromtxt(i, dtype=str)
+            rows.append((name, basis, eval(distributed), int(layers), int(subspace), float(energy.strip("'[]'"))))
+    return pd.DataFrame(rows, columns=["Name", "Basis Set", "Distributed", "Layers", "Subspace", "Energy"])
+
+
 def _with_dmrg(df, ref):
     dmrg = ref.loc[ref["Method"] == "DMRG", ["Basis Set", "Name", "Energy"]].rename(columns={"Energy": "DMRG_Energy"})
     df = df.merge(dmrg, on=["Basis Set", "Name"], how="left")
@@ -220,8 +250,9 @@ def _with_dmrg(df, ref):
     return df
 
 
-def quantum_hchains_v2(ref):
-    df = v2_runs(f"H*/*/*/{SHOTS}_*_v2_energy_*.json")
+def quantum_hchains_v2(ref, runs=None):
+    runs = runs or v2_runs
+    df = runs(f"H*/*/*/{SHOTS}_*_v2_energy_*.json")
     df = df[~df["Random"] & df["Name"].str.fullmatch(r"H\d+")].copy()
     df = df[df.apply(_reported_backend, axis=1)]
     df["2n"] = [int(n.replace("H", "")) for n in df["Name"]]
@@ -231,25 +262,27 @@ def quantum_hchains_v2(ref):
     return df.reset_index(drop=True)
 
 
-def quantum_nacenes_v2(ref):
-    df = pd.concat([v2_runs(f"{mol}/*/*/{SHOTS}_*_v2_energy_*.json") for mol in ACENES], ignore_index=True)  # concat drops the None
+def quantum_nacenes_v2(ref, runs=None):
+    runs = runs or v2_runs
+    df = pd.concat([runs(f"{mol}/*/*/{SHOTS}_*_v2_energy_*.json") for mol in ACENES], ignore_index=True)  # concat drops the None
     df = df[~df["Random"]]
     df = df[df.apply(_reported_backend, axis=1)]
     return _with_dmrg(df, ref).sort_values(by=["Name", "Basis Set", "Distributed", "NumBatches"]).reset_index(drop=True)
 
 
-def quantum_diatomics_v2(names):
-    df = pd.concat([v2_runs(f"{nam}/*/*/10000_*_v2_energy_*.json") for nam in names], ignore_index=True)
+def quantum_diatomics_v2(names, runs=None):
+    runs = runs or v2_runs
+    df = pd.concat([runs(f"{nam}/*/*/10000_*_v2_energy_*.json") for nam in names], ignore_index=True)
     df = df[~df["Random"]].copy()
     df["Distributed"] = df["Distributed"] == "dLUCJ"
     return df[["Name", "Basis Set", "Distributed", "Layers", "Subspace", "Energy", "Backend", "NumBatches"]].reset_index(drop=True)
 
 
-def random_control_v2(refs):
+def random_control_v2(refs, runs=None):
     """Each RANDOM run next to the hardware run with the same system, shots, method, backend and K."""
     rnd = pd.concat([v2_runs(f"{g}/*/*/*_RANDOM_v2_energy_*.json") for g in ["H*"] + ACENES], ignore_index=True)
     rnd = rnd[rnd["Random"]].drop(columns="Random")
-    hw = pd.concat([v2_runs(f"{g}/*/*/*_v2_energy_*.json") for g in ["H*"] + ACENES], ignore_index=True)
+    hw = pd.concat([(runs or v2_runs)(f"{g}/*/*/*_v2_energy_*.json") for g in ["H*"] + ACENES], ignore_index=True)
     hw = hw[~hw["Random"]].drop(columns="Random")
     keys = ["Name", "Basis Set", "Distributed", "Layers", "SamplesPerBatch", "MaxIter", "NumBatches", "Backend", "Shots"]
     df = rnd.merge(hw, on=keys, how="left", suffixes=("_random", "_hardware"))
@@ -288,6 +321,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--write", action="store_true", help="write the sheets (default: dry run)")
     ap.add_argument("--v2", action="store_true", help="compile the batch-fixed *_v2_energy_*.json results into *_v2 sheets")
+    ap.add_argument("--v3", metavar="MODE", choices=["clip", "nearest", "abs"],
+                    help="compile the 12-01 signed-counts dLUCJ reruns made with this negative-weight mode into *_v3 sheets")
     args = ap.parse_args()
     os.chdir(HERE)
 
@@ -301,6 +336,26 @@ def main():
     dicedf = quantum_diatomics_solver(diatomic_names, "dice")
 
     ref_keys = ["Name", "Basis Set", "Method"]
+    if args.v3:
+        runs = v3_fetcher(args.v3)
+        refs = pd.concat([ref_h, ref_n])
+        solver = {s: quantum_diatomics_solver_v3(diatomic_names, s, args.v3) for s in ("pyscf", "fulqrum", "dice")}
+        d_keys = ["Name", "Basis Set", "Distributed", "Layers"]
+        sheets = [
+            (f"best_Hchains_v3_{SHOTS}.xlsx", quantum_hchains_v2(ref_h, runs), ["Name", "Basis Set", "Distributed", "Layers", "NumBatches", "Backend"]),
+            (f"best_nacenes_v3_{SHOTS}.xlsx", quantum_nacenes_v2(ref_n, runs), ["Name", "Basis Set", "Distributed", "Layers", "NumBatches", "Backend"]),
+            ("updated_postprocessed_diatomics_v3.xlsx", quantum_diatomics_v2(diatomic_names, runs), ["Name", "Basis Set", "Distributed", "Layers", "NumBatches"]),
+            ("random_control_v3.xlsx", random_control_v2(refs, runs), ["Name", "Basis Set", "Distributed", "Shots", "NumBatches", "Backend"]),
+            ("updated_pyscf_postprocessed_diatomics_v3.xlsx", solver["pyscf"], d_keys),
+            ("updated_combined_postprocessed_diatomics_v3.xlsx",
+             quantum_diatomics_combined(solver["pyscf"], solver["dice"], solver["fulqrum"]), d_keys),
+        ]
+        for path, df, keys in sheets:
+            print(f"{path}: {_summarize(path, df, keys)}")
+            if args.write:
+                df.to_excel(path)
+        print("written." if args.write else "dry run: nothing written (use --write).")
+        return
     if args.v2:
         refs = pd.concat([ref_h, ref_n])
         sheets = [

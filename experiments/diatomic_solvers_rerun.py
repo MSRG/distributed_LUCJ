@@ -1,5 +1,6 @@
 #!/usr/bin/env python
-"""Regenerate the diatomic 3-solver (PySCF/Dice/Fulqrum) postprocessing with the best-of-K fix.
+"""Regenerate the diatomic 3-solver (PySCF/Dice/Fulqrum) postprocessing with the best-of-K fix
+(and since 2026-12-01 with the signed dLUCJ counts, saved FCIDUMP and fixed seed, as *_v3* files).
 
 Why this exists: the existing `*_energy_10000spb_10maxiter_15batches_{pyscf,dice,fulqrum}.txt`
 files (560 combos x 3 solvers) were all generated before the best-of-K fix -- PySCF/Dice took
@@ -26,11 +27,22 @@ never calls sbatch. Submit from the manifest only after explicit approval (see
 nibi-job-submission-approval memory -- never sbatch without explicit preapproval, even small jobs).
 """
 import os
+import sys
 
 import pandas as pd
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(BASE)
+
+sys.path.insert(0, os.path.dirname(BASE))
+from dlucj.sqd_inputs import counts_file  # noqa: E402
+
+# 2026-12-01: dLUCJ reads the signed counts, every job the saved FCIDUMP, with a fixed seed; results are
+# written as *_v3[_<mode>]_energy_..._{solver}.txt next to (never over) the old files. Only dLUCJ changes,
+# so METHODS defaults to dLUCJ. SOLVERS=pyscf (env, read by each job) skips Dice/Fulqrum, e.g. on a laptop.
+NEGATIVE_WEIGHTS = os.environ.get("NEGATIVE_WEIGHTS", "clip")
+SQD_SEED = int(os.environ.get("SQD_SEED", 12345))
+METHODS = set(os.environ.get("METHODS", "dLUCJ").split(","))
 
 N_DICE_JOBS = 8  # mpirun ranks for the Dice solver; must match --ntasks-per-node below
 
@@ -54,22 +66,24 @@ n_dice_jobs = int(os.environ.get("SLURM_NTASKS", {n_dice_jobs}))
 
 name_basis_layer_path = os.path.join(name, basis, f"L{{layers}}")
 
+from dlucj.sqd_inputs import counts_file, fcidump_file, result_tag
+
 if distributed:
     pattern = 'alltoall'
     backend_name = 'ibm_aachen'
     method = 'dLUCJ'
-    # dLUCJ counts.npz carries a "10000_" shot-count prefix; LUCJ's does not (legacy naming
-    # asymmetry -- see diatomic_control.py's one(), which reads these two paths differently too).
-    counts = os.path.join(name_basis_layer_path, f"10000_{{name}}_{{basis}}_L{{layers}}_real_{{backend_name}}_{{method}}_counts.npz")
+    # dLUCJ files carry a "10000_" shot-count prefix; LUCJ's do not (legacy naming asymmetry).
+    run_stem = os.path.join(name_basis_layer_path, f"10000_{{name}}_{{basis}}_L{{layers}}_real_{{backend_name}}_{{method}}")
 else:
     pattern = 'heavyhex'
     backend_name = 'ibm_quebec'
     method = 'LUCJ'
-    counts = os.path.join(name_basis_layer_path, f"{{name}}_{{basis}}_L{{layers}}_real_{{backend_name}}_{{method}}_counts.npz")
+    run_stem = os.path.join(name_basis_layer_path, f"{{name}}_{{basis}}_L{{layers}}_real_{{backend_name}}_{{method}}")
 
-if not os.path.exists(counts):
-    print(f"No counts file: {{counts}}, skipping")
-    raise SystemExit(0)
+# signed counts for dLUCJ (QPD sign + alpha/beta order, 2026-12-01); the FCIDUMP saved with the run
+counts = counts_file(run_stem, distributed)
+fcidump = fcidump_file(run_stem)
+solvers = os.environ.get("SOLVERS", "pyscf,dice,fulqrum").split(",")
 
 initlucj = LUCJ(structure,
                 basis,
@@ -95,14 +109,18 @@ initlucj = LUCJ(structure,
                 max_cycle=200,
                 save_molden=False,
                 n_jobs=1,
+                negative_weights={negative_weights!r},
+                sqd_seed={sqd_seed},
                 verbose=True)
 
 stem = os.path.join(name_basis_layer_path, f"10000_{{name}}_{{basis}}_L{{layers}}_real_{{backend_name}}_{{method}}")
 
 
 def write_result(solver, finalE, subspace_dimension, sci_state):
-    save_energy = stem + f"_energy_10000spb_10maxiter_15batches_{{solver}}.txt"
-    save_SCI = stem + f"_SCI_10000spb_10maxiter_15batches_{{solver}}"
+    # only Fulqrum samples with the weights; PySCF/Dice use the strings alone
+    tag = result_tag(distributed, {negative_weights!r} if solver == "fulqrum" else None)
+    save_energy = stem + f"_{{tag}}_energy_10000spb_10maxiter_15batches_{{solver}}.txt"
+    save_SCI = stem + f"_{{tag}}_SCI_10000spb_10maxiter_15batches_{{solver}}"
     sci_state.save(save_SCI)
     with open(save_energy, 'w') as f:
         for i in name, basis, distributed, layers, subspace_dimension, finalE:
@@ -112,23 +130,16 @@ def write_result(solver, finalE, subspace_dimension, sci_state):
 
 print(name, basis, distributed, layers)
 
-# PySCF
-initlucj.n_jobs = 1
-out, _ = initlucj(runjobs=False, postprocess=True, bitarraypath=counts)
-best = min(out[-1], key=lambda r: r.energy)
-write_result("pyscf", initlucj.nuclear_repulsion_energy + best.energy,
-             best.sci_state.ci_strs_a.size * best.sci_state.ci_strs_b.size, best.sci_state)
-
-# Dice
-initlucj.n_jobs = n_dice_jobs
-out, _ = initlucj(runjobs=False, postprocess=True, bitarraypath=counts)
-best = min(out[-1], key=lambda r: r.energy)
-write_result("dice", initlucj.nuclear_repulsion_energy + best.energy,
-             best.sci_state.ci_strs_a.size * best.sci_state.ci_strs_b.size, best.sci_state)
-
-# Fulqrum
-initlucj(runjobs=False, postprocess=True, bitarraypath=counts, usefulqrum=True)
-write_result("fulqrum", initlucj.total_energy, initlucj.subspace_dimension, initlucj.sci_state)
+for solver in solvers:
+    if solver == "fulqrum":
+        initlucj(runjobs=False, postprocess=True, bitarraypath=counts, fcidump_file=fcidump, usefulqrum=True)
+        write_result("fulqrum", initlucj.total_energy, initlucj.subspace_dimension, initlucj.sci_state)
+        continue
+    initlucj.n_jobs = 1 if solver == "pyscf" else n_dice_jobs
+    out, _ = initlucj(runjobs=False, postprocess=True, bitarraypath=counts, fcidump_file=fcidump)
+    best = min(out[-1], key=lambda r: r.energy)
+    write_result(solver, initlucj.nuclear_repulsion_energy + best.energy,
+                 best.sci_state.ci_strs_a.size * best.sci_state.ci_strs_b.size, best.sci_state)
 """
 
 slurm_template_fir = """\
@@ -176,16 +187,18 @@ def main():
                 backend_name = "ibm_aachen" if distributed else "ibm_quebec"
                 method = "dLUCJ" if distributed else "LUCJ"
                 name_basis_layer_path = os.path.join(name, basis, f"L{layers}")
+                if method not in METHODS:
+                    continue
                 prefix = "10000_" if distributed else ""
-                counts = os.path.join(
-                    name_basis_layer_path,
-                    f"{prefix}{name}_{basis}_L{layers}_real_{backend_name}_{method}_counts.npz",
-                )
-                if not os.path.exists(counts):
+                try:
+                    counts_file(os.path.join(name_basis_layer_path,
+                                             f"{prefix}{name}_{basis}_L{layers}_real_{backend_name}_{method}"),
+                                distributed)
+                except FileNotFoundError:
                     n_skipped += 1
                     continue
 
-                general_name = f"10000_{name}_{basis}_L{layers}_real_{backend_name}_{method}_allsolvers"
+                general_name = f"v3_10000_{name}_{basis}_L{layers}_real_{backend_name}_{method}_allsolvers"
                 job_id = f"diasolv/{basis}/{name}/{method}"
 
                 with open(f"{general_name}_post_process.py", "w") as f:
@@ -201,6 +214,8 @@ def main():
                         layers=layers,
                         name=name,
                         n_dice_jobs=N_DICE_JOBS,
+                        negative_weights=NEGATIVE_WEIGHTS,
+                        sqd_seed=SQD_SEED,
                     ))
 
                 run_sh = f"{general_name}_run.sh"
