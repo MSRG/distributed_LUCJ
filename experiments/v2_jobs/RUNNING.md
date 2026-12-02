@@ -11,7 +11,7 @@ Each row is one result. A row is done when its JSON is on the laptop. Once that 
 | H2, H10 8e4 (6 runs) | done on the laptop 12-01, identical to v2 |
 | Diatomics, PySCF (280) + Fulqrum closed shells (72) | done on the laptop 12-01 (v3_local_diatomics.py) |
 | H18, H26, H34 8e4, K10/15/20, 3 bases (27 runs) | Nibi 29261845–29261904 (submitted 12-01) · Rorqual 28292814–28292841 (duplicates, submitted 12-01; cancel whichever copy is still pending once the other has started) |
-| H34/H42/H50 1e6, H42/H50 8e4, polyacenes (93 runs) | Fir: to submit from v3_jobs/fir_def-jacobsen/manifest.txt once the input rsync finishes |
+| H34/H42/H50 1e6, H42/H50 8e4, polyacenes (93 runs) | Fir 7769960–7770054 (submitted 12-01; IDs in v3_jobs/jobids_fir_20261201.txt) |
 | H34 1e6 aachen dLUCJ, 20 iterations, K10–30, 3 bases (15 runs, SI Table S12) | Nibi rrg 29265102–29265116 (520–1500G, 7 d) |
 
 ## LUCJ, needed for the main text
