@@ -33,6 +33,12 @@ Each row is one result. A row is done when its JSON is on the laptop. Once that 
 | H42 STO-3G 1e6 pittsburgh LUCJ K30 | Nibi 29265099 (1200G; 28693651 cancelled after 5.0 d, peak 0.81 TB) |
 | H42 cc-pVTZ 1e6 pittsburgh LUCJ K30 | Nibi 29265100 (1200G; 28693661 cancelled after 4.9 d, peak 0.91 TB) |
 
+## Controls
+
+| Result | Copies |
+|---|---|
+| H34 STO-3G 8e4 pittsburgh dLUCJ uniform-random control (114,800 strings, v3 settings), K10/15/20 (Arno 11-27 pt 5) | Nibi rrg 29414394 / 29414395 / 29414396 (submitted 12-03) |
+
 ## Classical references
 
 | Result | Copies |
