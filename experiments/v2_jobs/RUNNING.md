@@ -21,7 +21,7 @@ Each row is one result. A row is done when its JSON is on the laptop. Once that 
 | Result | Copies |
 |---|---|
 | H26 cc-pVDZ 8e4 quebec LUCJ, 10 it, K15 | Nibi rrg 29265101 (1100G, resubmitted 12-01; earlier copies Fir 4694618 and Nibi 29120010 were cancelled 12-01) |
-| H34 STO-3G 1e6 pittsburgh LUCJ, 10 it, K30 | Rorqual 25451945 TIMEOUT at 7 d (12-03) · Fir 7361104 (192 cores, 740G, pending). Nibi 29120011 cancelled 12-01. |
+| H34 STO-3G 1e6 pittsburgh LUCJ, 10 it, K30 | Rorqual 25451945 TIMEOUT at 7 d (12-03) · Fir 7361104 (192 cores, 740G, pending) · Nibi rrg 29411239 (192 cores, 1000G, 7 d, submitted 12-03 as backup). Nibi 29120011 cancelled 12-01. |
 | H34 cc-pVTZ 1e6 pittsburgh LUCJ, 10 it, K30 | Rorqual 25451949 TIMEOUT at 7 d (12-03) · Fir 6363959 (750G, running since 11-29) |
 
 ## LUCJ, SI Table S12 (20 iterations)
