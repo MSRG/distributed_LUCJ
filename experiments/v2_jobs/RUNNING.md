@@ -1,4 +1,4 @@
-# Outstanding runs and where each copy is (updated 2026-12-01, night)
+# Outstanding runs and where each copy is (updated 2026-12-03)
 
 Each row is one result. A row is done when its JSON is on the laptop. Once that happens, cancel the other copies of that row, never before ([duplicate-cancel rule]).
 
@@ -10,7 +10,9 @@ Each row is one result. A row is done when its JSON is on the laptop. Once that 
 |---|---|
 | H2, H10 8e4 (6 runs) | done on the laptop 12-01, identical to v2 |
 | Diatomics, PySCF (280) + Fulqrum closed shells (72) | done on the laptop 12-01 (v3_local_diatomics.py) |
-| H18, H26, H34 8e4, K10/15/20, 3 bases (27 runs) | Nibi 29261845–29261904 (submitted 12-01) · Rorqual 28292814–28292841 (duplicates, submitted 12-01; cancel whichever copy is still pending once the other has started) |
+| H18 8e4, 7 of 9 (STO-3G K10/15, cc-pVDZ K10/15/20, cc-pVTZ K10/15) | done on the laptop 12-03 (Nibi 29261891/93/94/95/1900/01/03), within 0.01 mEh of v2. Rorqual 28292814/15/17–21 cancelled 12-03 |
+| H18 8e4 STO-3G K20, cc-pVTZ K20 (2 runs) | Nibi 29261902 / 29261904 (running since 12-02) · Rorqual 28292816 / 28292822 (pending duplicates) |
+| H26, H34 8e4, K10/15/20, 3 bases (18 runs) | Nibi 29261845–29261890 (submitted 12-01) · Rorqual 28292823–28292841 (duplicates, submitted 12-01; cancel whichever copy is still pending once the other has started) |
 | H34/H42/H50 1e6, H42/H50 8e4, polyacenes (93 runs) | Fir 7769960–7770054 (submitted 12-01; IDs in v3_jobs/jobids_fir_20261201.txt) |
 | H34 1e6 aachen dLUCJ, 20 iterations, K10–30, 3 bases (15 runs, SI Table S12) | Nibi rrg 29265102–29265116 (520–1500G, 7 d) |
 
@@ -19,8 +21,8 @@ Each row is one result. A row is done when its JSON is on the laptop. Once that 
 | Result | Copies |
 |---|---|
 | H26 cc-pVDZ 8e4 quebec LUCJ, 10 it, K15 | Nibi rrg 29265101 (1100G, resubmitted 12-01; earlier copies Fir 4694618 and Nibi 29120010 were cancelled 12-01) |
-| H34 STO-3G 1e6 pittsburgh LUCJ, 10 it, K30 | Rorqual 25451945 (520G, running since 11-26, likely to hit the 7-day limit) · Fir 7361104 (192 cores, 740G, pending). Nibi 29120011 cancelled 12-01. |
-| H34 cc-pVTZ 1e6 pittsburgh LUCJ, 10 it, K30 | Rorqual 25451949 (520G, running since 11-26) · Fir 6363959 (750G, running since 11-29) |
+| H34 STO-3G 1e6 pittsburgh LUCJ, 10 it, K30 | Rorqual 25451945 TIMEOUT at 7 d (12-03) · Fir 7361104 (192 cores, 740G, pending). Nibi 29120011 cancelled 12-01. |
+| H34 cc-pVTZ 1e6 pittsburgh LUCJ, 10 it, K30 | Rorqual 25451949 TIMEOUT at 7 d (12-03) · Fir 6363959 (750G, running since 11-29) |
 
 ## LUCJ, SI Table S12 (20 iterations)
 
