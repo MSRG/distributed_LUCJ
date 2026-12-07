@@ -37,6 +37,7 @@ Each row is one result. A row is done when its JSON is on the laptop. Once that 
 | Result | Copies |
 |---|---|
 | H34 STO-3G 8e4 pittsburgh dLUCJ uniform-random control (114,800 strings, v3 settings), K10/15/20 (Arno 11-27 pt 5) | K10 done on the laptop 12-04 (Nibi 29414394, 23.9% of the DMRG correlation energy) · K15/K20 done on the laptop 12-07 (Nibi 29414395/96) |
+| H2–H50 8e4 pittsburgh dLUCJ **unsigned** counts (alpha/beta order corrected) = hardware uncoupled control, signed vs unsigned side by side (Arno 12-07 pt 2). Same v3 pipeline (abs, seed 12345, saved FCIDUMP), counts `*_UNSIGNED_counts.npz` from qpd_unsigned_counts.py. K10 at 20000 spb for H18–H50, K15 at 10000 spb for H2/H10 (the v3 settings of those runs). | H2/H10 (6) running on the laptop (unsigned_jobs/local/) · H18–H50 (15) Nibi rrg 29739696–29739729 (submitted 12-07, IDs in unsigned_jobs/jobids_nibi_20261207.txt) |
 
 ## Classical references
 
