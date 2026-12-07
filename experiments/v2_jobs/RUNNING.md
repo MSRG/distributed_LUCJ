@@ -1,4 +1,4 @@
-# Outstanding runs and where each copy is (updated 2026-12-04)
+# Outstanding runs and where each copy is (updated 2026-12-07)
 
 Each row is one result. A row is done when its JSON is on the laptop. Once that happens, cancel the other copies of that row, never before ([duplicate-cancel rule]).
 
@@ -11,17 +11,17 @@ Each row is one result. A row is done when its JSON is on the laptop. Once that 
 | H2, H10 8e4 (6 runs) | done on the laptop 12-01, identical to v2 |
 | Diatomics, PySCF (280) + Fulqrum closed shells (72) | done on the laptop 12-01 (v3_local_diatomics.py) |
 | H18 8e4, all 9 | done on the laptop 12-03/12-04 (Nibi 29261891/93/94/95/1900/01/02/03/04), within 0.01 mEh of v2. Rorqual 28292814–22 cancelled |
-| H26, H34 8e4, K10/15/20, 3 bases (18 runs) | Nibi 29261845–29261890 (all 18 running on 12-04) · Rorqual duplicates, pending: the K10 copies (28292823/26/29/33/36/39) keep their limits, and the H26 K15 and H34 K15/K20 copies were resubmitted 12-04 at 7 d (28554147–28554213, see v3_jobs/jobids_fir_resubmit_20261204.txt). Duplicates are not cancelled before the result is on the laptop. |
-| H34/H42/H50 1e6, H42/H50 8e4, polyacenes (93 runs) | Fir 7769960–7770054 (submitted 12-01; IDs in v3_jobs/jobids_fir_20261201.txt) · 12-04: 4 TIMEOUT (7769976 H42 8e4 STO K10 at 15 h, 7769985/86 H42 1e6 STO/DZ K10 at 14 h, 7770036 dodecacene 1e6 K10 at 12 h). v3 runs are ~1.4x slower per iteration than v2 plus several hours more setup, so the Fir limits are too short. Resubmitted at 2.5x: 8507503 (38 h), 8507504/05 (36 h), 8507506 (30 h). Later 12-04 (Grier: make sure everything has adequate resources): the other 78 pending Fir v3 jobs were cancelled and resubmitted at 2.5x their limits (cap 7 d), the 5 running ones got 2.5x copies (8514782–86), and the 6 already at 7 d were kept. Old→new IDs in v3_jobs/jobids_fir_resubmit_20261204.txt. |
-| H34 1e6 aachen dLUCJ, 20 iterations, K10–30, 3 bases (15 runs, SI Table S12) | Nibi rrg 29265102–29265116 (520–1500G, 7 d) |
+| H26, H34 8e4, K10/15/20, 3 bases (18 runs) | **Done on the laptop 12-07 (11):** H26 STO K10, DZ K10/K15, TZ K10/K15 (Nibi 29261845/46/47/72/73); H34 STO K10/K20, DZ K10 (Nibi 29261877/88/78; Rorqual 28292833 STO K10 also done). Rorqual copies of these cancelled 12-07 (28292823/26/29, 28554150/53/60). **Still open (7):** H26 STO K15 (Rorqual 28554147 pending), H26 STO K20 (Nibi 29261874 running 5.6 d / 7 d · Rorqual 28292825), H26 DZ K20 (Nibi 29261875 · Rorqual 28292828), H26 TZ K20 (Nibi 29261876 · Rorqual 28292832), H34 TZ K10 (Nibi 29261879 TIMEOUT at 40 h → 29738434 at 7 d · Rorqual 28292839 running, 40 h limit), H34 STO/DZ/TZ K15 (Nibi 29261880/81/87 TIMEOUT at 59 h → 29738435/36/37 at 7 d · Rorqual 28554157/64/90), H34 DZ/TZ K20 (Nibi 29261889/90 running, 89 h limit, likely to time out · Rorqual 28554179/213). |
+| H34/H42/H50 1e6, H42/H50 8e4, polyacenes (93 runs) | Fir 7769960–7770054 (submitted 12-01; IDs in v3_jobs/jobids_fir_20261201.txt) · 12-04: 4 TIMEOUT (7769976 H42 8e4 STO K10 at 15 h, 7769985/86 H42 1e6 STO/DZ K10 at 14 h, 7770036 dodecacene 1e6 K10 at 12 h). v3 runs are ~1.4x slower per iteration than v2 plus several hours more setup, so the Fir limits are too short. Resubmitted at 2.5x: 8507503 (38 h), 8507504/05 (36 h), 8507506 (30 h). Later 12-04 (Grier: make sure everything has adequate resources): the other 78 pending Fir v3 jobs were cancelled and resubmitted at 2.5x their limits (cap 7 d), the 5 running ones got 2.5x copies (8514782–86), and the 6 already at 7 d were kept. Old→new IDs in v3_jobs/jobids_fir_resubmit_20261204.txt. 12-07 done on the laptop: H42 8e4 DZ K10 (7769977), H42 1e6 STO/DZ K15 (7769988/90), dodecacene 1e6 K15 (7770037); their 2.5x copies 8514783–86 cancelled. 7770010 (H50 1e6 STO K10) TIMEOUT, copy 8514782 pending. |
+| H34 1e6 aachen dLUCJ, 20 iterations, K10–30, 3 bases (15 runs, SI Table S12) | Nibi rrg 29265102–29265116 (520–1500G, 7 d). Done on the laptop 12-07: STO K10/K20, DZ K10, TZ K10/K15 (29265102/04/07/12/13). Other 10 running (3.5–5.2 d). |
 
 ## LUCJ, needed for the main text
 
 | Result | Copies |
 |---|---|
-| H26 cc-pVDZ 8e4 quebec LUCJ, 10 it, K15 | Nibi rrg 29265101 (1100G, resubmitted 12-01; earlier copies Fir 4694618 and Nibi 29120010 were cancelled 12-01) |
+| H26 cc-pVDZ 8e4 quebec LUCJ, 10 it, K15 | **Done on the laptop 12-07** (Nibi 29265101) |
 | H34 STO-3G 1e6 pittsburgh LUCJ, 10 it, K30 | Rorqual 25451945 TIMEOUT at 7 d (12-03) · Fir 7361104 (192 cores, 740G, pending) · Nibi rrg 29411239 (192 cores, 1000G, 7 d, submitted 12-03 as backup). Nibi 29120011 cancelled 12-01. |
-| H34 cc-pVTZ 1e6 pittsburgh LUCJ, 10 it, K30 | Rorqual 25451949 TIMEOUT at 7 d (12-03) · Fir 6363959 (750G, running since 11-29) |
+| H34 cc-pVTZ 1e6 pittsburgh LUCJ, 10 it, K30 | **Done on the laptop 12-07** (Fir 6363959, -17.587609; FAILED state is the cosmetic SLURM_TMPDIR rm) |
 
 ## LUCJ, SI Table S12 (20 iterations)
 
@@ -36,13 +36,13 @@ Each row is one result. A row is done when its JSON is on the laptop. Once that 
 
 | Result | Copies |
 |---|---|
-| H34 STO-3G 8e4 pittsburgh dLUCJ uniform-random control (114,800 strings, v3 settings), K10/15/20 (Arno 11-27 pt 5) | K10 done on the laptop 12-04 (Nibi 29414394, 23.9% of the DMRG correlation energy) · K15/K20 Nibi 29414395 / 29414396 (running) |
+| H34 STO-3G 8e4 pittsburgh dLUCJ uniform-random control (114,800 strings, v3 settings), K10/15/20 (Arno 11-27 pt 5) | K10 done on the laptop 12-04 (Nibi 29414394, 23.9% of the DMRG correlation energy) · K15/K20 done on the laptop 12-07 (Nibi 29414395/96) |
 
 ## Classical references
 
 | Result | Copies |
 |---|---|
-| DMRG M=2000, H34 STO-3G / cc-pVDZ / cc-pVTZ | Fir 6364491 (running) · 6364492 and 6364493 COMPLETED 12-03/04 (not yet pulled) |
+| DMRG M=2000, H34 STO-3G / cc-pVDZ / cc-pVTZ | **All three done, on the laptop 12-07** in classical_data/hchains/dmrg_m2000/ (Fir 6364491/92/93). classical_refs.csv not yet updated. |
 | HCI: 1e-5 H50 cc-pVDZ, 1e-6 H50 cc-pVDZ, 1e-6 H34 cc-pVTZ, 1e-5 icosacene, 1e-5 and 1e-6 henicosacene | Nibi 26614740/41/42/45/46/47 (6 TB, pending) |
 
 ## Cancelled 12-01 (obsolete: old dLUCJ counts)
