@@ -52,7 +52,7 @@ def classical_refs(name, basis):
     HCI: every variational HCI run (Dice, no PT2) at any selection threshold; energies.xlsx holds the first run at the
     default threshold 5e-4, Energy_hci_<thr>.csv the threshold scan. E_HCI is the lowest of them, hci_thr its threshold.
     DMRG: energies.xlsx holds the M=1000 runs (all systems); for undecacene and dodecacene dmrg_extrap_M4000.csv adds a
-    reverse sweep from M=4000 down to M=1000. E_DMRG is the lowest variational DMRG energy (the M=4000 point where it
+    reverse sweep from M=4000 down to M=1000, and for H34 dmrg_m2000/ one from M=2000 down to M=500. E_DMRG is the lowest variational DMRG energy (the M=4000 point where it
     exists), dmrg_M its bond dimension. The zero-discarded-weight extrapolation is an estimate, not a variational bound,
     and is kept only for the text (E_DMRG_extrap +/- E_DMRG_extrap_unc).
     E_best ('best classical'): the lowest of CASCI, E_HCI and E_DMRG. All three are variational upper bounds."""
@@ -74,8 +74,11 @@ def classical_refs(name, basis):
         out.update(E_HCI=np.nan, hci_thr=np.nan, E_HCI_default=np.nan)
     out.update(E_DMRG=d.get('DMRG', np.nan), dmrg_M=1000 if pd.notna(d.get('DMRG', np.nan)) else np.nan,
                E_DMRG_M1000=d.get('DMRG', np.nan), E_DMRG_extrap=np.nan, E_DMRG_extrap_unc=np.nan)
-    fx = f'{classical_dir(name, basis)}/dmrg_extrap_M4000.csv'
-    if os.path.exists(fx):
+    # reverse sweeps from a larger M: M=4000 for the acenes, M=2000 for H34 (classical_data/hchains/dmrg_m2000/)
+    for fx in (f'{classical_dir(name, basis)}/dmrg_extrap_M4000.csv',
+               f'../classical_data/hchains/dmrg_m2000/dmrg_{name}_{basis}_M2000.csv'):
+        if not os.path.exists(fx):
+            continue
         t = pd.read_csv(fx)
         sw = t[t.stage == 'reverse']
         top = sw.loc[sw.M.idxmax()]
