@@ -139,16 +139,26 @@ def collect(v2=False):
                     pat = f'{name}/{basis}/L1/{prefix}{name}_{basis}_L1_real_{be}_{method}_v2_energy_*spb_*maxiter_*batches.json'
                 else:
                     pat = f'{name}/{basis}/L1/{prefix}{name}_{basis}_L1_real_{be}_{method}_energy_*spb_*maxiter_*batches.txt'
+                files = {}
                 for f in glob.glob(pat):
-                    b = os.path.basename(f)
-                    m = re.search(rf'{tag}_(\d+)spb_(\d+)maxiter_(\d+)batches\.{ext}$', b)
-                    if not m:
-                        continue
+                    m = re.search(rf'{tag}_(\d+)spb_(\d+)maxiter_(\d+)batches\.{ext}$', os.path.basename(f))
+                    if m:
+                        files[m.groups()] = (f, m, 'v2' if v2 else 'v1')
+                if v2 and method == 'dLUCJ':
+                    # 2026-12 reruns from the signed counts (QPD parity sign, corrected alpha|beta order, abs weights,
+                    # seed 12345, saved FCIDUMP): *_dLUCJ_v3_abs_energy_*.json. They replace the v2 value of the same
+                    # settings; settings without a v3 file keep the pre-fix v2 value (column 'version').
+                    v3pat = f'{name}/{basis}/L1/{prefix}{name}_{basis}_L1_real_{be}_{method}_v3_abs_energy_*spb_*maxiter_*batches.json'
+                    for f in glob.glob(v3pat):
+                        m = re.search(r'v3_abs_energy_(\d+)spb_(\d+)maxiter_(\d+)batches\.json$', os.path.basename(f))
+                        if m:
+                            files[m.groups()] = (f, m, 'v3')
+                for f, m, version in files.values():
                     try:
                         dim, e = reader(f)
                     except Exception:
                         continue
-                    rows.append(dict(name=name, basis=basis, method=method, backend=be, shots=shots, spb=int(m.group(1)),
+                    rows.append(dict(name=name, basis=basis, method=method, backend=be, shots=shots, version=version, spb=int(m.group(1)),
                                      maxiter=int(m.group(2)), batches=int(m.group(3)), subspace=dim, E=e, E_HF=hf, E_ref=eref,
                                      ref=refname, E_HCI=hci, E_DMRG=dmrg,
                                      frac_corr_pct=100 * (hf - e) / (hf - eref) if hf != eref else np.nan,

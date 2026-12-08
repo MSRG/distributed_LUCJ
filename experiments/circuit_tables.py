@@ -129,6 +129,13 @@ def write_chains():
 HCI_MARK = {1e-5: '\\dagger', 1e-6: '\\ddagger'}
 
 
+def UMARK(x, version=None):
+    """Superscript u on a dLUCJ entry still from the pre-fix recombination without the QPD sign (v2), i.e. whose rerun
+    from the signed counts (v3) has not finished yet. Empty once every dLUCJ setting has its v3 rerun."""
+    v = x.version if version is None else version
+    return '$^{\\mathrm{u}}$' if x.method == 'dLUCJ' and v == 'v2' else ''
+
+
 def write_energies():
     """Batch-overwrite-fixed (v2) SQD energies. Per run set (system, basis, method, shots) the lowest batch energy over
     all K, and for that run the mean and standard deviation over its K batches (from v2_log_stats.csv)."""
@@ -138,9 +145,12 @@ def write_energies():
     stats = pd.read_csv('manuscript_data/v2_log_stats.csv')
     key = ['name', 'basis', 'method', 'shots', 'spb', 'maxiter', 'batches']
     ch = ch.merge(stats[key + ['E_mean', 'E_std']], on=key, how='left')
+    # v2_log_stats.csv holds the job-log batch statistics of the v2 runs; a v3 (signed-counts) rerun of the same settings
+    # has its own batches, whose final-iteration statistics are not recorded, so its parenthetical is omitted
+    ch.loc[ch.version == 'v3', ['E_mean', 'E_std']] = np.nan
     best = ch.loc[ch.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
     head = (r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{CASCI}}$ & $E_{\mathrm{HCI}}$ & $E_{\mathrm{DMRG}}$ & Shots & LUCJ & dLUCJ \\',)
-    L = [r'{\tiny\setlength{\tabcolsep}{2pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llrrrrlll}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Classical energies in $E_{\mathrm{h}}$ (CASCI only where exact diagonalization of the active space is tractable); the asterisk marks the best classical energy $E_{\mathrm{ref}}$, the lowest of the CASCI, HCI and DMRG energies. $E_{\mathrm{HCI}}$ is the lowest variational HCI energy over the selection thresholds that completed ($5\times10^{-4}$ unmarked, $^{\dagger}10^{-5}$, $^{\ddagger}10^{-6}$), and $E_{\mathrm{DMRG}}$ is the DMRG energy at bond dimension $M=1000$ ($^{\S}M=4000$). The deviations from $E_{\mathrm{HCI}}$ and $E_{\mathrm{DMRG}}$ are listed in Table~\ref{tab:chain_refgaps}. Each LUCJ and dLUCJ entry is $E-E_{\mathrm{ref}}$ in m$E_{\mathrm{h}}$ for the lowest batch energy over all batch counts $n_{\mathrm{b}}$ of the run set, followed in parentheses by the mean $\pm$ standard deviation of the $n_{\mathrm{b}}$ batch energies in the final SQD iteration of that run (omitted where the job log of the run is not available). All runs use 10 SQD iterations, and the run sets repeated with 20 iterations are listed separately in Table~\ref{tab:chain_energies_20iter}. SQD is variational only within its own subspace, which need not contain the HF determinant, so an entry can lie slightly above HF (LUCJ for H$_{50}$ in cc-pVDZ, 0.1\,m$E_{\mathrm{h}}$). '
+    L = [r'{\tiny\setlength{\tabcolsep}{2pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llrrrrlll}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Classical energies in $E_{\mathrm{h}}$ (CASCI only where exact diagonalization of the active space is tractable); the asterisk marks the best classical energy $E_{\mathrm{ref}}$, the lowest of the CASCI, HCI and DMRG energies. $E_{\mathrm{HCI}}$ is the lowest variational HCI energy over the selection thresholds that completed ($5\times10^{-4}$ unmarked, $^{\dagger}10^{-5}$, $^{\ddagger}10^{-6}$), and $E_{\mathrm{DMRG}}$ is the DMRG energy at bond dimension $M=1000$ ($^{\S}M=4000$, $^{\P}M=2000$). The deviations from $E_{\mathrm{HCI}}$ and $E_{\mathrm{DMRG}}$ are listed in Table~\ref{tab:chain_refgaps}. Each LUCJ and dLUCJ entry is $E-E_{\mathrm{ref}}$ in m$E_{\mathrm{h}}$ for the lowest batch energy over all batch counts $n_{\mathrm{b}}$ of the run set, followed in parentheses by the mean $\pm$ standard deviation of the $n_{\mathrm{b}}$ batch energies in the final SQD iteration of that run (omitted for the reruns from the signed counts and where the job log of the run is not available). All runs use 10 SQD iterations, and the run sets repeated with 20 iterations are listed separately in Table~\ref{tab:chain_energies_20iter}. dLUCJ entries marked $^{\mathrm{u}}$ come from the earlier recombination without the per-shot QPD sign, for run sets whose rerun from the signed counts (Methods) has not finished. SQD is variational only within its own subspace, which need not contain the HF determinant, so an entry can lie slightly above HF (LUCJ for H$_{50}$ in cc-pVDZ, 0.1\,m$E_{\mathrm{h}}$). '
          r'-- marks systems without a monolithic LUCJ circuit. With $8\times10^{4}$ shots, LUCJ ran on \texttt{ibm\_quebec} except for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene (\texttt{ibm\_pittsburgh}), and dLUCJ on \texttt{ibm\_pittsburgh}. With $10^{6}$ shots, LUCJ ran on \texttt{ibm\_pittsburgh}, and dLUCJ on \texttt{ibm\_aachen} for H$_{34}$, H$_{42}$, H$_{50}$ and icosacene and on \texttt{ibm\_pittsburgh} otherwise. Blank entries are still being post-processed.} \label{tab:chain_energies}\\',
          r'\toprule', *head, r'\midrule', r'\endfirsthead',
          r'\toprule', *head, r'\midrule', r'\endhead',
@@ -162,14 +172,14 @@ def write_energies():
                 out = f'{abs(1e3 * (x.E - x.E_ref)) if abs(x.E - x.E_ref) < 5e-5 else 1e3 * (x.E - x.E_ref):.1f}'
                 if pd.notna(x.E_mean):
                     out += f' ({1e3 * (x.E_mean - x.E_ref):.1f}$\\pm${1e3 * x.E_std:.1f})'
-                return out
+                return out + UMARK(x)
             def ref(kind, e, mark=''):
                 if pd.isna(e):
                     return '--'
                 sup = mark + ('\\ast' if r0.ref == kind else '')
                 return f'${e:.4f}' + (f'^{{{sup}}}$' if sup else '$')
             hmark = HCI_MARK.get(r0.hci_thr, '')
-            dmark = '\\S' if r0.dmrg_M == 4000 else ''
+            dmark = {4000: '\\S', 2000: '\\P'}.get(r0.dmrg_M, '')
             L.append(f"{latex_name(name)} & {basis} & ${r0.E_HF:.4f}$ & {ref('CASCI', r0.E_CASCI)} & {ref('HCI', r0.E_HCI, hmark)} & {ref('DMRG', r0.E_DMRG, dmark)} & "
                      f"$8\\times10^{{4}}$ & {cell('LUCJ', 80000)} & {cell('dLUCJ', 80000)} \\\\")
             if name in big:
@@ -228,15 +238,19 @@ def write_energies_20iter():
     stats = pd.read_csv('manuscript_data/v2_log_stats.csv')
     key = ['name', 'basis', 'method', 'shots', 'spb', 'maxiter', 'batches']
     ch = ch.merge(stats[key + ['E_mean', 'E_std']], on=key, how='left')
+    # v2_log_stats.csv holds the job-log batch statistics of the v2 runs; a v3 (signed-counts) rerun of the same settings
+    # has its own batches, whose final-iteration statistics are not recorded, so its parenthetical is omitted
+    ch.loc[ch.version == 'v3', ['E_mean', 'E_std']] = np.nan
     k2 = ['name', 'basis', 'method', 'shots', 'batches']
-    t = ch[ch.maxiter == 20].merge(ch[ch.maxiter == 10][k2 + ['E']], on=k2, how='left', suffixes=('', '_10'))
+    t = ch[ch.maxiter == 20].merge(ch[ch.maxiter == 10][k2 + ['E', 'version']], on=k2, how='left', suffixes=('', '_10'))
     L = [r'\begin{tabular}{lllllrr}', r'\toprule',
          r'System & Basis & Shots & Method & $n_{\mathrm{b}}$ & 10 iterations & 20 iterations \\', r'\midrule']
     for _, x in t.sort_values(['name', 'basis', 'method', 'batches']).iterrows():
-        e10 = '' if pd.isna(x.E_10) else f'{1e3 * (x.E_10 - x.E_ref):.1f}'
+        e10 = '' if pd.isna(x.E_10) else f'{1e3 * (x.E_10 - x.E_ref):.1f}' + UMARK(x, x.version_10)
         e20 = f'{1e3 * (x.E - x.E_ref):.1f}'
         if pd.notna(x.E_mean):
             e20 += f' ({1e3 * (x.E_mean - x.E_ref):.1f}$\\pm${1e3 * x.E_std:.1f})'
+        e20 += UMARK(x)
         sh = '$8\\times10^{4}$' if x.shots == 80000 else '$10^{6}$'
         L.append(f"{latex_name(x['name'])} & {x.basis} & {sh} & {x.method} & {int(x.batches)} & {e10} & {e20} \\\\")
     L += [r'\bottomrule', r'\end{tabular}']
@@ -262,7 +276,7 @@ def write_diatomic_control(path='manuscript_data/diatomics.csv'):
     return L
 
 
-def write_random_chains(path='random_control_v2.xlsx'):
+def write_random_chains(path='random_control_v3.xlsx'):   # v3: dLUCJ hardware from the signed reruns where done (V3_FALLBACK=1 compile_energies.py --v3 abs)
     """SI Table tab:random_chains: hardware vs random bitstrings with the correct electron numbers (as many as the run has shots, identical SQD
     settings and n_b) for the chains and polyacenes. Recovered fraction of the correlation energy, 100 (E_HF - E)/(E_HF - E_ref);
     per run set the hardware run with the lowest energy and its paired random run (same n_b)."""

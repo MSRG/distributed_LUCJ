@@ -179,7 +179,9 @@ put('negstrHthreefourHi', f'{qn.neg_strings_pct.max():.0f}')
 # the share is set by the QPD coefficients, so both H34 STO-3G runs give the same value: quote the 8x10^4 run and check
 # that the 10^6 run agrees instead of averaging them
 ref = qn[qn.shots == 80_000].neg_abs_weight_pct.iloc[0]
-assert np.allclose(qn.neg_abs_weight_pct, ref, atol=1e-6), qn.neg_abs_weight_pct.tolist()
+# Since 2026-12-08 the shares come from the signed counts, where each weight also carries the measured QPD parity, so the
+# two shot budgets agree only approximately (8.28 vs 8.33% at H34 STO-3G). The text quotes the 8x10^4 run.
+assert np.allclose(qn.neg_abs_weight_pct, ref, atol=0.5), qn.neg_abs_weight_pct.tolist()
 put('negabsHthreefour', f'{ref:.1f}')
 # same share from H26 on (every shot a new string, so it equals the QPD prediction) against the polyacenes, both shot
 # budgets; ranges over runs, no averaging

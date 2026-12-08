@@ -1,6 +1,6 @@
 {\tiny\setlength{\tabcolsep}{2pt}\setlength{\LTcapwidth}{\textwidth}
 \begin{longtable}{llrrrrlll}
-\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Classical energies in $E_{\mathrm{h}}$ (CASCI only where exact diagonalization of the active space is tractable); the asterisk marks the best classical energy $E_{\mathrm{ref}}$, the lowest of the CASCI, HCI and DMRG energies. $E_{\mathrm{HCI}}$ is the lowest variational HCI energy over the selection thresholds that completed ($5\times10^{-4}$ unmarked, $^{\dagger}10^{-5}$, $^{\ddagger}10^{-6}$), and $E_{\mathrm{DMRG}}$ is the DMRG energy at bond dimension $M=1000$ ($^{\S}M=4000$). The deviations from $E_{\mathrm{HCI}}$ and $E_{\mathrm{DMRG}}$ are listed in Table~\ref{tab:chain_refgaps}. Each LUCJ and dLUCJ entry is $E-E_{\mathrm{ref}}$ in m$E_{\mathrm{h}}$ for the lowest batch energy over all batch counts $n_{\mathrm{b}}$ of the run set, followed in parentheses by the mean $\pm$ standard deviation of the $n_{\mathrm{b}}$ batch energies in the final SQD iteration of that run (omitted where the job log of the run is not available). All runs use 10 SQD iterations, and the run sets repeated with 20 iterations are listed separately in Table~\ref{tab:chain_energies_20iter}. SQD is variational only within its own subspace, which need not contain the HF determinant, so an entry can lie slightly above HF (LUCJ for H$_{50}$ in cc-pVDZ, 0.1\,m$E_{\mathrm{h}}$). -- marks systems without a monolithic LUCJ circuit. With $8\times10^{4}$ shots, LUCJ ran on \texttt{ibm\_quebec} except for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene (\texttt{ibm\_pittsburgh}), and dLUCJ on \texttt{ibm\_pittsburgh}. With $10^{6}$ shots, LUCJ ran on \texttt{ibm\_pittsburgh}, and dLUCJ on \texttt{ibm\_aachen} for H$_{34}$, H$_{42}$, H$_{50}$ and icosacene and on \texttt{ibm\_pittsburgh} otherwise. Blank entries are still being post-processed.} \label{tab:chain_energies}\\
+\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Classical energies in $E_{\mathrm{h}}$ (CASCI only where exact diagonalization of the active space is tractable); the asterisk marks the best classical energy $E_{\mathrm{ref}}$, the lowest of the CASCI, HCI and DMRG energies. $E_{\mathrm{HCI}}$ is the lowest variational HCI energy over the selection thresholds that completed ($5\times10^{-4}$ unmarked, $^{\dagger}10^{-5}$, $^{\ddagger}10^{-6}$), and $E_{\mathrm{DMRG}}$ is the DMRG energy at bond dimension $M=1000$ ($^{\S}M=4000$, $^{\P}M=2000$). The deviations from $E_{\mathrm{HCI}}$ and $E_{\mathrm{DMRG}}$ are listed in Table~\ref{tab:chain_refgaps}. Each LUCJ and dLUCJ entry is $E-E_{\mathrm{ref}}$ in m$E_{\mathrm{h}}$ for the lowest batch energy over all batch counts $n_{\mathrm{b}}$ of the run set, followed in parentheses by the mean $\pm$ standard deviation of the $n_{\mathrm{b}}$ batch energies in the final SQD iteration of that run (omitted for the reruns from the signed counts and where the job log of the run is not available). All runs use 10 SQD iterations, and the run sets repeated with 20 iterations are listed separately in Table~\ref{tab:chain_energies_20iter}. dLUCJ entries marked $^{\mathrm{u}}$ come from the earlier recombination without the per-shot QPD sign, for run sets whose rerun from the signed counts (Methods) has not finished. SQD is variational only within its own subspace, which need not contain the HF determinant, so an entry can lie slightly above HF (LUCJ for H$_{50}$ in cc-pVDZ, 0.1\,m$E_{\mathrm{h}}$). -- marks systems without a monolithic LUCJ circuit. With $8\times10^{4}$ shots, LUCJ ran on \texttt{ibm\_quebec} except for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene (\texttt{ibm\_pittsburgh}), and dLUCJ on \texttt{ibm\_pittsburgh}. With $10^{6}$ shots, LUCJ ran on \texttt{ibm\_pittsburgh}, and dLUCJ on \texttt{ibm\_aachen} for H$_{34}$, H$_{42}$, H$_{50}$ and icosacene and on \texttt{ibm\_pittsburgh} otherwise. Blank entries are still being post-processed.} \label{tab:chain_energies}\\
 \toprule
 System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{CASCI}}$ & $E_{\mathrm{HCI}}$ & $E_{\mathrm{DMRG}}$ & Shots & LUCJ & dLUCJ \\
 \midrule
@@ -17,37 +17,37 @@ H$_{2}$ & cc-pVTZ & $-1.1330$ & $-1.1344^{\ast}$ & $-1.1344$ & $-1.1344$ & $8\ti
 H$_{10}$ & STO-3G & $-5.0476$ & $-5.1541^{\ast}$ & $-5.1541^{\ddagger}$ & $-5.1541$ & $8\times10^{4}$ & 0.0 & 0.0 \\
 H$_{10}$ & cc-pVDZ & $-5.1872$ & $-5.2201^{\ast}$ & $-5.2201^{\ddagger}$ & $-5.2201$ & $8\times10^{4}$ & 0.0 & 0.0 \\
 H$_{10}$ & cc-pVTZ & $-5.2233$ & $-5.2478^{\ast}$ & $-5.2478^{\ddagger}$ & $-5.2478$ & $8\times10^{4}$ & 0.0 & 0.0 \\
-H$_{18}$ & STO-3G & $-8.9882$ & -- & $-9.1849^{\ddagger\ast}$ & $-9.1848$ & $8\times10^{4}$ & 0.3 (0.4$\pm$0.0) & 0.4 (0.4$\pm$0.0) \\
-H$_{18}$ & cc-pVDZ & $-9.2438$ & -- & $-9.3316^{\ddagger}$ & $-9.3316^{\ast}$ & $8\times10^{4}$ & 0.1 (0.1$\pm$0.0) & 0.1 (0.1$\pm$0.0) \\
-H$_{18}$ & cc-pVTZ & $-9.3112$ & -- & $-9.3646^{\ddagger}$ & $-9.3647^{\ast}$ & $8\times10^{4}$ & 0.0 (0.0$\pm$0.0) & 0.0 (0.0$\pm$0.0) \\
-H$_{26}$ & STO-3G & $-12.9306$ & -- & $-13.2170^{\dagger\ast}$ & $-13.2159$ & $8\times10^{4}$ & 5.9 (6.0$\pm$0.0) & 7.0 (7.1$\pm$0.1) \\
-H$_{26}$ & cc-pVDZ & $-13.2996$ & -- & $-13.4274^{\dagger}$ & $-13.4279^{\ast}$ & $8\times10^{4}$ & 2.5 (2.5$\pm$0.0) & 2.1 (2.2$\pm$0.0) \\
-H$_{26}$ & cc-pVTZ & $-13.3983$ & -- & $-13.4827^{\ddagger\ast}$ & $-13.4826$ & $8\times10^{4}$ & 1.2 & 0.9 (0.9$\pm$0.0) \\
-H$_{34}$ & STO-3G & $-16.8734$ & -- & $-17.2015$ & $-17.2416^{\ast}$ & $8\times10^{4}$ & 226.7 (227.9$\pm$1.5) & 96.7 (97.1$\pm$0.4) \\
- & & & & & & $10^{6}$ & 51.4 (53.7$\pm$1.7) & 149.5 (152.7$\pm$2.3) \\
-H$_{34}$ & cc-pVDZ & $-17.3550$ & -- & $-17.5215^{\dagger}$ & $-17.5231^{\ast}$ & $8\times10^{4}$ & 80.3 (83.1$\pm$2.1) & 27.8 (28.1$\pm$0.1) \\
- & & & & & & $10^{6}$ & 28.6 (30.5$\pm$1.6) & 52.3 (53.2$\pm$0.8) \\
-H$_{34}$ & cc-pVTZ & $-17.4849$ & -- & $-17.6014^{\dagger}$ & $-17.6023^{\ast}$ & $8\times10^{4}$ & 63.6 (63.9$\pm$0.4) & 19.3 (19.4$\pm$0.1) \\
- & & & & & & $10^{6}$ & 15.3 (15.8$\pm$0.4) & 33.1 (34.3$\pm$1.1) \\
-H$_{42}$ & STO-3G & $-20.8163$ & -- & $-21.2037$ & $-21.2604^{\ast}$ & $8\times10^{4}$ & 433.3 (433.3$\pm$0.0) & 439.4 (439.4$\pm$0.0) \\
- & & & & & & $10^{6}$ & 375.9 (378.6$\pm$1.3) & 441.8 (441.8$\pm$0.0) \\
-H$_{42}$ & cc-pVDZ & $-21.4102$ & -- & $-21.6135^{\dagger}$ & $-21.6166^{\ast}$ & $8\times10^{4}$ & 203.8 (203.8$\pm$0.0) & 193.7 (193.7$\pm$0.0) \\
- & & & & & & $10^{6}$ & 173.3 (174.0$\pm$0.5) & 200.2 (200.2$\pm$0.0) \\
-H$_{42}$ & cc-pVTZ & $-21.5712$ & -- & $-21.7184^{\dagger}$ & $-21.7202^{\ast}$ & $8\times10^{4}$ & 147.9 (147.9$\pm$0.0) & 142.8 (142.8$\pm$0.1) \\
- & & & & & & $10^{6}$ & 135.0 (135.4$\pm$0.7) & 144.0 (144.0$\pm$0.0) \\
-H$_{50}$ & STO-3G & $-24.7593$ & -- & $-25.2022$ & $-25.2729^{\ast}$ & $8\times10^{4}$ & 513.6 (513.6$\pm$0.0) & 513.5 (513.5$\pm$0.0) \\
- & & & & & & $10^{6}$ & 511.9 (511.9$\pm$0.0) & 513.6 (513.6$\pm$0.0) \\
-H$_{50}$ & cc-pVDZ & $-25.4652$ & -- & $-25.6841$ & $-25.7286^{\ast}$ & $8\times10^{4}$ & 263.5 (263.5$\pm$0.0) & 262.6 (262.6$\pm$0.0) \\
- & & & & & & $10^{6}$ & 263.1 (263.1$\pm$0.0) & 263.4 (263.4$\pm$0.0) \\
-H$_{50}$ & cc-pVTZ & $-25.6574$ & -- & $-25.8058$ & $-25.8366^{\ast}$ & $8\times10^{4}$ & 179.1 (179.1$\pm$0.0) & 178.5 (178.5$\pm$0.0) \\
- & & & & & & $10^{6}$ & 178.1 (178.1$\pm$0.0) & 179.2 (179.2$\pm$0.0) \\
-undecacene & STO-3G & $-1735.6400$ & -- & $-1736.1607^{\dagger}$ & $-1736.1677^{\S\ast}$ & $8\times10^{4}$ & 527.0 (527.0$\pm$0.0) & 520.4 (520.6$\pm$0.1) \\
- & & & & & & $10^{6}$ & 517.7 (518.0$\pm$0.3) & 523.6 (523.6$\pm$0.0) \\
-dodecacene & STO-3G & $-1886.4144$ & -- & $-1886.9518^{\dagger}$ & $-1886.9634^{\S\ast}$ & $8\times10^{4}$ & 549.0 (549.0$\pm$0.0) & 546.4 (546.4$\pm$0.0) \\
- & & & & & & $10^{6}$ & 533.7 (533.7$\pm$0.0) & 533.5 (533.5$\pm$0.0) \\
-icosacene & STO-3G & $-3092.5412$ & -- & $-3093.1377^{\ast}$ & $-3093.0964$ & $8\times10^{4}$ & -- & 596.5 (596.5$\pm$0.0) \\
- & & & & & & $10^{6}$ & -- & 596.5 \\
-henicosacene & STO-3G & $-3243.3133$ & -- & $-3243.9338$ & $-3243.9770^{\ast}$ & $8\times10^{4}$ & -- & 663.6 (663.6$\pm$0.0) \\
- & & & & & & $10^{6}$ & -- & 663.6 (663.6$\pm$0.0) \\
+H$_{18}$ & STO-3G & $-8.9882$ & -- & $-9.1849^{\ddagger\ast}$ & $-9.1848$ & $8\times10^{4}$ & 0.3 (0.4$\pm$0.0) & 0.4 \\
+H$_{18}$ & cc-pVDZ & $-9.2438$ & -- & $-9.3316^{\ddagger}$ & $-9.3316^{\ast}$ & $8\times10^{4}$ & 0.1 (0.1$\pm$0.0) & 0.1 \\
+H$_{18}$ & cc-pVTZ & $-9.3112$ & -- & $-9.3646^{\ddagger}$ & $-9.3647^{\ast}$ & $8\times10^{4}$ & 0.0 (0.0$\pm$0.0) & 0.0 \\
+H$_{26}$ & STO-3G & $-12.9306$ & -- & $-13.2170^{\dagger\ast}$ & $-13.2159$ & $8\times10^{4}$ & 5.9 (6.0$\pm$0.0) & 5.8 \\
+H$_{26}$ & cc-pVDZ & $-13.2996$ & -- & $-13.4274^{\dagger}$ & $-13.4279^{\ast}$ & $8\times10^{4}$ & 2.5 (2.5$\pm$0.0) & 2.0 \\
+H$_{26}$ & cc-pVTZ & $-13.3983$ & -- & $-13.4827^{\ddagger\ast}$ & $-13.4826$ & $8\times10^{4}$ & 1.2 & 0.8 \\
+H$_{34}$ & STO-3G & $-16.8734$ & -- & $-17.2015$ & $-17.2481^{\P\ast}$ & $8\times10^{4}$ & 233.2 (234.5$\pm$1.5) & 73.5 \\
+ & & & & & & $10^{6}$ & 57.9 (60.2$\pm$1.7) & 156.0 (159.2$\pm$2.3)$^{\mathrm{u}}$ \\
+H$_{34}$ & cc-pVDZ & $-17.3550$ & -- & $-17.5215^{\dagger}$ & $-17.5238^{\P\ast}$ & $8\times10^{4}$ & 80.9 (83.8$\pm$2.1) & 25.6 \\
+ & & & & & & $10^{6}$ & 29.3 (31.2$\pm$1.6) & 53.0 (53.9$\pm$0.8)$^{\mathrm{u}}$ \\
+H$_{34}$ & cc-pVTZ & $-17.4849$ & -- & $-17.6014^{\dagger}$ & $-17.6027^{\P\ast}$ & $8\times10^{4}$ & 64.0 (64.3$\pm$0.4) & 19.7 (19.8$\pm$0.1)$^{\mathrm{u}}$ \\
+ & & & & & & $10^{6}$ & 15.1 & 33.5 (34.7$\pm$1.1)$^{\mathrm{u}}$ \\
+H$_{42}$ & STO-3G & $-20.8163$ & -- & $-21.2037$ & $-21.2604^{\ast}$ & $8\times10^{4}$ & 433.3 (433.3$\pm$0.0) & 439.4 (439.4$\pm$0.0)$^{\mathrm{u}}$ \\
+ & & & & & & $10^{6}$ & 375.9 (378.6$\pm$1.3) & 439.1 \\
+H$_{42}$ & cc-pVDZ & $-21.4102$ & -- & $-21.6135^{\dagger}$ & $-21.6166^{\ast}$ & $8\times10^{4}$ & 203.8 (203.8$\pm$0.0) & 193.7 (193.7$\pm$0.0)$^{\mathrm{u}}$ \\
+ & & & & & & $10^{6}$ & 173.3 (174.0$\pm$0.5) & 200.2 (200.2$\pm$0.0)$^{\mathrm{u}}$ \\
+H$_{42}$ & cc-pVTZ & $-21.5712$ & -- & $-21.7184^{\dagger}$ & $-21.7202^{\ast}$ & $8\times10^{4}$ & 147.9 (147.9$\pm$0.0) & 142.8 (142.8$\pm$0.1)$^{\mathrm{u}}$ \\
+ & & & & & & $10^{6}$ & 135.0 (135.4$\pm$0.7) & 144.0 (144.0$\pm$0.0)$^{\mathrm{u}}$ \\
+H$_{50}$ & STO-3G & $-24.7593$ & -- & $-25.2022$ & $-25.2729^{\ast}$ & $8\times10^{4}$ & 513.6 (513.6$\pm$0.0) & 513.5 (513.5$\pm$0.0)$^{\mathrm{u}}$ \\
+ & & & & & & $10^{6}$ & 511.9 (511.9$\pm$0.0) & 513.6 (513.6$\pm$0.0)$^{\mathrm{u}}$ \\
+H$_{50}$ & cc-pVDZ & $-25.4652$ & -- & $-25.6841$ & $-25.7286^{\ast}$ & $8\times10^{4}$ & 263.5 (263.5$\pm$0.0) & 262.6 (262.6$\pm$0.0)$^{\mathrm{u}}$ \\
+ & & & & & & $10^{6}$ & 263.1 (263.1$\pm$0.0) & 263.4 (263.4$\pm$0.0)$^{\mathrm{u}}$ \\
+H$_{50}$ & cc-pVTZ & $-25.6574$ & -- & $-25.8058$ & $-25.8366^{\ast}$ & $8\times10^{4}$ & 179.1 (179.1$\pm$0.0) & 178.5 (178.5$\pm$0.0)$^{\mathrm{u}}$ \\
+ & & & & & & $10^{6}$ & 178.1 (178.1$\pm$0.0) & 179.2 (179.2$\pm$0.0)$^{\mathrm{u}}$ \\
+undecacene & STO-3G & $-1735.6400$ & -- & $-1736.1607^{\dagger}$ & $-1736.1677^{\S\ast}$ & $8\times10^{4}$ & 527.0 (527.0$\pm$0.0) & 520.4 (520.6$\pm$0.1)$^{\mathrm{u}}$ \\
+ & & & & & & $10^{6}$ & 517.7 (518.0$\pm$0.3) & 523.6 (523.6$\pm$0.0)$^{\mathrm{u}}$ \\
+dodecacene & STO-3G & $-1886.4144$ & -- & $-1886.9518^{\dagger}$ & $-1886.9634^{\S\ast}$ & $8\times10^{4}$ & 549.0 (549.0$\pm$0.0) & 546.4 (546.4$\pm$0.0)$^{\mathrm{u}}$ \\
+ & & & & & & $10^{6}$ & 533.7 (533.7$\pm$0.0) & 533.5 (533.5$\pm$0.0)$^{\mathrm{u}}$ \\
+icosacene & STO-3G & $-3092.5412$ & -- & $-3093.1377^{\ast}$ & $-3093.0964$ & $8\times10^{4}$ & -- & 596.5 (596.5$\pm$0.0)$^{\mathrm{u}}$ \\
+ & & & & & & $10^{6}$ & -- & 596.5$^{\mathrm{u}}$ \\
+henicosacene & STO-3G & $-3243.3133$ & -- & $-3243.9338$ & $-3243.9770^{\ast}$ & $8\times10^{4}$ & -- & 663.6 (663.6$\pm$0.0)$^{\mathrm{u}}$ \\
+ & & & & & & $10^{6}$ & -- & 663.6 (663.6$\pm$0.0)$^{\mathrm{u}}$ \\
 \end{longtable}
 }

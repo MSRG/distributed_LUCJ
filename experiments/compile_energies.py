@@ -222,8 +222,17 @@ def v3_fetcher(mode):
     def runs(pattern):
         if "_RANDOM_v2_energy_" in pattern:
             return v2_runs(pattern)
-        parts = [v2_runs(pattern.replace("_v2_energy_", f"_dLUCJ_v3_{mode}_energy_")),
-                 v2_runs(pattern.replace("_v2_energy_", "_LUCJ_v2_energy_"))]
+        v3 = v2_runs(pattern.replace("_v2_energy_", f"_dLUCJ_v3_{mode}_energy_"))
+        parts = [v3, v2_runs(pattern.replace("_v2_energy_", "_LUCJ_v2_energy_"))]
+        if os.environ.get("V3_FALLBACK") == "1":
+            # 2026-12-08: until every rerun is in, settings without a v3 file keep their pre-fix v2 dLUCJ value
+            # (the same rule as manuscript_data.py); the Version column says which.
+            old = v2_runs(pattern.replace("_v2_energy_", "_dLUCJ_v2_energy_"))
+            if old is not None:
+                key = ["Name", "Basis Set", "Layers", "SamplesPerBatch", "MaxIter", "NumBatches", "Backend", "Shots"]
+                have = set(map(tuple, v3[key].values)) if v3 is not None else set()
+                old = old[[tuple(r) not in have for r in old[key].values]].assign(Version="v2")
+                parts.append(old)
         parts = [p for p in parts if p is not None]
         return pd.concat(parts, ignore_index=True) if parts else None
     return runs
