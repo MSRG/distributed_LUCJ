@@ -41,6 +41,10 @@ module load python/3.11 StdEnv/2023 openmpi symengine rust hdf5 openblas
 source /home/gjones/scratch/tmp_env/bin/activate
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 export SOLVERS=dice
+# mpirun from inside the python process fails in Nibi jobs (test 29846833, 2026-12-08), as on Fir: launch Dice
+# as an srun step (dlucj/dice_launcher.py), single-node shared memory only, retried on a failed call
+export DLUCJ_DICE_LAUNCHER="srun --mpi=pmix --overlap" DLUCJ_DICE_ATTEMPTS=3 UCX_TLS=self,sm
+export OMPI_MCA_btl_vader_backing_directory=/dev/shm
 cd /home/gjones/scratch/distributed_LUCJ/experiments
 export PYTHONPATH=/home/gjones/scratch/distributed_LUCJ:$PYTHONPATH
 for f in {files}; do
