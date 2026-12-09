@@ -28,6 +28,7 @@ SOLVERS = ['pyscf', 'dice', 'fulqrum']
 RUNS = (('LUCJ', 'ibm_quebec'), ('dLUCJ', 'ibm_aachen'))
 SOLVERS_SETTINGS = '10000spb_10maxiter_15batches'
 V2_SETTINGS = '20000spb_5maxiter_15batches'
+V3 = os.environ.get('DIATOMIC_V3', '1') == '1'     # dLUCJ from the signed-count reruns (default since 2026-12-08)
 
 
 def read_energy(path):
@@ -42,7 +43,10 @@ def collect():
         stem = f'{r.molecule}/{r.basis}/L{r.layers}/10000_{r.molecule}_{r.basis}_L{r.layers}_real'
         for method, backend in RUNS:
             for solver in SOLVERS:
-                f = f'{stem}_{backend}_{method}_energy_10000spb_10maxiter_15batches_{solver}.txt'
+                # dLUCJ: the 2026-12 reruns on the signed counts (PySCF/Fulqrum on the laptop 12-01, Dice on Nibi 12-08).
+                # Fulqrum was rerun only for the closed shells (its open-shell path is wrong), so open-shell dLUCJ has none.
+                tag = {'fulqrum': 'v3_abs_energy'}.get(solver, 'v3_energy') if (method == 'dLUCJ' and V3) else 'energy'
+                f = f'{stem}_{backend}_{method}_{tag}_10000spb_10maxiter_15batches_{solver}.txt'
                 if not os.path.exists(f):
                     continue
                 rows.append(dict(molecule=r.molecule, basis=r.basis, layers=r.layers, ms2=r.ms2, method=method,
