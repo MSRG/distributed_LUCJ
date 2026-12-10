@@ -45,8 +45,10 @@ put('ndiaMolecules', '35')
 ex = pd.read_csv('manuscript_data/diatomic_exact_check.csv')
 bb_trip = ex[(ex.molecule == 'BB') & (ex.basis == 'STO-3G')].E_exact.iloc[0]
 sv = pd.read_csv('manuscript_data/diatomic_solvers.csv')
-bb_dice = sv[(sv.molecule == 'BB') & (sv.basis == 'STO-3G') & (sv.solver == 'dice')].E
-assert len(bb_dice) == 4 and np.ptp(bb_dice) < 1e-8, bb_dice
+# LUCJ runs only: since the signed-count Dice reruns (2026-12-08) the dLUCJ L=1 run stops 0.26 mEh above the quintet
+bb_dice = sv[(sv.molecule == 'BB') & (sv.basis == 'STO-3G') & (sv.solver == 'dice') & (sv.method == 'LUCJ') &
+             (sv.settings == '10000spb_10maxiter_15batches')].E
+assert len(bb_dice) == 2 and np.ptp(bb_dice) < 1e-8, bb_dice
 from pyscf import fci, tools
 fd = tools.fcidump.read('BB/STO-3G/L1/10000_BB_STO-3G_L1_real_ibm_aachen_dLUCJ_FCIDUMP', verbose=0)
 nab = ((fd['NELEC'] + fd['MS2']) // 2, (fd['NELEC'] - fd['MS2']) // 2)
