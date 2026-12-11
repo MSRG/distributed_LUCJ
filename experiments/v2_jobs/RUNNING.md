@@ -10,6 +10,7 @@ Each row is one result. A row is done when its JSON is on the laptop. Once that 
 |---|---|
 | H2, H10 8e4 (6 runs) | done on the laptop 12-01, identical to v2 |
 | Diatomics, PySCF (280) + Fulqrum closed shells (72) | done on the laptop 12-01 (v3_local_diatomics.py) |
+| Fir v3 1e6 backlog duplicated to Nibi rrg (12-11) | 41 Nibi jobs 30119412–30119463 (v3_jobs/nibi_rrg-jacobsen-ab_firdup/, ids in v3_jobs/jobids_nibi_firdup_20261211.txt): all pending 1e6 dLUCJ H42, H50, polyacenes. Fir copies stay queued. |
 | Fir v3 backlog duplicated to Nibi rrg (12-09) | 43 Nibi jobs 29927779–29927821 (v3_jobs/nibi_rrg-jacobsen-ab_firdup/, ids in v3_jobs/jobids_nibi_firdup_20261209.txt): all 28 pending 8e4 dLUCJ (H42, H50, polyacenes) + the 15 H34 1e6 aachen 10-iteration runs. Fir copies stay queued (no cancels); keep the first to finish. |
 | Diatomics, Dice on signed counts (280, SI solver comparison) | Nibi rrg 29849050–59 (10 packed jobs, 8 ranks, 24 h; diatomic_dice_v3_nibi.py), submitted 12-08. Test 29847840 passed (BB STO/QZ) after switching Dice to `srun --mpi=pmix --overlap`; plain mpirun fails in Nibi jobs (29846833). |
 | H18 8e4, all 9 | done on the laptop 12-03/12-04 (Nibi 29261891/93/94/95/1900/01/02/03/04), within 0.01 mEh of v2. Rorqual 28292814–22 cancelled |
