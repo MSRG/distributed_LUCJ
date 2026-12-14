@@ -1,6 +1,9 @@
-# Outstanding runs and where each copy is (updated 2026-12-07)
+# Outstanding runs and where each copy is (updated 2026-12-14)
 
 Each row is one result. A row is done when its JSON is on the laptop. Once that happens, cancel the other copies of that row, never before ([duplicate-cancel rule]).
+
+**12-14 status:** pulled 48 results from Nibi (every v3 dLUCJ row from the 12-09/12-11 firdup batches except undecacene 1e6 K10, plus H26 DZ K20, H34 TZ K10/K20 8e4, H34 1e6 aachen 10-it STO/DZ/TZ K25-30, H42 DZ 1e6 LUCJ 20-it K25). Every v3 dLUCJ row is now on the laptop except **undecacene 1e6 K10** (Nibi 30119456 TIMEOUT at 14 h; Fir 8514917 pending) and **H34 DZ 8e4 K20** (Nibi 29783737 running 6.0 d of 7 d; Rorqual 28554179 pending). 87 queued copies (81 Fir, 6 Rorqual incl. 3 running) are now redundant; cancelling them awaits Grier's OK.
+Still open beyond v3: H34 STO 1e6 LUCJ K30 (Fir 7361104 running 1.5 d; Nibi 29411239 pending), H42 STO/TZ 1e6 LUCJ 20-it K30 (Nibi 29265099/29265100, 6.8 d of 7 d, likely timeout), H42 DZ 1e6 LUCJ 20-it K30 (Nibi 29265098 TIMEOUT at 5 d, second attempt, not resubmitted). HCI: H50 DZ 1e-5 done (26614740); H50 DZ 1e-6 OUT_OF_MEMORY at 6 TB (26614741); H34 TZ 1e-6 running; 3 acene HCI pending.
 
 **12-01:** the dLUCJ QPD sign and alpha/beta fixes make every dLUCJ SQD energy computed from the old `_counts.npz` obsolete. All dLUCJ results are being recomputed from `_signed_counts.npz` as `*_v3_abs_energy_*` (abs weights, sqd_seed 12345, saved FCIDUMP; scripts in `experiments/v3_jobs/`). LUCJ results are unaffected and keep their v2 files.
 
