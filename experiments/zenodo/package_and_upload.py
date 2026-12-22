@@ -110,28 +110,100 @@ def md5(path):
 
 def session():
     tok = os.environ.get('ZENODO_TOKEN')
+    path = os.path.expanduser('~/.zenodo_token')
+    if not tok and os.path.exists(path):
+        tok = open(path).read().strip()
     if not tok:
-        sys.exit('ZENODO_TOKEN is not set')
+        sys.exit('set ZENODO_TOKEN or write the token to ~/.zenodo_token')
     s = requests.Session()
     s.headers['Authorization'] = f'Bearer {tok}'
     return s
 
 
+PART = 1 << 30          # archives above SPLIT are uploaded as 1 GiB parts <name>.partNN (cat them back together)
+SPLIT = 2 * PART
+TIMEOUT = (60, 900)     # connect, read
+
+
 def on_draft(s):
-    r = s.get(f'{API}/records/{RECORD}/draft/files')
+    r = s.get(f'{API}/records/{RECORD}/draft/files', timeout=TIMEOUT)
     r.raise_for_status()
     return {e['key']: e for e in r.json().get('entries', [])}
 
 
-def upload_file(s, path, key):
-    r = s.post(f'{API}/records/{RECORD}/draft/files', json=[{'key': key}])
+class Slice:
+    """Read-only view of bytes [start, start+length) of a file, for uploading one part without copying it."""
+    def __init__(self, path, start, length):
+        self.fh = open(path, 'rb')
+        self.fh.seek(start)
+        self.left = length
+
+    def read(self, n=-1):
+        if self.left <= 0:
+            return b''
+        n = self.left if n is None or n < 0 else min(n, self.left)
+        b = self.fh.read(n)
+        self.left -= len(b)
+        return b
+
+    def close(self):
+        self.fh.close()
+
+
+def md5_range(path, start, length):
+    h = hashlib.md5()
+    sl = Slice(path, start, length)
+    for b in iter(lambda: sl.read(1 << 24), b''):
+        h.update(b)
+    sl.close()
+    return h.hexdigest()
+
+
+def upload_range(s, path, key, start, length, tries=6):
+    """Upload bytes [start, start+length) of path as draft file key, with retries. Zenodo answers 5xx and the
+    network drops long uploads intermittently. After a failure the draft entry is checked, accepted if it
+    completed with the right size and checksum, and otherwise deleted and uploaded again."""
+    import time
+    local = md5_range(path, start, length)
+    for k in range(tries):
+        try:
+            e = _upload_once(s, path, key, start, length)
+        except (requests.RequestException, OSError) as err:
+            print(f'  {key}: attempt {k + 1} failed ({str(err)[:160]})', flush=True)
+            time.sleep(min(60 * (k + 1), 300))
+            try:
+                e = on_draft(s).get(key)
+            except requests.RequestException:
+                continue
+            if not (e and e.get('status') == 'completed' and e.get('size') == length):
+                if e:
+                    try:
+                        s.delete(f'{API}/records/{RECORD}/draft/files/{key}', timeout=TIMEOUT)
+                    except requests.RequestException:
+                        pass
+                continue
+        remote = (e.get('checksum') or '').replace('md5:', '')
+        if remote == local:
+            return local
+        print(f'  {key}: checksum mismatch (local {local}, remote {remote}), uploading again', flush=True)
+        s.delete(f'{API}/records/{RECORD}/draft/files/{key}', timeout=TIMEOUT)
+    raise RuntimeError(f'{key}: upload failed {tries} times')
+
+
+def _upload_once(s, path, key, start, length):
+    r = s.post(f'{API}/records/{RECORD}/draft/files', json=[{'key': key}], timeout=TIMEOUT)
+    if r.status_code == 400 and 'already exists' in r.text:
+        s.delete(f'{API}/records/{RECORD}/draft/files/{key}', timeout=TIMEOUT).raise_for_status()
+        r = s.post(f'{API}/records/{RECORD}/draft/files', json=[{'key': key}], timeout=TIMEOUT)
     r.raise_for_status()
-    with open(path, 'rb') as fh:
-        r = s.put(f'{API}/records/{RECORD}/draft/files/{key}/content', data=fh,
-                  headers={'Content-Type': 'application/octet-stream',
-                           'Content-Length': str(os.path.getsize(path))})
+    body = Slice(path, start, length)
+    try:
+        r = s.put(f'{API}/records/{RECORD}/draft/files/{key}/content', data=body, timeout=TIMEOUT,
+                  headers={'Content-Type': 'application/octet-stream', 'Content-Length': str(length)})
+    finally:
+        body.close()
     r.raise_for_status()
-    r = s.post(f'{API}/records/{RECORD}/draft/files/{key}/commit')
+    r = s.post(f'{API}/records/{RECORD}/draft/files/{key}/commit', timeout=TIMEOUT)
     r.raise_for_status()
     return r.json()
 
@@ -144,24 +216,38 @@ def upload(names, extra):
         todo = {k: v for k, v in todo.items() if k in names}
     for path in extra:  # README.md, MANIFEST.tsv
         key = os.path.basename(path)
-        if key in have:
-            s.delete(f'{API}/records/{RECORD}/draft/files/{key}').raise_for_status()
-        e = upload_file(s, path, key)
-        print('uploaded', key, e.get('checksum'))
+        if key in have and (have[key].get('checksum') or '').replace('md5:', '') == md5(path):
+            continue
+        print('uploaded', key, upload_range(s, path, key, 0, os.path.getsize(path)), flush=True)
+    sums = os.path.join(STAGE, 'archive_md5.txt')
     for name, parts in todo.items():
         size = sum(os.path.getsize(p) for p, _ in (x for src, arc in parts for x in walk(src, arc)))
         if name in have and have[name].get('status') == 'completed' and have[name].get('size', 0) >= size:
-            print('skip', name, '(already on the draft)')
+            print('skip', name, '(already on the draft)', flush=True)
             continue
-        if name in have:
-            s.delete(f'{API}/records/{RECORD}/draft/files/{name}').raise_for_status()
-        out = build(name, parts)
-        local = md5(out)
-        e = upload_file(s, out, name)
-        remote = (e.get('checksum') or '').replace('md5:', '')
-        if remote != local:
-            sys.exit(f'{name}: checksum mismatch, local {local} remote {remote}; archive kept at {out}')
-        print(f'uploaded {name} {os.path.getsize(out) / 1e9:.2f} GB md5 {local}', flush=True)
+        done = open(sums).read().split() if os.path.exists(sums) else []
+        if name in done and f'{name}.part00' in have:
+            print('skip', name, '(all parts already on the draft)', flush=True)
+            continue
+        out = os.path.join(STAGE, name)
+        if not (os.path.exists(out) and os.path.getsize(out) >= size):
+            out = build(name, parts)
+        total = os.path.getsize(out)
+        if total <= SPLIT:
+            upload_range(s, out, name, 0, total)
+        else:
+            for i, start in enumerate(range(0, total, PART)):
+                key, length = f'{name}.part{i:02d}', min(PART, total - start)
+                e = have.get(key)
+                if e and e.get('status') == 'completed' and e.get('size') == length \
+                        and (e.get('checksum') or '').replace('md5:', '') == md5_range(out, start, length):
+                    continue
+                upload_range(s, out, key, start, length)
+                print(f'  {key} done', flush=True)
+        full = md5(out)
+        with open(sums, 'a') as fh:
+            fh.write(f'{full}  {name}\n')
+        print(f'uploaded {name} {total / 1e9:.2f} GB md5 {full}', flush=True)
         os.remove(out)
 
 
