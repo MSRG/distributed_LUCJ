@@ -11,6 +11,8 @@ The code that produced and analyses them is in the distributed_LUCJ repository (
 
 Each archive unpacks into the same paths as the repository, so unpacking all of them into a checkout of the repository restores the working tree the analysis expects.
 `MANIFEST.tsv` lists every file, its size and the archive that holds it.
+Archives larger than 2 GiB are stored as 1 GiB parts named `<archive>.part00`, `<archive>.part01` and so on, which are joined with `cat <archive>.part* > <archive>`.
+`archive_md5.txt` gives the MD5 checksum of every joined archive.
 
 | Archive | Contents |
 | --- | --- |
