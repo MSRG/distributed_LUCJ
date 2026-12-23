@@ -66,7 +66,9 @@ def analyze(f):
     e_all = np.concatenate([ex[0][valid], ex[1][valid]])
     out['mean_excitation'] = float(e_all.mean()) if len(e_all) else np.nan
     out['mean_excitation_se'] = float(e_all.std(ddof=1) / np.sqrt(len(e_all))) if len(e_all) > 1 else np.nan
-    # closest sampled determinant to HF: total excitation level (alpha + beta) of the valid strings. 'pos' restricts to
+    # closest sampled determinant to HF: total excitation level (alpha + beta) of the valid strings. 'nz' (nonzero weight)
+    # is what SI Table S8 reports: the v3 dLUCJ energies use abs weighting, so every nonzero-weight string enters
+    # configuration recovery. 'pos' restricts to
     # strings with positive weight, i.e. those that keep a nonzero weight after the dLUCJ quasi-probabilities are clipped
     # at zero before configuration recovery and batch sampling (generallucj.PostprocessFulqrum).
     tot = ex[0] + ex[1]

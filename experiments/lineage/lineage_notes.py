@@ -82,7 +82,7 @@ NODES = [
          desc='E - E_best, E - E_HCI and E - E_DMRG (mEh) for the run sets of tab:chain_energies (added 2026-11-19).'),
     dict(id='ts8', t='item', k='Table S8', label='Diagnostics of the raw counts', grp='Supplementary', tex='tab:diag · SI.tex', path='SI.tex',
          desc='Valid-shot fraction, random baseline, mean excitation level, closest valid string to HF (ℓ_min) and single and same-spin double excitations of the HF determinant found, '
-              'H₂₆ and larger, 8×10⁴ and 10⁶ shots. dLUCJ rows from the signed counts. ℓ_min definition (positive vs nonzero weight) awaiting Grier as of 2026-12-22.'),
+              'H₂₆ and larger, 8×10⁴ and 10⁶ shots. dLUCJ rows from the signed counts. ℓ_min = closest valid determinant with nonzero weight (min_excitation_nz), since abs weighting lets negative-weight strings enter configuration recovery (2026-12-22).'),
     dict(id='ts10', t='item', k='Table S9', label='Gate counts of alternative ansätze', grp='Supplementary', tex='tab:ansatz · SI.tex', path='SI.tex',
          desc='qUCCSD, UpCCGSD, UpCCD (JW, one Trotter step) at N = 10, 26, 50 against measured dLUCJ half circuits.'),
     dict(id='sfig', t='item', k='SI figure', label='Diatomic energies by SQD solver', grp='Supplementary', tex='fig:diatomic_solvers · SI.tex', path='images/gmj/si_diatomic_solvers.png',

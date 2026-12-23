@@ -134,6 +134,19 @@ def _q_range():
         if min(q['80000']) == 10 else f'Q min {min(q["80000"])}'
 
 
+def _acene_lmin(run):
+    """l_min (closest valid determinant with nonzero weight, Table S8) of the polyacene runs quoted in Results."""
+    import pandas as pd
+    d = pd.read_csv('counts_diagnostics.csv').set_index(['name', 'method', 'backend', 'shots'])
+    v = lambda *k: int(d.loc[k, 'min_excitation_nz'])
+    if run == 'ico_heni':
+        return f"{v('icosacene', 'dLUCJ', 'ibm_pittsburgh', 80000)} and {v('henicosacene', 'dLUCJ', 'ibm_pittsburgh', 80000)}"
+    if run == 'und_dod':
+        return f"{v('undecacene', 'LUCJ', 'ibm_pittsburgh', 80000)} and {v('dodecacene', 'dLUCJ', 'ibm_pittsburgh', 80000)}"
+    a, b = v('undecacene', 'dLUCJ', 'ibm_pittsburgh', 80000), v('undecacene', 'dLUCJ', 'ibm_pittsburgh', 1000000)
+    return str(a) if a == b else f'{a} (8x10^4) / {b} (10^6)'
+
+
 CLAIMS = [
     dict(id='mae_l3_tiny', source='manuscript_data/diatomics.csv', compute=_mae_l3_tiny,
          text=r'{value} $10^{{-10}}$\,m$E_{{\mathrm{{h}}}}$ for cc-pVDZ and cc-pVTZ'),
@@ -164,4 +177,10 @@ CLAIMS = [
          text=r'by a factor of {value} at H$_{{34}}$'),
     dict(id='q_range', source='*/*/L1/{80000,1000000}_*_dLUCJ_meta.json (chains, polyacenes)', compute=_q_range,
          text=r'({value} with $10^{{6}}$, depending on the system and basis set'),
+    dict(id='acene_lmin_ico_heni', source='counts_diagnostics.csv (min_excitation_nz)', compute=lambda: _acene_lmin('ico_heni'),
+         text=r'the closest valid sampled determinant lies {value} excitations ($\alpha$ plus $\beta$), respectively'),
+    dict(id='acene_lmin_und_dod', source='counts_diagnostics.csv (min_excitation_nz)', compute=lambda: _acene_lmin('und_dod'),
+         text=r'whose closest determinants lie {value} excitations away, respectively'),
+    dict(id='acene_lmin_und_dlucj', source='counts_diagnostics.csv (min_excitation_nz)', compute=lambda: _acene_lmin('und_d'),
+         text=r'The dLUCJ undecacene samples come closest, at {value} excitations.'),
 ]

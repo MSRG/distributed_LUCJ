@@ -1,6 +1,6 @@
 # Manuscript pipeline: which data, which scripts, in which order
 
-Last checked against the Overleaf project on 2026-12-22 (`verify_numbers.py`: 270 macros, 618 table rows, 13 registered claims).
+Last checked against the Overleaf project on 2026-12-22 (`verify_numbers.py`: 270 macros, 618 table rows, 17 registered claims, 0 problems).
 
 ## Systems
 Hydrogen chains H2, H10, H18, H26, H34, H42, H50 (2 + 8k), plus undecacene, dodecacene, icosacene and henicosacene, and the
@@ -25,8 +25,8 @@ every table, figure and the manuscript text.
   - `manuscript_numbers.py` keeps only the runs listed in `manuscript_data/chains_v2.csv` (merged on name, basis, method, backend, shots, version, spb, maxiter, batches; maxiter = 10).
   - Superseded runs and duplicate copies are therefore never counted.
 - **Table S8 (diagnostics)** reads the signed counts for the dLUCJ rows (column `counts_file` in `counts_diagnostics.csv`).
-  - Open question as of 2026-12-22: should ℓ_min use the nonzero-weight column (`min_excitation_nz`) or the positive-weight column (`min_excitation_pos`)?
-  - `resource_scaling_tables.py` currently writes `min_excitation_nz`.
+  - ℓ_min is the closest valid determinant with nonzero weight (`min_excitation_nz`), because the dLUCJ energies use abs weighting, so negative-weight strings also enter configuration recovery (applied 2026-12-22, Overleaf c460bbb).
+  - The positive-weight variant (`min_excitation_pos`) is kept in the CSV. Switching needs a one-line change in `resource_scaling_tables.py`, the SI definition and caption, and the Results sentence on icosacene/henicosacene.
 
 ## Data checks before regenerating
 - **Job logs.** Copy logs only from finished jobs, and compare each file's size with the cluster copy (`stat -c "%s %n"`), not just its presence.
