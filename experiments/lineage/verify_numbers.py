@@ -67,17 +67,19 @@ def norm(s):
 
 
 def data_rows(tex):
-    """Rows between \\midrule and \\bottomrule (or the whole tabular body for row-only files)."""
+    """Data rows of a tabular/longtable: every row with '&' that is not a header (a row after \\toprule or directly
+    followed by \\midrule/\\cmidrule), including the repeated longtable heads."""
     tex = strip_comments(tex)
-    if '\\midrule' in tex:
-        body = tex.split('\\midrule', 1)[1]
-        body = body.split('\\bottomrule', 1)[0]
-    else:
-        body = tex
+    tex = re.sub(r'\\caption\{.*?\}\s*(\\label\{[^}]*\})?\s*\\\\', '', tex, flags=re.S)
+    parts = re.split(r'\\\\', tex)
     rows = []
-    for r in re.split(r'\\\\', body):
-        r = norm(re.sub(r'\\(midrule|hline|cmidrule(\([^)]*\))?\{[^}]*\}|addlinespace(\[[^]]*\])?)', '', r))
-        if '&' in r:
+    for k, r in enumerate(parts[:-1]):
+        nxt = parts[k + 1].lstrip()
+        if '\\toprule' in r or re.match(r'\\(midrule|cmidrule|endhead|endfirsthead)', nxt):
+            continue                                            # column header
+        r = re.sub(r'\\(toprule|midrule|bottomrule|hline|endhead|endfirsthead|endfoot|endlastfoot|cmidrule(\([^)]*\))?\{[^}]*\}|addlinespace(\[[^]]*\])?)', '', r)
+        r = norm(r)
+        if '&' in r and not r.startswith('\\multicolumn'):
             rows.append(r)
     return rows
 
@@ -145,8 +147,10 @@ def check_tables(ov):
         rows = data_rows(read(os.path.join(TABLES, f)))
         missing = [r for r in rows if r not in doc]
         n += len(rows)
-        if rows and len(missing) == len(rows):
-            info.append(f'table {f}: none of its {len(rows)} rows are in SI.tex or MANUSCRIPT.tex (not used, or fully stale)')
+        if not rows:
+            probs.append(f'table {f}: no data rows found (parser problem)')
+        elif len(missing) == len(rows):
+            probs.append(f'table {f}: none of its {len(rows)} rows are in SI.tex or MANUSCRIPT.tex (fully stale, or add it to TABLE_RULES as skip)')
         else:
             probs += [f'table {f}: row not on Overleaf: {r}' for r in missing]
     return probs, info, n

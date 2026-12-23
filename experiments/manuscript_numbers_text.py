@@ -175,6 +175,9 @@ for nb, w in ((10, 'ten'), (15, 'fifteen'), (20, 'twenty'), (25, 'twentyfive'), 
     put(f'HfourtwoKsweep{w}', f1(1e3 * (hl.loc[nb, 'E'] - hl.loc[nb, 'E_DMRG'])))
 put('HfourtwoKsweepGain', f0(1e3 * (hl.loc[10, 'E'] - hl.loc[30, 'E'])))
 st = pd.read_csv('manuscript_data/v2_log_stats.csv')
+# only the reported runs (chains_v2.csv rows: v2 LUCJ, v3 dLUCJ where the signed-count rerun exists), as manuscript_numbers.py
+KEYS = ['name', 'basis', 'method', 'backend', 'shots', 'version', 'spb', 'maxiter', 'batches']
+st = st.merge(ch[KEYS].drop_duplicates(), on=KEYS)
 st = st[(st.maxiter == 10) & (st.name == 'H42') & (st.basis == 'STO-3G') & (st.shots == 1_000_000)]
 sl = st[st.method == 'LUCJ'].set_index('batches')
 put('HfourtwoDimLo', sci(sl.dim_eff.loc[10]))
