@@ -181,6 +181,22 @@ by hand or hard-coded) with a scan of the scripts and notebooks for file names t
 numbers current, adds dependencies the notes do not mention (dashed links) and flags noted links it can no longer find in the code.
 When a figure, table or script changes, edit `lineage_notes.py` until `--check` is clean. `lineage.html` and `version.txt` are generated and not tracked.
 
+`--check` compares the map with the code, not the numbers. `experiments/lineage/verify_numbers.py` checks the values
+against a local clone of the Overleaf project (default `~/overleaf_dlucj`):
+
+```bash
+python experiments/lineage/verify_numbers.py --pull      # pull the Overleaf clone, then compare (exit 1 on any mismatch)
+python experiments/lineage/verify_numbers.py --regen     # first rerun manuscript_numbers.py and resource_scaling_tables.py; fail if their outputs change
+python experiments/lineage/verify_numbers.py --regen-all # also rerun circuit_tables.py and sector_diagnostics.py (slow)
+```
+
+It checks that every macro in `numbers.tex`/`macros.tex` has the same value in each Overleaf preamble whose document uses it
+(and that no placeholder such as `\dnote{pending}` is used), that every data row of each generated `tab_*.tex` appears in
+`SI.tex` or `MANUSCRIPT.tex` (except `tab_diatomic_circuits.tex`, which Overleaf keeps hand-edited), and that each hand-typed
+number registered in `experiments/lineage/fact_checks.py` matches its source file. Register every new hand-typed number there,
+or better, turn it into a generated macro. `experiments/lineage/claude_stop_hook.py` runs the verifier as a Claude Code Stop hook
+whenever these files change and makes the session fix any mismatch before it finishes.
+
 Things the scripts do not record:
 * Every table and macro file in `experiments/manuscript_tables/` is pasted into `MANUSCRIPT.tex` / `SI.tex` by hand, because the journal class forbids `\input`.
 * Table S6 (`tab:diatomic_control`): `circuit_tables.py` writes only the body rows (`tab_diatomic_control_rows.tex`); the caption and header are hand-written.
