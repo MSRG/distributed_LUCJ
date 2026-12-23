@@ -119,6 +119,21 @@ def _uni_ratio_h34():
     return f'{r.min():.1f}--{r.max():.1f}'
 
 
+def _q_range():
+    import glob, re
+    q = {}
+    for shots in ('80000', '1000000'):
+        q[shots] = []
+        for f in glob.glob(f'*/*/L1/{shots}_*_real_ibm_*_dLUCJ_meta.json'):
+            top = f.split('/')[0]
+            if top in ('H14', 'H16') or '_ibm_quebec_' in f or not (re.fullmatch(r'H\d+', top) or top.endswith('acene')):
+                continue
+            q[shots].append(len(json.load(open(f))['coefficients']))
+    assert len(q['80000']) == 25, len(q['80000'])
+    return f"$Q=10$--${max(q['80000'])}$ for the chains and polyacenes with $8\\times10^{{4}}$ evaluations and up to {max(q['1000000'])}" \
+        if min(q['80000']) == 10 else f'Q min {min(q["80000"])}'
+
+
 CLAIMS = [
     dict(id='mae_l3_tiny', source='manuscript_data/diatomics.csv', compute=_mae_l3_tiny,
          text=r'{value} $10^{{-10}}$\,m$E_{{\mathrm{{h}}}}$ for cc-pVDZ and cc-pVTZ'),
@@ -147,4 +162,6 @@ CLAIMS = [
          text=r'by at most {value}\,m$E_{{\mathrm{{h}}}}$ for the four H$_{{42}}$ and H$_{{50}}$ run sets'),
     dict(id='uni_ratio_h34', source='manuscript_data/uniform_control_dims.csv', compute=_uni_ratio_h34,
          text=r'by a factor of {value} at H$_{{34}}$'),
+    dict(id='q_range', source='*/*/L1/{80000,1000000}_*_dLUCJ_meta.json (chains, polyacenes)', compute=_q_range,
+         text=r'({value} with $10^{{6}}$, depending on the system and basis set'),
 ]
