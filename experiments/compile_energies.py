@@ -351,8 +351,8 @@ def main():
         solver = {s: quantum_diatomics_solver_v3(diatomic_names, s, args.v3) for s in ("pyscf", "fulqrum", "dice")}
         d_keys = ["Name", "Basis Set", "Distributed", "Layers"]
         sheets = [
-            (f"best_Hchains_v3_{SHOTS}.xlsx", quantum_hchains_v2(ref_h, runs), ["Name", "Basis Set", "Distributed", "Layers", "NumBatches", "Backend"]),
-            (f"best_nacenes_v3_{SHOTS}.xlsx", quantum_nacenes_v2(ref_n, runs), ["Name", "Basis Set", "Distributed", "Layers", "NumBatches", "Backend"]),
+            (f"best_Hchains_v3_{SHOTS}.xlsx", quantum_hchains_v2(ref_h, runs), ["Name", "Basis Set", "Distributed", "Layers", "MaxIter", "NumBatches", "Backend"]),
+            (f"best_nacenes_v3_{SHOTS}.xlsx", quantum_nacenes_v2(ref_n, runs), ["Name", "Basis Set", "Distributed", "Layers", "MaxIter", "NumBatches", "Backend"]),
             ("updated_postprocessed_diatomics_v3.xlsx", quantum_diatomics_v2(diatomic_names, runs), ["Name", "Basis Set", "Distributed", "Layers", "NumBatches"]),
             ("random_control_v3.xlsx", random_control_v2(refs, runs), ["Name", "Basis Set", "Distributed", "Shots", "NumBatches", "Backend"]),
             ("updated_pyscf_postprocessed_diatomics_v3.xlsx", solver["pyscf"], d_keys),
@@ -368,8 +368,8 @@ def main():
     if args.v2:
         refs = pd.concat([ref_h, ref_n])
         sheets = [
-            (f"best_Hchains_v2_{SHOTS}.xlsx", quantum_hchains_v2(ref_h), ["Name", "Basis Set", "Distributed", "Layers", "NumBatches", "Backend"]),
-            (f"best_nacenes_v2_{SHOTS}.xlsx", quantum_nacenes_v2(ref_n), ["Name", "Basis Set", "Distributed", "Layers", "NumBatches", "Backend"]),
+            (f"best_Hchains_v2_{SHOTS}.xlsx", quantum_hchains_v2(ref_h), ["Name", "Basis Set", "Distributed", "Layers", "MaxIter", "NumBatches", "Backend"]),
+            (f"best_nacenes_v2_{SHOTS}.xlsx", quantum_nacenes_v2(ref_n), ["Name", "Basis Set", "Distributed", "Layers", "MaxIter", "NumBatches", "Backend"]),
             ("updated_postprocessed_diatomics_v2.xlsx", quantum_diatomics_v2(diatomic_names), ["Name", "Basis Set", "Distributed", "Layers", "NumBatches"]),
             ("random_control_v2.xlsx", random_control_v2(refs), ["Name", "Basis Set", "Distributed", "Shots", "NumBatches", "Backend"]),
         ]

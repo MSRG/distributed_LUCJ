@@ -92,7 +92,7 @@ for shots in (80000, 1_000_000):
                     continue
                 s_ = s_.iloc[0]
                 sysname = {'H26': 'H$_{26}$', 'H34': 'H$_{34}$', 'H42': 'H$_{42}$', 'H50': 'H$_{50}$'}.get(name, name)
-                lmin = int(s_.min_excitation_pos) if 'min_excitation_pos' in s_ and pd.notna(s_.min_excitation_pos) else '--'
+                lmin = int(s_.min_excitation_nz) if 'min_excitation_nz' in s_ and pd.notna(s_.min_excitation_nz) else '--'
                 sh = '$8\\times10^{4}$' if shots == 80000 else '$10^{6}$'
                 lines.append(f"{sysname} & {basis} & {sh} & {method} & {s_.valid_shots_pct:.2f} & {s_.valid_random_pct:.2f} & "
                              f"{s_.mean_excitation:.3f}({round(1000 * s_.mean_excitation_se):.0f}) & {s_.mean_excitation_random:.2f} & {lmin} & "

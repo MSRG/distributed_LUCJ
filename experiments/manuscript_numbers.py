@@ -96,6 +96,10 @@ for name, word in (('undecacene', 'undec'), ('dodecacene', 'dodec')):
 # Spread over the K batches of each run (final iteration), from the job logs
 st = pd.read_csv('manuscript_data/v2_log_stats.csv')
 st = st[st.maxiter == 10]
+# only the runs that are reported: chains_v2.csv rows (v2 LUCJ, v3 dLUCJ where the signed-counts rerun exists)
+rep = pd.read_csv('manuscript_data/chains_v2.csv')
+st = st.merge(rep[['name', 'basis', 'method', 'backend', 'shots', 'version', 'spb', 'maxiter', 'batches']].drop_duplicates(),
+              on=['name', 'basis', 'method', 'backend', 'shots', 'version', 'spb', 'maxiter', 'batches'])
 put('nbatchstdmax', f'{1e3 * st.E_std.max():.1f}')
 put('nbatchgapmax', f'{1e3 * (st.E_mean - st.E_min).max():.1f}')
 put('nbatchruns', f'{len(st)}')

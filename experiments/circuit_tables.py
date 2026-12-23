@@ -143,15 +143,26 @@ def write_energies():
     ch = ch[ch.maxiter == 10]          # 20-iteration runs are not comparable; reported separately (write_energies_20iter)
     refs = pd.read_csv('manuscript_data/classical_refs.csv').set_index(['name', 'basis'])
     stats = pd.read_csv('manuscript_data/v2_log_stats.csv')
-    key = ['name', 'basis', 'method', 'shots', 'spb', 'maxiter', 'batches']
+    # job-log batch statistics of the very run that is reported: same backend (80k LUCJ ran on ibm_quebec and, for H34, also
+    # on ibm_pittsburgh) and same version (a v3 signed-counts rerun has its own batches); runs without a log get no parenthetical
+    key = ['name', 'basis', 'method', 'backend', 'shots', 'version', 'spb', 'maxiter', 'batches']
     ch = ch.merge(stats[key + ['E_mean', 'E_std']], on=key, how='left')
-    # v2_log_stats.csv holds the job-log batch statistics of the v2 runs; a v3 (signed-counts) rerun of the same settings
-    # has its own batches, whose final-iteration statistics are not recorded, so its parenthetical is omitted
-    ch.loc[ch.version == 'v3', ['E_mean', 'E_std']] = np.nan
     best = ch.loc[ch.groupby(['name', 'basis', 'method', 'shots']).E.idxmin()]
     head = (r'System & Basis & $E_{\mathrm{HF}}$ & $E_{\mathrm{CASCI}}$ & $E_{\mathrm{HCI}}$ & $E_{\mathrm{DMRG}}$ & Shots & LUCJ & dLUCJ \\',)
-    L = [r'{\tiny\setlength{\tabcolsep}{2pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llrrrrlll}', r'\caption{\textbf{Energies of the hydrogen chains and polyacenes.} Classical energies in $E_{\mathrm{h}}$ (CASCI only where exact diagonalization of the active space is tractable); the asterisk marks the best classical energy $E_{\mathrm{ref}}$, the lowest of the CASCI, HCI and DMRG energies. $E_{\mathrm{HCI}}$ is the lowest variational HCI energy over the selection thresholds that completed ($5\times10^{-4}$ unmarked, $^{\dagger}10^{-5}$, $^{\ddagger}10^{-6}$), and $E_{\mathrm{DMRG}}$ is the DMRG energy at bond dimension $M=1000$ ($^{\S}M=4000$, $^{\P}M=2000$). The deviations from $E_{\mathrm{HCI}}$ and $E_{\mathrm{DMRG}}$ are listed in Table~\ref{tab:chain_refgaps}. Each LUCJ and dLUCJ entry is $E-E_{\mathrm{ref}}$ in m$E_{\mathrm{h}}$ for the lowest batch energy over all batch counts $n_{\mathrm{b}}$ of the run set, followed in parentheses by the mean $\pm$ standard deviation of the $n_{\mathrm{b}}$ batch energies in the final SQD iteration of that run (omitted for the reruns from the signed counts and where the job log of the run is not available). All runs use 10 SQD iterations, and the run sets repeated with 20 iterations are listed separately in Table~\ref{tab:chain_energies_20iter}. dLUCJ entries marked $^{\mathrm{u}}$ come from the earlier recombination without the per-shot QPD sign, for run sets whose rerun from the signed counts (Methods) has not finished. SQD is variational only within its own subspace, which need not contain the HF determinant, so an entry can lie slightly above HF (LUCJ for H$_{50}$ in cc-pVDZ, 0.1\,m$E_{\mathrm{h}}$). '
-         r'-- marks systems without a monolithic LUCJ circuit. With $8\times10^{4}$ shots, LUCJ ran on \texttt{ibm\_quebec} except for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene (\texttt{ibm\_pittsburgh}), and dLUCJ on \texttt{ibm\_pittsburgh}. With $10^{6}$ shots, LUCJ ran on \texttt{ibm\_pittsburgh}, and dLUCJ on \texttt{ibm\_aachen} for H$_{34}$, H$_{42}$, H$_{50}$ and icosacene and on \texttt{ibm\_pittsburgh} otherwise. Blank entries are still being post-processed.} \label{tab:chain_energies}\\',
+    # caption text kept in step with SI.tex on Overleaf (one sentence per line)
+    L = [r'{\tiny\setlength{\tabcolsep}{2pt}\setlength{\LTcapwidth}{\textwidth}', r'\begin{longtable}{llrrrrlll}',
+         r'\caption{\textbf{Energies of the hydrogen chains and polyacenes.}' '\n'
+         r'Classical energies in $E_{\mathrm{h}}$ (CASCI only where exact diagonalization of the active space is tractable); the asterisk marks the best classical energy $E_{\mathrm{ref}}$, the lowest of the CASCI, HCI and DMRG energies.' '\n'
+         r'$E_{\mathrm{HCI}}$ is the lowest variational HCI energy over the selection thresholds that completed ($5\times10^{-4}$ unmarked, $^{\dagger}10^{-5}$, $^{\ddagger}10^{-6}$), and $E_{\mathrm{DMRG}}$ is the DMRG energy at bond dimension $M=1000$ ($^{\S}M=4000$, $^{\P}M=2000$).' '\n'
+         r'For H$_{34}$, the energies at $M=2000$ lie 6.5, 0.67 and 0.39\,m$E_{\mathrm{h}}$ below those at $M=1000$ in STO-3G, cc-pVDZ and cc-pVTZ, and extrapolating the reverse sweep to zero discarded weight lowers them by a further 8.6, 0.02 and 0.23\,m$E_{\mathrm{h}}$ (Methods).' '\n'
+         r'The deviations from $E_{\mathrm{HCI}}$ and $E_{\mathrm{DMRG}}$ are listed in Table~\ref{tab:chain_refgaps}.' '\n'
+         r'Each LUCJ and dLUCJ entry is $E-E_{\mathrm{ref}}$ in m$E_{\mathrm{h}}$ for the lowest batch energy over all batch counts $n_{\mathrm{b}}$ of the run set, followed in parentheses by the mean $\pm$ standard deviation of the $n_{\mathrm{b}}$ batch energies in the final SQD iteration of that run (omitted where the job log of the run is not available).' '\n'
+         r'All runs use 10 SQD iterations, and the run sets repeated with 20 iterations are listed separately in Table~\ref{tab:chain_energies_20iter}.' '\n'
+         r'SQD is variational only within its own subspace, which need not contain the HF determinant, so an entry can lie at or marginally above HF (LUCJ for H$_{50}$ in cc-pVDZ with $8\times10^{4}$ evaluations, $10^{-6}$\,m$E_{\mathrm{h}}$).' '\n'
+         r'-- marks systems without a monolithic LUCJ circuit.' '\n'
+         r'With $8\times10^{4}$ shots, LUCJ ran on \texttt{ibm\_quebec} except for H$_{2}$, H$_{10}$, H$_{18}$ and undecacene (\texttt{ibm\_pittsburgh}), and dLUCJ on \texttt{ibm\_pittsburgh}.' '\n'
+         r'With $10^{6}$ shots, LUCJ ran on \texttt{ibm\_pittsburgh}, and dLUCJ on \texttt{ibm\_aachen} for H$_{34}$, H$_{42}$, H$_{50}$ and icosacene and on \texttt{ibm\_pittsburgh} otherwise.}' '\n'
+         r'\label{tab:chain_energies}\\',
          r'\toprule', *head, r'\midrule', r'\endfirsthead',
          r'\toprule', *head, r'\midrule', r'\endhead',
          r'\bottomrule', r'\endfoot']
@@ -236,11 +247,10 @@ def write_energies_20iter():
     were the run sets still improving after 10 iterations."""
     ch = pd.read_csv('manuscript_data/chains_v2.csv')
     stats = pd.read_csv('manuscript_data/v2_log_stats.csv')
-    key = ['name', 'basis', 'method', 'shots', 'spb', 'maxiter', 'batches']
+    # job-log batch statistics of the very run that is reported: same backend (80k LUCJ ran on ibm_quebec and, for H34, also
+    # on ibm_pittsburgh) and same version (a v3 signed-counts rerun has its own batches); runs without a log get no parenthetical
+    key = ['name', 'basis', 'method', 'backend', 'shots', 'version', 'spb', 'maxiter', 'batches']
     ch = ch.merge(stats[key + ['E_mean', 'E_std']], on=key, how='left')
-    # v2_log_stats.csv holds the job-log batch statistics of the v2 runs; a v3 (signed-counts) rerun of the same settings
-    # has its own batches, whose final-iteration statistics are not recorded, so its parenthetical is omitted
-    ch.loc[ch.version == 'v3', ['E_mean', 'E_std']] = np.nan
     k2 = ['name', 'basis', 'method', 'shots', 'batches']
     t = ch[ch.maxiter == 20].merge(ch[ch.maxiter == 10][k2 + ['E', 'version']], on=k2, how='left', suffixes=('', '_10'))
     L = [r'\begin{tabular}{lllllrr}', r'\toprule',

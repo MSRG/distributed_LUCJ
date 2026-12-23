@@ -164,7 +164,8 @@ def collect(v2=False):
                                      frac_corr_pct=100 * (hf - e) / (hf - eref) if hf != eref else np.nan,
                                      frac_corr_hci_pct=100 * (hf - e) / (hf - hci) if pd.notna(hci) and hf != hci else np.nan,
                                      frac_corr_dmrg_pct=100 * (hf - e) / (hf - dmrg) if pd.notna(dmrg) and hf != dmrg else np.nan))
-    return pd.DataFrame(rows)
+    # sorted so that the CSVs do not reorder when a file is added
+    return pd.DataFrame(rows).sort_values(['name', 'basis', 'method', 'backend', 'shots', 'spb', 'maxiter', 'batches'], ignore_index=True)
 
 
 if __name__ == '__main__':

@@ -26,9 +26,10 @@ import pandas as pd
 warnings.filterwarnings('ignore')
 BASE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(BASE)
-# DIATOMIC_V3=1 takes E_dLUCJ from the 2026-12-01 reruns on the signed counts (QPD sign + alpha/beta order,
-# *_v3_energy_..._pyscf.txt from diatomic_solvers_rerun.py) and counts the strings of *_signed_counts.npz.
-V3 = os.environ.get("DIATOMIC_V3") == "1"
+# E_dLUCJ comes from the 2026-12-01 reruns on the signed counts (QPD sign + alpha/beta order,
+# *_v3_energy_..._pyscf.txt from diatomic_solvers_rerun.py) and the strings are counted in *_signed_counts.npz
+# (default since 2026-12-08, as in diatomic_solvers.py); DIATOMIC_V3=0 restores the legacy unsigned inputs.
+V3 = os.environ.get("DIATOMIC_V3", "1") == "1"
 
 
 def read_energy(path):

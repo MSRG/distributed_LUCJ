@@ -1,4 +1,11 @@
-"""Diagnostics on raw hardware counts files, used by HCIAnalysis.ipynb.
+"""Diagnostics on raw hardware counts files, used by HCIAnalysis.ipynb, resource_scaling_tables.py (SI tab:diag) and
+manuscript_numbers.py.
+
+dLUCJ rows read the signed recombination (*_dLUCJ_signed_counts.npz, the SQD input since 2026-12-01: per-shot QPD sign
+restored, alpha/beta order fixed); the legacy *_dLUCJ_counts.npz holds the same strings with the halves swapped and
+weights without the QPD sign, so only the weighted columns (valid_shots_pct, min_excitation_pos) differ between the two.
+min_excitation_nz is the closest valid string with nonzero weight, i.e. one that enters configuration recovery when the
+quasi-probabilities are mapped to their absolute values (the weighting of every reported dLUCJ energy).
 
 The main analysis only uses valid inputs: dLUCJ -> ibm_pittsburgh, LUCJ -> ibm_quebec
 (the ibm_quebec dLUCJ runs used incorrectly scaled shots). ibm_aachen dLUCJ counts (a second backend, used to split
@@ -66,6 +73,8 @@ def analyze(f):
     out['min_excitation'] = int(tot[valid].min()) if valid.any() else -1
     pos = valid & (p > 0)
     out['min_excitation_pos'] = int(tot[pos].min()) if pos.any() else -1
+    nz = valid & (p != 0)
+    out['min_excitation_nz'] = int(tot[nz].min()) if nz.any() else -1
     out['n_within4'] = int((tot[valid] <= 4).sum())
     out['mean_excitation_random'] = k * (n - k) / n
     # unique valid half-strings (alpha and beta pooled) and how many single / double excitations of the HF determinant they contain
@@ -80,6 +89,12 @@ def analyze(f):
     out['singles_cov_pct'] = 100 * out['singles_found'] / out['n_singles']
     out['doubles_cov_pct'] = 100 * out['doubles_found'] / out['n_doubles'] if out['n_doubles'] else np.nan   # H2 has no doubles
     return out
+
+
+def diag_counts_path(name, basis, method, shots=80000, backend=None):
+    """File the diagnostics read: the signed counts for dLUCJ (see the module docstring), the counts file for LUCJ."""
+    f = counts_path(name, basis, method, shots, backend)
+    return f.replace('_counts.npz', '_signed_counts.npz') if method == 'dLUCJ' else f
 
 
 def find_counts():
@@ -100,14 +115,18 @@ def collect(shots=80000, verbose=True, backends=None):
         for method, be in BACKENDS:
             if backends is not None and be not in backends:
                 continue
-            f = counts_path(name, basis, method, shots, be)
+            f = diag_counts_path(name, basis, method, shots, be)
             if not os.path.exists(f):
+                if os.path.exists(counts_path(name, basis, method, shots, be)):     # dLUCJ run without signed counts
+                    rows.append(dict(system=f'{name} {basis}', name=name, basis=basis, method=method, backend=be, shots=shots,
+                                     error='no signed counts'))
                 continue
             try:
                 o = analyze(f)
             except Exception as e:                       # keep going, record the failure
                 o = dict(error=repr(e)[:120])
-            o.update(system=f'{name} {basis}', name=name, basis=basis, method=method, backend=be, shots=shots)
+            o.update(system=f'{name} {basis}', name=name, basis=basis, method=method, backend=be, shots=shots,
+                     counts_file=os.path.basename(f))
             rows.append(o)
             if verbose:
                 print('done', o['system'], method)
