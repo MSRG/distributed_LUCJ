@@ -140,10 +140,9 @@ open(f'{OUT}/tab_ansatz.tex', 'w').write('\n'.join(lines) + '\n')
 h50 = circ.loc['H50']
 macros = {
     'gcoef': f'{a_fit:.2f}', 'gfitresid': f'{100 * resid:.0f}',
-    'qpurate': f'{RATE:,.0f}', 'qpuhthirtyfour': f'{2 * circ.loc["H34", "hw_half_80k"] / RATE:.0f}',
-    'gthirtyfour': f"{int(circ.loc['H34', 'g_half']):,}", 'gfortytwo': f"{int(circ.loc['H42', 'g_half']):,}",
-    'gfifty': f"{int(h50.g_half):,}", 'kappafifty': f'{h50.kappa2:.2f}',
-    'ucctwentysixcx': fmt(ans[26]['UCCSD']['cx']), 'uccfiftycx': fmt(ans[50]['UCCSD']['cx']),
+    'qpuhthirtyfour': f'{2 * circ.loc["H34", "hw_half_80k"] / RATE:.0f}',
+    'gfifty': f"{int(h50.g_half):,}",
+    'uccfiftycx': fmt(ans[50]['UCCSD']['cx']), 'uccfiftyamps': fmt(ans[50]['UCCSD']['params']),
     'upccgsdfiftycx': fmt(ans[50]['UpCCGSD']['cx']), 'spagsfiftycx': fmt(ans[50]['SPA+GS']['cx']), 'upccdfiftycx': fmt(ans[50]['UpCCD']['cx']),
 }
 with open(f'{OUT}/macros.tex', 'w') as f:

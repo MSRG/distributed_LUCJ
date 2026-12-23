@@ -25,9 +25,8 @@ def put(k, v):
 d = pd.read_csv('manuscript_data/diatomics.csv')
 d = d[d.E_random.notna()].copy()
 put('ndiaN', f'{len(d)}')
-for k, tag in (('LUCJ', 'L'), ('dLUCJ', 'D'), ('random', 'R')):
+for k, tag in (('LUCJ', 'L'), ('dLUCJ', 'D')):
     dev = np.abs(d['E_' + k] - d.E_ceiling)
-    put(f'ndia{tag}within', f'{100 * np.mean(dev < 1.6e-3):.0f}')
     put(f'ndia{tag}exact', f'{100 * np.mean(dev < 1e-6):.0f}')
     put(f'ndia{tag}full', f'{100 * np.mean(d["sub_" + k] >= 0.999 * d.fci_dim):.0f}')
 gap = (d.E_ceiling - d.E_FCI) * 1e3
@@ -37,7 +36,7 @@ put('ndiaOpenN', f'{int(op.sum())}')
 put('ndiaOpenMiss', f'{int((gap[op] > 1e-3).sum())}')
 put('ndiaMissLo', f'{gap[op][gap[op] > 1e-3].min():.0f}')
 put('ndiaMissHi', f'{gap[op][gap[op] > 1e-3].max():.0f}')
-put('ndiaMolecules', '35')
+put('ndiaMolecules', f'{d.molecule.nunique()}')
 
 # B2/STO-3G spin-state example (open-shell discussion): the Dice solver leaves the triplet sector for a lower quintet.
 # Triplet = exact target-spin energy (diatomic_exact_check.csv); quintet = Dice SQD energy (diatomic_solvers.csv,
@@ -59,6 +58,8 @@ e0, c0 = es[0], cs[0]
 assert abs(e0 - bb_dice.iloc[0]) < 1e-6, (e0, bb_dice.iloc[0])  # Dice energy is the FCI ground state of this M_S sector
 put('BBtripletE', f'{bb_trip:.4f}')
 put('BBquintetE', f'{bb_dice.iloc[0]:.4f}')
+assert abs(es[2] - es[3]) < 1e-6, es                            # the text quotes "two triplets at" this energy
+put('BBtripletHighE', f'{es[2]:.4f}')
 put('BBquintetSsq', f'{fci.spin_op.spin_square(c0, fd["NORB"], nab)[0]:.0f}')
 
 ch = pd.read_csv('manuscript_data/chains_v2.csv')
@@ -78,10 +79,13 @@ def pct(v, hi):
 
 WORD = {'H26': 'Hzsix', 'H34': 'Hthreefour', 'H42': 'Hfourtwo', 'H50': 'Hfifty'}
 for name in ('H26', 'H34', 'H42', 'H50'):
-    for shots, sfx in ((80_000, ''), (1_000_000, 'm')):     # 'm': 10^6 shots
+    for shots, sfx in ((80_000, ''), (1_000_000, 'm')):     # 'm': 10^6 shots (none for H26)
+        if name == 'H26' and shots == 1_000_000:
+            continue
         for meth, tag in (('LUCJ', 'b'), ('dLUCJ', 'd')):
             lo, hi = rng(name, meth, shots)
-            put(f'{WORD[name]}{sfx}{tag}lo', pct(lo, hi or 0))
+            if name != 'H50':                                # the text quotes only the upper end for H50
+                put(f'{WORD[name]}{sfx}{tag}lo', pct(lo, hi or 0))
             put(f'{WORD[name]}{sfx}{tag}hi', pct(hi, hi or 0))
 for name, word in (('undecacene', 'undec'), ('dodecacene', 'dodec')):
     for shots, sfx in ((80_000, ''), (1_000_000, 'm')):
@@ -105,16 +109,23 @@ put('nspb', f'{st.spb.iloc[0]:,}')
 dg = pd.read_csv('counts_diagnostics.csv')
 dg = dg[(dg.basis == 'STO-3G') & (dg.shots == 80_000)]
 dg = dg[dg.backend == dg.method.map(cd.BACKEND)]
-for name in ('H26', 'H34', 'H42'):
+# only the quantities the text quotes for each system
+WANT = {'H26': ('nsing', 'nsingPct'), 'H34': ('nsing',), 'H42': ('nsing', 'nvalid', 'ndbl')}
+for name, want in WANT.items():
     for meth, tag in (('LUCJ', 'L'), ('dLUCJ', 'D')):
+        if name == 'H34' and meth == 'LUCJ':                  # quoted as "none"
+            continue
         r = dg[(dg.name == name) & (dg.method == meth)].iloc[0]
         put(f'nsing{WORD[name]}{tag}', f'{int(r.singles_found)}')
-        put(f'nsingN{WORD[name]}', f'{int(r.n_singles)}')
-        put(f'nsingPct{WORD[name]}{tag}', f'{100 * r.singles_found / r.n_singles:.1f}')
-        put(f'nvalid{WORD[name]}{tag}', f'{r.valid_shots_pct:.2f}')
-        put(f'nvalidR{WORD[name]}', f'{r.valid_random_pct:.2f}')
-        put(f'ndbl{WORD[name]}{tag}', f'{int(r.doubles_found)}')
-        put(f'ndblN{WORD[name]}', f'{int(r.n_doubles):,}')
+        M[f'nsingN{WORD[name]}'] = f'{int(r.n_singles)}'
+        if 'nsingPct' in want:
+            put(f'nsingPct{WORD[name]}{tag}', f'{100 * r.singles_found / r.n_singles:.1f}')
+        if 'nvalid' in want:
+            put(f'nvalid{WORD[name]}{tag}', f'{r.valid_shots_pct:.2f}')
+            M[f'nvalidR{WORD[name]}'] = f'{r.valid_random_pct:.2f}'
+        if 'ndbl' in want:
+            put(f'ndbl{WORD[name]}{tag}', f'{int(r.doubles_found)}')
+            M[f'ndblN{WORD[name]}'] = f'{int(r.n_doubles):,}'
 
 # measured device calibration at execution time (qpu_calibration.py -> manuscript_data/qpu_calibration.csv); medians over the
 # qubits / CZ couplers each circuit used. The Base/Mil ranges cover the ibm_pittsburgh/ibm_aachen runs; the ibm_quebec LUCJ runs with
@@ -141,9 +152,10 @@ for name in ('H34', 'H42', 'H50'):
     ml = json.load(open(f'{name}/STO-3G/L1/1000000_{name}_STO-3G_L1_real_ibm_pittsburgh_LUCJ_meta.json'))
     # same pair of runs as the esp* macros below: 1e6 evaluations, LUCJ on ibm_pittsburgh, dLUCJ on ibm_aachen
     md = json.load(open(f'{name}/STO-3G/L1/1000000_{name}_STO-3G_L1_real_ibm_aachen_dLUCJ_meta.json'))
-    put(f'ncz{WORD[name]}L', f'{int(ml["two_qubit_count"]):,}')
+    if name != 'H50':                                         # the text quotes only the H50 depths
+        put(f'ncz{WORD[name]}L', f'{int(ml["two_qubit_count"]):,}')
+        put(f'ncz{WORD[name]}D', f'{int(md["two_qubit_count_alpha"]):,}')
     put(f'dcz{WORD[name]}L', f'{int(ml["two_qubit_depth"])}')
-    put(f'ncz{WORD[name]}D', f'{int(md["two_qubit_count_alpha"]):,}')
     put(f'dcz{WORD[name]}D', f'{int(md["two_qubit_depth"])}')
 # Gate-teleportation runtime break-even p*_tel = kappa^(-2/n_cut) (Gupta et al., Adv. Quantum Technol. 9, e70424 (2026),
 # Sec. V: 9^N = 1/eta^(2N) for N cut CNOTs, generalized to CP(theta) cuts with kappa^2 from Eq. cpoverhead), and the

@@ -3,12 +3,13 @@
     python experiments/lineage/verify_numbers.py                 # compare repo outputs with the local Overleaf clone
     python experiments/lineage/verify_numbers.py --pull          # git pull the Overleaf clone first
     python experiments/lineage/verify_numbers.py --regen         # rerun the fast generators first, fail if their outputs change
+                                                                 # (manuscript_numbers, resource_scaling_tables, manuscript_numbers_text)
     python experiments/lineage/verify_numbers.py --regen-all     # also rerun circuit_tables.py and sector_diagnostics.py (slow)
 
 Exit code 0 when everything agrees, 1 otherwise. What it checks:
   1. regen (optional): rerunning the generators reproduces the committed numbers.tex, macros.tex and tab_*.tex exactly,
      so the committed outputs are not stale relative to the code and data.
-  2. macros: every \\newcommand in experiments/manuscript_tables/{numbers,macros}.tex is defined with the same value in
+  2. macros: every \\newcommand in experiments/manuscript_tables/{numbers,macros,numbers_text}.tex is defined with the same value in
      both shared/preamble_main.tex and shared/preamble_si.tex on Overleaf, and the two preambles agree with each other.
   3. tables: every data row (between \\midrule and \\bottomrule) of each generated tab_*.tex appears verbatim
      (whitespace-normalised) in SI.tex or MANUSCRIPT.tex.
@@ -27,10 +28,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 EXP = os.path.join(ROOT, 'experiments')
-TABLES = os.path.join(EXP, 'manuscript_tables')
+TABLES = os.environ.get('VERIFY_TABLES', os.path.join(EXP, 'manuscript_tables'))
 DEFAULT_OVERLEAF = os.path.expanduser('~/overleaf_dlucj')
 
-FAST_GENERATORS = ['manuscript_numbers.py', 'resource_scaling_tables.py']
+FAST_GENERATORS = ['manuscript_numbers.py', 'resource_scaling_tables.py', 'manuscript_numbers_text.py']
 SLOW_GENERATORS = ['circuit_tables.py', 'sector_diagnostics.py']
 
 # Generated tables and where their rows must appear. 'skip' = not compared, with the reason.
@@ -104,7 +105,7 @@ def check_regen(slow):
 
 def check_macros(ov):
     repo = {}
-    for f in ('numbers.tex', 'macros.tex'):
+    for f in ('numbers.tex', 'macros.tex', 'numbers_text.tex'):
         for k, v in parse_macros(read(os.path.join(TABLES, f))).items():
             repo[k] = (v, f)
     docs = {'preamble_main.tex': 'MANUSCRIPT.tex', 'preamble_si.tex': 'SI.tex'}

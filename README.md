@@ -193,7 +193,11 @@ python experiments/lineage/verify_numbers.py --regen-all # also rerun circuit_ta
 It checks that every macro in `numbers.tex`/`macros.tex` has the same value in each Overleaf preamble whose document uses it
 (and that no placeholder such as `\dnote{pending}` is used), that every data row of each generated `tab_*.tex` appears in
 `SI.tex` or `MANUSCRIPT.tex` (except `tab_diatomic_circuits.tex`, which Overleaf keeps hand-edited), and that each hand-typed
-number registered in `experiments/lineage/fact_checks.py` matches its source file. Register every new hand-typed number there,
+number registered in `experiments/lineage/fact_checks.py` matches its source file.
+The numbers quoted in the abstract and Results come from `experiments/manuscript_numbers_text.py`
+(`manuscript_tables/numbers_text.tex`, plus `tab_h34_samedevice.tex`), next to `manuscript_numbers.py` and `resource_scaling_tables.py`.
+`python experiments/lineage/sync_preambles.py` writes all three macro files into a marked block in both Overleaf preambles
+(commit and push the clone afterwards), so nothing is pasted by hand. Register every new hand-typed number there,
 or better, turn it into a generated macro. `experiments/lineage/claude_stop_hook.py` runs the verifier as a Claude Code Stop hook
 whenever these files change and makes the session fix any mismatch before it finishes.
 
