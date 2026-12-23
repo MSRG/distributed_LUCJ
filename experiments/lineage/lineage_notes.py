@@ -81,7 +81,8 @@ NODES = [
     dict(id='ts7b', t='item', k='Table S7b', label='Chains and polyacenes against each classical reference', grp='Supplementary', tex='tab:chain_refgaps · SI.tex', path='SI.tex',
          desc='E - E_best, E - E_HCI and E - E_DMRG (mEh) for the run sets of tab:chain_energies (added 2026-11-19).'),
     dict(id='ts8', t='item', k='Table S8', label='Diagnostics of the raw counts', grp='Supplementary', tex='tab:diag · SI.tex', path='SI.tex',
-         desc='Valid-shot fraction, random baseline, mean excitation level and single and same-spin double excitations of the HF determinant found, STO-3G, 8×10⁴ shots.'),
+         desc='Valid-shot fraction, random baseline, mean excitation level, closest valid string to HF (ℓ_min) and single and same-spin double excitations of the HF determinant found, '
+              'H₂₆ and larger, 8×10⁴ and 10⁶ shots. dLUCJ rows from the signed counts. ℓ_min definition (positive vs nonzero weight) awaiting Grier as of 2026-12-22.'),
     dict(id='ts10', t='item', k='Table S9', label='Gate counts of alternative ansätze', grp='Supplementary', tex='tab:ansatz · SI.tex', path='SI.tex',
          desc='qUCCSD, UpCCGSD, UpCCD (JW, one Trotter step) at N = 10, 26, 50 against measured dLUCJ half circuits.'),
     dict(id='sfig', t='item', k='SI figure', label='Diatomic energies by SQD solver', grp='Supplementary', tex='fig:diatomic_solvers · SI.tex', path='images/gmj/si_diatomic_solvers.png',
@@ -214,8 +215,9 @@ NODES = [
     dict(id='d_omc', t='data', label='orbital_merge_counts.csv', path=E + 'manuscript_data/orbital_merge_counts.csv', match=EXP + r'orbital_merge_counts\.csv$',
          desc='g_production, g_unmerged, g_merged, saved per chain; quoted by hand in the Discussion.'),
     dict(id='g_v2ls', t='script', label='v2_log_stats.py', src=E + 'v2_log_stats.py', run='python v2_log_stats.py',
-         desc='Parses the v2 Fulqrum job logs: per run, the minimum, mean and standard deviation of the K final-iteration batch energies and the '
-              'number of determinants RAMPS selected for diagonalization; checks the minimum against the v2 JSON.'),
+         desc='Parses the v2 and v3 (signed dLUCJ counts) Fulqrum job logs: per run, the minimum, mean and standard deviation of the K final-iteration '
+              'batch energies and the number of determinants RAMPS selected for diagonalization; checks the minimum against the v2/v3 JSON. '
+              'Column version says which. Uniform-control logs (v2_UNIFORM_*) are not parsed; their dimensions are in uniform_control_dims.csv.'),
     dict(id='g_md', t='script', label='manuscript_data.py', src=E + 'manuscript_data.py', run='python manuscript_data.py',
          desc='Collects the SQD energy files of the valid runs, attaches E_HF and the three references from classical_refs.csv (E_ref = best classical, lowest of CASCI, HCI over all thresholds, DMRG at the largest M; E_HCI; E_DMRG) and computes the recovered '
               'fraction, for two shot-count campaigns side by side (chains.csv keeps both, tagged by the shots column): the original 8×10⁴-shot '
@@ -231,8 +233,10 @@ NODES = [
               'run on uniformly random bitstrings (same number of unique strings as the LUCJ counts). Slow; 10 workers.'),
     dict(id='g_ds', t='script', label='diatomic_solvers.py', src=E + 'diatomic_solvers.py', run='python diatomic_solvers.py'),
     dict(id='g_cd', t='script', label='counts_diagnostics.py', src=E + 'counts_diagnostics.py', run='python counts_diagnostics.py',
-         desc='collect() analyses every 8×10⁴-shot counts file (dLUCJ pittsburgh and aachen, LUCJ quebec): valid-shot fraction, excitation levels, '
-              'single and same-spin double excitations of the HF determinant found. Also imported as a module for BACKEND and analyze().'),
+         desc='collect() analyses the 8×10⁴- and 10⁶-shot counts files (dLUCJ from the signed counts since 2026-12-22, LUCJ quebec/pittsburgh): '
+              'valid-shot fraction, excitation levels, closest valid string to HF (min_excitation, _pos for positive weight, _nz for nonzero weight), '
+              'single and same-spin double excitations of the HF determinant found; column counts_file names the file read. '
+              'Also imported as a module for BACKEND and analyze().'),
     dict(id='g_nwm', t='script', label='negative_weight_modes.py', src=E + 'negative_weight_modes.py',
          run='OMP_NUM_THREADS=1 python negative_weight_modes.py --spb 10 20 50 --seeds 0 1 2 --jobs 8   # --data <checkout> when the counts live elsewhere',
          desc='SQD (qiskit-addon-sqd loop, PySCF solver) on the signed diatomic dLUCJ counts with each negative-weight mapping of generallucj.quasi_to_probabilities plus uniform weights.'),
@@ -307,6 +311,9 @@ NODES = [
     dict(id='d_v2stats', t='data', label='v2_log_stats.csv', path=E + 'manuscript_data/v2_log_stats.csv', match=EXP + r'v2_log_stats\.csv$',
          desc='Per v2 run: E_min, E_mean, E_std over batches, dim_eff (RAMPS-selected determinants), iterations, last-iteration energy drop.'),
     dict(id='r_v2logs', t='raw', label='v2 Fulqrum job logs', path=E + 'v2_jobs/logs/<cluster>/v2_*', match=r'v2_jobs/logs/\*/v2_\*$'),
+    dict(id='r_v3logs', t='raw', label='v3 Fulqrum job logs (signed dLUCJ counts)', path=E + 'v3_jobs/logs/<cluster>/v3_abs_*', match=r'v3_jobs/logs/\*/v3_abs_\*$',
+         desc='Logs of the 2026-12 reruns from the signed dLUCJ counts (abs weights). Compare file sizes with the cluster copies before use: '
+              'logs copied while a job was still running are truncated (18 such copies were replaced on 2026-12-22).'),
     dict(id='d_ans', t='data', label='ansatz_counts_tequila.csv', path=E + 'manuscript_data/ansatz_counts_tequila.csv', match=r'ansatz_counts_tequila\.csv$',
          desc='Tequila-compiled Jordan–Wigner gate, parameter and cut counts of UCCSD, UpCCGSD, SPA+GS and UpCCD (ansatz_gate_counts_tequila.py).'),
     dict(id='d_ref_h', t='data', label='hchains/energies.xlsx', path='classical_data/hchains/energies.xlsx', match=r'hchains/energies\.xlsx$',
@@ -394,7 +401,7 @@ NODES = [
     dict(id='x_updia', t='data', label='updated_*_postprocessed_diatomics.xlsx', match=r'postprocessed_diatomics\.xlsx$',
          path=E + 'updated_{pyscf,dice,fulqrum,combined}_postprocessed_diatomics.xlsx, updated_postprocessed_diatomics.xlsx',
          desc='Diatomic SQD energies per solver collected from the energy files. PlotsDiatomics.ipynb reads updated_postprocessed_diatomics.xlsx (= PySCF).',
-         flags=[('hand', 'Fig. 2 reads updated_postprocessed_diatomics.xlsx (PySCF solver). The CSV pipeline (diatomics.csv, diatomic_solvers.csv) feeds the text macros and SI tables.')]),
+         flags=[('hand', 'Until 2026-12-22 Fig. 2 read updated_postprocessed_diatomics.xlsx (PySCF solver); it now reads updated_pyscf_postprocessed_diatomics_v3.xlsx. The CSV pipeline (diatomics.csv, diatomic_solvers.csv) feeds the text macros and SI tables.')]),
     dict(id='x_dref', t='data', label='diatomics/energies.xlsx', path='classical_data/diatomics/energies.xlsx', match=r'diatomics/energies\.xlsx$',
          desc='UHF/ROHF and DMRG energies for the diatomics.', flags=[('hand', 'Fig. 2 takes only its DMRG rows; HF, CASCI and HCI come from uhf_energies.xlsx.')]),
     dict(id='x_qd', t='raw', legacy=1, label='dLUCJ runs on ibm_quebec (not used)', match=r'ibm_quebec_dLUCJ_(counts\.npz|FCIDUMP|meta\.json)$',
@@ -432,7 +439,7 @@ NODES = [
 
 EDGES = """
 d_dia g_nwm; l_gen g_nwm; g_nwm d_nwm; g_nwm o_tnw; d_nwm o_tnw; o_tnw ts_nw
-g_fig1 o_fig1; g_fig2 o_fig2; g_fig3 o_fig3; nb_pd o_gmj_dia; o_gmj_dia fig2; x_updia nb_pd; x_uhf nb_pd; x_dref nb_pd; d_dia nb_pd; d_helpers nb_pd; p_dia nb_pd; r_v2logs nb_pd; g_ce d_bestH2; g_ce d_bestA2; g_ce d_updia2; g_ce d_rc2; d_bestH2 nb_ph; d_rc2 nb_ph; d_ref_h nb_ph; d_helpers nb_ph; nb_ph o_gmj_h2n; nb_ph o_gmj_hsh; o_gmj_h2n sfig_chpar; nb_ph o_gmj_hvr; o_gmj_hvr fig3; nb_ph d_hvr; g_fig4 o_fig4; o_fig4 fig4
+g_fig1 o_fig1; g_fig2 o_fig2; g_fig3 o_fig3; nb_pd o_gmj_dia; o_gmj_dia fig2; d_updia3 nb_pd; x_uhf nb_pd; x_dref nb_pd; d_dia nb_pd; d_helpers nb_pd; p_dia nb_pd; r_v2logs nb_pd; g_ce d_bestH2; g_ce d_bestA2; g_ce d_updia2; g_ce d_rc2; d_bestH3 nb_ph; d_rc3 nb_ph; d_ref_h nb_ph; d_helpers nb_ph; nb_ph o_gmj_h2n; nb_ph o_gmj_hsh; o_gmj_h2n sfig_chpar; nb_ph o_gmj_hvr; o_gmj_hvr fig3; nb_ph d_hvr; g_fig4 o_fig4; o_fig4 fig4
 g_ed2 o_ed2; o_ed2 ed2; g_sfig o_sfig; nb_pd o_gmj_sfig; o_gmj_sfig sfig; d_dsol nb_pd; nb_pd o_gmj_dpar; o_gmj_dpar sfig_par; nb_pso o_gmj_ohd; o_gmj_ohd sfig_ohd; nb_pso o_gmj_ohs; o_gmj_ohs sfig_ohs; r_sacct g_rcost; g_rcost d_rcost; d_rcost nb_ph; nb_ph o_gmj_ecd; r_da_meta nb_pso; r_c_meta_p nb_pso; nb_pso x_so
 l_style g_fig1; l_style g_fig2; l_style g_fig3; l_style g_fig4; l_style g_ed2; l_style g_sfig
 m_circ g_fig1
@@ -447,7 +454,7 @@ r_c_meta_p g_ct_ch; r_c_meta_q g_ct_ch; r_c_meta_pl g_ct_ch; g_ct_ch o_tcc; o_tc
 d_chains_v2 g_ct_en; d_v2stats g_ct_en; d_crefs g_ct_en; g_ct_en o_tce; o_tce ts7
 g_md d_crefs; d_chains_v2 g_ct_rg; d_crefs g_ct_rg; g_ct_rg o_trg; o_trg ts7b; d_crefs fig3
 d_chains_v2 g_ct_en20; d_v2stats g_ct_en20; g_ct_en20 o_tce20; o_tce20 ts7
-d_dia g_ct_ctl; g_ct_ctl o_tctl; o_tctl ts6; d_rc2 g_ct_rc; d_crefs g_ct_rc; d_crefs nb_ph; g_ct_rc o_trc; o_trc ts_rc
+d_dia g_ct_ctl; g_ct_ctl o_tctl; o_tctl ts6; d_rc3 g_ct_rc; d_crefs g_ct_rc; d_crefs nb_ph; g_ct_rc o_trc; o_trc ts_rc
 d_qcal g_lse; g_lse d_lse; d_lse g_ct_qc; r_c_fcid g_sd; g_sd d_sd; d_sd o_tsd; g_sd o_tsd; o_tsd ts_sd
 g_qinv d_qinv; d_qinv g_qcal; g_qcal d_qcal; d_qcal g_ct_qc; r_c_meta_q g_ct_qc; r_c_meta_p g_ct_qc; g_ct_qc o_tqc; o_tqc ts_qc; d_qcal g_mn; r_c_meta_pl g_mn; r_c_meta_p g_mn
 r_c_meta_p m_circ; r_c_meta_q m_circ; g_cd m_circ
@@ -456,7 +463,7 @@ d_ans g_rst_of; m_circ g_rst_of; g_rst_of o_tans; o_tans ts10
 m_circ g_rst_mac; d_ans g_rst_mac; c_rate g_rst_mac; g_rst_mac o_macros
 g_cbl c_rate; r_c_meta_p g_cbl
 p_dia nb_latex; p_h2n nb_latex; p_acene nb_latex; nb_latex ts1; nb_latex ts2; nb_latex ts3; x_cmeta nb_latex
-r_c_energy g_md; d_ref_h g_md; d_ref_a g_md; g_md d_chains; g_md d_chains_v2; r_c_energy_v2 g_md
+r_c_energy g_md; r_c_energy_v3 g_md; d_ref_h g_md; d_ref_a g_md; g_md d_chains; g_md d_chains_v2; r_c_energy_v2 g_md
 r_da_fcid g_dc; r_da_counts g_dc; r_dq_counts g_dc; r_d_energy g_dc; g_dc d_dia
 d_dia g_ds; r_d_energy g_ds; g_ds d_dsol
 r_c_counts_p8 g_cd; r_c_counts_q8 g_cd; r_c_fcid g_cd; g_cd d_cdiag
@@ -470,7 +477,7 @@ l_gen nb_hwc; p_h2n nb_hwc; nb_hwc r_c_counts_p8; nb_hwc r_c_counts_q8; nb_hwc r
 l_gen nb_hwa; p_acene nb_hwa; nb_hwa r_c_counts_p8; nb_hwa r_c_meta_p; nb_hwa r_c_fcid
 l_gen nb_pf; p_dia nb_pf; r_da_counts nb_pf; r_dq_counts nb_pf; r_da_fcid nb_pf; nb_pf r_d_energy
 l_gen g_pfc; p_h2n g_pfc; p_acene g_pfc; r_c_counts_p8 g_pfc; r_c_counts_q8 g_pfc; r_c_fcid g_pfc; g_pfc r_c_energy_v3
-l_sqdin g_pfc; r_signed g_pfc; g_ce d_bestH3; g_ce d_bestA3; g_ce d_updia3; g_ce d_rc3; r_c_energy_v3 g_ce; r_signed g_dc
+l_sqdin g_pfc; r_signed g_pfc; g_ce d_bestH3; g_ce d_bestA3; g_ce d_updia3; g_ce d_rc3; r_c_energy_v3 g_ce; r_signed g_dc; r_v3logs g_v2ls
 l_gen g_pdice; p_h2n g_pdice; r_c_counts_q4 g_pdice; r_c_fcid g_pdice; g_pdice r_c_energy
 l_gen nb_plf; p_h2n nb_plf; r_c_counts_q4 nb_plf; r_c_fcid nb_plf; nb_plf r_c_energy
 l_gen g_phl; p_acene g_phl; r_c_counts_p8 g_phl; r_c_fcid g_phl; g_phl r_c_energy
@@ -478,7 +485,7 @@ g_ce x_bestH; g_ce x_bestA; g_ce x_updia; g_ce x_dref; r_c_energy g_ce; r_d_ener
 nb_cbs x_bestH; nb_cbs x_bestA; r_c_energy nb_cbs; d_ref_h nb_cbs
 nb_fnr x_updia; r_d_energy nb_fnr
 x_bestH nb_ph; d_ref_h nb_ph; nb_ph x_gmj; x_bestA nb_pa; d_ref_a nb_pa; nb_pa x_gmj
-x_updia nb_pd; x_dref nb_pd; p_dia nb_pd; nb_pd x_gmj
+d_updia3 nb_pd; x_dref nb_pd; p_dia nb_pd; nb_pd x_gmj
 r_c_meta_p nb_pso; r_da_meta nb_pso; nb_pso x_so; nb_pso x_gmj
 r_c_meta_p nb_meta; r_da_meta nb_meta; nb_meta x_cdep
 r_c_energy nb_80k; d_ref_h nb_80k; d_ref_a nb_80k; nb_80k x_h80
@@ -487,7 +494,7 @@ p_dia nb_dmrg; r_c_meta_p g_cd; r_jobid g_cbl; nb_hwd r_jobid; nb_run r_jobid; n
 p_h2n nb_hwd; p_acene nb_hwd; p_dia nb_hwc; p_acene nb_hwc; p_dia nb_hwa; p_h2n nb_hwa
 p_h2n nb_pf; p_acene nb_pf; p_acene g_pdice; p_dia g_pfc; p_dia nb_plf; p_acene nb_plf
 nb_run x_qd; x_qd nb_plf; x_uhf g_ce; x_gmjcsv g_pdice
-r_c_counts_p8 g_qnw; r_c_meta_p g_qnw; r_da_counts g_qnw; r_da_meta g_qnw; g_qnw d_qnw; d_qnw g_mn
+r_signed g_qnw; r_c_meta_p g_qnw; r_da_meta g_qnw; g_qnw d_qnw; d_qnw g_mn
 """
 
 # Shown next to the edge in the detail panel.
@@ -511,7 +518,8 @@ nb_hwd r_jobid; nb_run r_jobid; nb_hwc r_jobid; nb_hwa r_jobid; r_c_meta_p g_cbl
 l_cls g_rh; g_rh r_cl_energy; l_cls g_ra; g_ra r_cl_energy
 r_c_counts_p8 g_pfc; r_c_counts_q8 g_pfc; r_c_fcid g_pfc; r_c_counts_q4 g_pdice; r_c_fcid g_pdice
 g_pfc r_c_energy_v3; r_signed g_pfc; r_c_energy_v3 g_ce
-r_c_meta_p g_qnw; r_da_meta g_qnw
+r_c_meta_p g_qnw; r_da_meta g_qnw; r_signed g_qnw
+r_v3logs g_v2ls
 """
 # Metadata, job ids and FCIDUMPs are written inside dlucj.generallucj.initlucj(); run_hchains.py / run_nacenes.py and the
 # post-processing scripts put their file names inside generated job-script templates, which the scan does not read.

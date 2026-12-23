@@ -40,7 +40,7 @@ BACKENDS = ('ibm_pittsburgh', 'ibm_aachen')
 # --signed (default since 2026-12-08): the *_dLUCJ_signed_counts.npz files (qpd_signed_recombine.py), whose weights include
 # the per-shot QPD parity sign and are the input of the v3 SQD reruns. --unsigned reads the pre-fix *_dLUCJ_counts.npz.
 SUFFIX = '_dLUCJ_signed_counts.npz'
-PAT = re.compile(r'(\d+)_(.+?)_(STO-3G|cc-pVDZ|cc-pVTZ)_(L\d)_real_(ibm_[a-z]+)_dLUCJ(?:_signed)?_counts\.npz$')
+PAT = re.compile(r'(\d+)_(.+?)_(STO-3G|cc-pVDZ|cc-pVTZ|cc-pVQZ)_(L\d)_real_(ibm_[a-z]+)_dLUCJ(?:_signed)?_counts\.npz$')
 
 
 def group(name):

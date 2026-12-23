@@ -36,7 +36,8 @@ SLOW_GENERATORS = ['circuit_tables.py', 'sector_diagnostics.py']
 
 # Generated tables and where their rows must appear. 'skip' = not compared, with the reason.
 TABLE_RULES = {
-    'tab_diatomic_circuits.tex': 'skip: Overleaf keeps a hand-edited version (maxima over QPD subexperiments)',
+    # tab_diatomic_circuits.tex was skipped until 2026-12-22 (hand-edited copy on Overleaf); circuit_tables.py now writes the
+    # maxima over the QPD subexperiments and all 280 rows match Overleaf, so it is compared like every other table.
 }
 
 

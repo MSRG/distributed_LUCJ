@@ -47,6 +47,78 @@ def _rep_ten_sets():
     return _words(len(x)) if len(x) != 6 else 'six'
 
 
+def _h34_min_dev():
+    import pandas as pd
+    c = pd.read_csv('manuscript_data/chains_v2.csv')
+    h = c[(c.name == 'H34') & (c.maxiter == 10)]
+    d = (1e3 * (h.E - h.E_ref)).groupby(h.basis).min()
+    return f"{d['STO-3G']:.1f}, {d['cc-pVDZ']:.1f} and {d['cc-pVTZ']:.1f}"
+
+
+def _dia_negstr():
+    import pandas as pd
+    q = pd.read_csv('manuscript_data/qpd_negative_weight.csv')
+    d = q[q.group == 'diatomic']
+    assert len(d) == 280, len(d)
+    return f'{d.neg_strings_pct.min():.0f}--{d.neg_strings_pct.max():.0f}'
+
+
+def _dia_kappa2(L):
+    import glob, re
+    import numpy as np
+    import pandas as pd
+    rows = []
+    for f in glob.glob(f'*/*/L{L}/10000_*_real_ibm_aachen_dLUCJ_meta.json'):
+        b = re.search(rf'_(STO-3G|cc-pV.Z)_L{L}_', f).group(1)
+        c = np.asarray(json.load(open(f))['coefficients'], float)
+        rows.append((b, np.abs(c).sum() ** 2))
+    d = pd.DataFrame(rows, columns=['basis', 'k2'])
+    assert len(d) == 140, len(d)
+    return d.groupby('basis').k2.median(), d.k2.max()
+
+
+def _kappa2_l1():
+    m, _ = _dia_kappa2(1)
+    return f"from {m['STO-3G']:.2f} (STO-3G) to {m['cc-pVQZ']:.2f} (cc-pVQZ)"
+
+
+def _kappa2_l3():
+    m, mx = _dia_kappa2(3)
+    return f'{m.min():.2f}--{m.max():.2f} and a maximum of {mx:.2f}'
+
+
+def _acene_cuts():
+    import glob
+    n = [json.load(open(f))['cuts'] for f in glob.glob('*acene/STO-3G/L1/*_real_ibm_*_dLUCJ_meta.json')]
+    n = [len(x) if isinstance(x, list) else int(x) for x in n]
+    return f'{min(n)}--{max(n)}'
+
+
+def _h34_doubles():
+    import pandas as pd
+    d = pd.read_csv('counts_diagnostics.csv')
+    h = d[(d.name == 'H34') & (d.method == 'LUCJ') & (d.shots == 80000) & (d.backend == 'ibm_quebec')]
+    assert len(h) == 3 and (h.singles_found == 0).all(), h
+    m = int(h.doubles_found.max())
+    return {0: 'none', 1: 'at most one'}.get(m, f'up to {m}')
+
+
+def _rep_big():
+    import pandas as pd
+    x = pd.read_csv('duplicate_runs/index.csv')
+    x = x[x.file.str.contains('/1000000_H42_|/1000000_H50_')]
+    assert len(x) == 4, len(x)
+    return f'{1e3 * (x.min_energy_repo_previous - x.min_energy_cluster).abs().max():.1f}'
+
+
+def _uni_ratio_h34():
+    import pandas as pd
+    u = pd.read_csv('manuscript_data/uniform_control_dims.csv')
+    u = u[u.name == 'H34']
+    r = u.hardware_dim_eff / u.uniform_dim_eff
+    return f'{r.min():.1f}--{r.max():.1f}'
+
+
 CLAIMS = [
     dict(id='mae_l3_tiny', source='manuscript_data/diatomics.csv', compute=_mae_l3_tiny,
          text=r'{value} $10^{{-10}}$\,m$E_{{\mathrm{{h}}}}$ for cc-pVDZ and cc-pVTZ'),
@@ -59,4 +131,20 @@ CLAIMS = [
     dict(id='lucj_h50_2q', source=H50_LUCJ_META,
          compute=lambda: f"{_json(H50_LUCJ_META, 'two_qubit_count'):,}",
          text='{value} for the monolithic LUCJ circuit'),
+    dict(id='h34_min_dev', source='manuscript_data/chains_v2.csv', compute=_h34_min_dev,
+         text=r'from $E_{{\mathrm{{ref}}}}$ in each basis set ({value}\,m$E_{{\mathrm{{h}}}}$)'),
+    dict(id='dia_negstr', source='manuscript_data/qpd_negative_weight.csv', compute=_dia_negstr,
+         text=r'included, {value}\% of the distinct strings of a diatomic dLUCJ run'),
+    dict(id='kappa2_l1', source='*/*/L1/10000_*_ibm_aachen_dLUCJ_meta.json', compute=_kappa2_l1,
+         text=r'the median overhead decreases slightly with the size of the basis set, {value} for $L=1$'),
+    dict(id='kappa2_l3', source='*/*/L3/10000_*_ibm_aachen_dLUCJ_meta.json', compute=_kappa2_l3,
+         text=r'with medians of {value} for $L=3$'),
+    dict(id='acene_cuts', source='*acene/STO-3G/L1/*_dLUCJ_meta.json', compute=_acene_cuts,
+         text=r'The polyacenes, which require {value} cut gates'),
+    dict(id='h34_doubles', source='counts_diagnostics.csv', compute=_h34_doubles,
+         text=r'contain none of the 289 single excitations and {value} of the 18{{,}}496 same-spin double excitations'),
+    dict(id='rep_big', source='duplicate_runs/index.csv', compute=_rep_big,
+         text=r'by at most {value}\,m$E_{{\mathrm{{h}}}}$ for the four H$_{{42}}$ and H$_{{50}}$ run sets'),
+    dict(id='uni_ratio_h34', source='manuscript_data/uniform_control_dims.csv', compute=_uni_ratio_h34,
+         text=r'by a factor of {value} at H$_{{34}}$'),
 ]

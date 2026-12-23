@@ -192,7 +192,7 @@ python experiments/lineage/verify_numbers.py --regen-all # also rerun circuit_ta
 
 It checks that every macro in `numbers.tex`/`macros.tex` has the same value in each Overleaf preamble whose document uses it
 (and that no placeholder such as `\dnote{pending}` is used), that every data row of each generated `tab_*.tex` appears in
-`SI.tex` or `MANUSCRIPT.tex` (except `tab_diatomic_circuits.tex`, which Overleaf keeps hand-edited), and that each hand-typed
+`SI.tex` or `MANUSCRIPT.tex`, and that each hand-typed
 number registered in `experiments/lineage/fact_checks.py` matches its source file.
 The numbers quoted in the abstract and Results come from `experiments/manuscript_numbers_text.py`
 (`manuscript_tables/numbers_text.tex`, plus `tab_h34_samedevice.tex`), next to `manuscript_numbers.py` and `resource_scaling_tables.py`.
@@ -202,10 +202,10 @@ or better, turn it into a generated macro. `experiments/lineage/claude_stop_hook
 whenever these files change and makes the session fix any mismatch before it finishes.
 
 Things the scripts do not record:
-* Every table and macro file in `experiments/manuscript_tables/` is pasted into `MANUSCRIPT.tex` / `SI.tex` by hand, because the journal class forbids `\input`.
+* Every generated table in `experiments/manuscript_tables/` is pasted into `MANUSCRIPT.tex` / `SI.tex` by hand, because the journal class forbids `\input`. The macro files go in through `sync_preambles.py`.
 * Table S6 (`tab:diatomic_control`): `circuit_tables.py` writes only the body rows (`tab_diatomic_control_rows.tex`); the caption and header are hand-written.
 * Main-text Table 1 hard-codes `g = 9,548` (the H50 LUCJ `80000_..._meta.json`) and the 99.3% break-even (from `tab_teleport.tex`).
-  Fig. 5 hard-codes 3,121 shots/s, the 74 s H34 QPU time and which chains show HF singles.
+  Fig. 5 hard-codes 3,121 shots/s, the 74 s H34 QPU time and which chains show single excitations of the HF determinant.
 * `manuscript_figures.py fig1` / `fig5` import `resource_scaling_tables`, which rewrites its tables and `macros.tex` as a side effect.
 * `h2n_parameters.xlsx`, `nacenes_parameters.xlsx` and `updated_diatomics_parameters.xlsx` are hand-curated.
 
