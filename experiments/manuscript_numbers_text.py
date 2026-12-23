@@ -68,16 +68,15 @@ dia_ok = ((d.E_LUCJ - d.E_ceiling).abs() < 1.6e-3) & ((d.E_dLUCJ - d.E_ceiling).
 assert dia_ok.all() and (small.dref < 1.6).all()
 put('nCalcChemAcc', f'{2 * len(d) + len(small)}')                        # LUCJ + dLUCJ diatomics, plus H2-H18 runs
 put('nChainsSmallQubitsMax', f'{2 * int(small.name.str[1:].astype(int).max())}')
-floor1 = lambda v: f1(np.floor(10 * v) / 10)                             # "at least": rounded down
-put('fracSmallMin', floor1(small.frac_corr_pct.min()))
-put('fracSmallMinL', floor1(small[small.method == 'LUCJ'].frac_corr_pct.min()))
-put('fracSmallMinD', floor1(small[small.method == 'dLUCJ'].frac_corr_pct.min()))
+# ordinary rounding; the text quotes these as ranges ("99.8--100%", "0.0--0.3 mEh")
+put('fracSmallMin', f1(small.frac_corr_pct.min()))
+put('fracSmallMinL', f1(small[small.method == 'LUCJ'].frac_corr_pct.min()))
+put('fracSmallMinD', f1(small[small.method == 'dLUCJ'].frac_corr_pct.min()))
 sl = small[small.method == 'LUCJ']
-ceil1 = lambda v: f1(np.ceil(10 * v) / 10)                               # "within": rounded up
-put('dRefSmallLucjMax', ceil1(sl.dref.max()))
-put('dDmrgSmallLucjMax', ceil1(sl.ddmrg.max()))
+put('dRefSmallLucjMax', f1(sl.dref.max()))
+put('dDmrgSmallLucjMax', f1(sl.ddmrg.max()))
 pv = small.pivot_table(index=['name', 'basis'], columns='method', values='E')
-put('dSmallSameDevMax', f'{np.ceil(1e5 * (pv.LUCJ - pv.dLUCJ).abs().max()) / 1e2:.2f}')   # "to within": rounded up
+put('dSmallSameDevMax', f'{1e3 * (pv.LUCJ - pv.dLUCJ).abs().max():.2f}')
 
 refs = pd.read_csv('manuscript_data/classical_refs.csv').set_index(['name', 'basis'])
 hci_dmrg = 1e3 * (refs.E_HCI - refs.E_DMRG)
