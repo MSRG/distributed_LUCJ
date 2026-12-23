@@ -59,7 +59,9 @@ def main():
         out = '\n'.join(lines[:40] + [f'... {len(lines) - 40} more lines; run the verifier to see all'])
     msg = ('verify_numbers.py found disagreements between the repo outputs and the Overleaf manuscript '
            f'({OVERLEAF}). Fix the manuscript or regenerate the outputs; do not report numbers as checked until it '
-           'exits 0 (python experiments/lineage/verify_numbers.py).\n' + out)
+           'exits 0 (python experiments/lineage/verify_numbers.py). If fixing a mismatch needs a decision from the user '
+           '(a definition, a selection rule, which value is right), ask the user instead of choosing; this hook only '
+           'reports, it does not authorize changes.\n' + out)
     if inp.get('stop_hook_active'):
         print(json.dumps({'systemMessage': msg}))
     else:
