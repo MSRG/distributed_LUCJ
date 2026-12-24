@@ -31,7 +31,7 @@ ACENES = ['undecacene', 'dodecacene', 'icosacene', 'henicosacene']
 SKIP_TOP = set(CHAINS + ACENES) | {
     # code, job scripts, logs, caches and backups that live in git or are not data
     '__pycache__', 'lineage', 'cluster_setup', 'fixed_scripts', 'stash_1000SamplesPerBatch', 'move', 'results',
-    'narval', 'rorqual', 'fig5', 'GMJ_postprocess', 'GMJ_Figures', 'manuscript_figures', 'zenodo',
+    'narval', 'rorqual', 'fig5', 'GMJ_postprocess', 'GMJ_Figures', 'manuscript_figures', 'zenodo', 'arxiv',
     'v2_jobs', 'v3_jobs', 'uniform_jobs', 'unsigned_jobs', 'samedevice_jobs', 'random_trillium',
     'bak_counts_20261028', 'bak_random_pp_20261028', 'random_control_prepatch_20261028',
     'manuscript_data', 'manuscript_tables', 'molecules', 'qpu_chip_calibration', 'duplicate_runs', 'noiseless_check',

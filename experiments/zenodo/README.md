@@ -54,7 +54,7 @@ Files without the `<shots>_` prefix belong to the first campaign of 10^4 shots o
 
 - The dLUCJ runs on `ibm_quebec`. These ran each QPD subexperiment with the shots divided by the number of spin-sector circuits instead of the number of subexperiments.
 - The `_energy_*.txt` files of the chains and polyacenes, which report the last SQD batch instead of the lowest.
-- Every dLUCJ energy computed from `_counts.npz` instead of `_signed_counts.npz`, that is the dLUCJ `_v2_energy_*` files of the chains and polyacenes.
+- Every dLUCJ energy computed from `_counts.npz` instead of `_signed_counts.npz`, that is the dLUCJ `_v2_energy_*` files of the chains and polyacenes, except the three 20-iteration H34 entries named above.
 - The debugging chains H14 and H16.
 
 The 8x10^4-shot icosacene dLUCJ run has no FCIDUMP of its own. Its SQD runs use the FCIDUMP of the 10^6-shot icosacene run, which describes the same molecule, basis and active space.

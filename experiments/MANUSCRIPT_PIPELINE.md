@@ -70,6 +70,7 @@ Separate, slower analyses whose outputs are pasted as they are:
 - `sector_diagnostics.py` (`tab_sector_diag.tex`).
 - `lucj_sector_esp.py` (`lucj_sector_esp.csv`).
 - `noiseless_check/noiseless_signed_check.py` (`results_partA.csv`, `results_partB.csv`).
+- `ansatz_gate_counts_tequila.py` (gate and cut counts of the alternative ansätze, `manuscript_data/ansatz_counts_tequila.csv`, read by `resource_scaling_tables.py`). Needs tequila-basic 1.9.9 and qiskit 1.4.2.
 
 ## Updating Overleaf
 1. Pull the clone (`~/overleaf_dlucj`).
