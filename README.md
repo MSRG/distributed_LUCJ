@@ -1,7 +1,14 @@
 # Distributed LUCJ (dLUCJ)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25612161.svg)](https://doi.org/10.5281/zenodo.25612161)
+
 Local unitary cluster Jastrow (LUCJ) and circuit-cut, distributed LUCJ (dLUCJ) state preparation on IBM hardware,
 with sample-based quantum diagonalization (SQD) post-processing.
+
+Releases of this code are archived on Zenodo. The DOI above, 10.5281/zenodo.25612161, always resolves to the latest release.
+The manuscript "Distributed Quantum-Centric Supercomputing for Electronic Structure" used release
+[v1.0.0](https://github.com/MSRG/distributed_LUCJ/releases/tag/v1.0.0), archived at
+[10.5281/zenodo.25612162](https://doi.org/10.5281/zenodo.25612162).
 
 | Path | Contents |
 | --- | --- |
