@@ -18,7 +18,7 @@ def parse_requirements(req_path):
     return reqs
 
 
-def generate_pyproject(name="distributed-lucj", version="0.1.0"):
+def generate_pyproject(name="distributed-lucj", version="1.0.0"):
     deps = parse_requirements(REQ_FILE)
 
     pyproject = {
